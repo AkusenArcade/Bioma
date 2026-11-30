@@ -39,10 +39,11 @@ end
 function M.catalogue(): { any } return catalogue.value end
 -- By default the compositor that runs alone (niri, Hyprland or Umbriel):
 -- every other application is somebody's own configuration, switched on
--- from APPS in the theme cell.
+-- from APPS in the theme cell. Stroma has no template: it takes its
+-- colours from Bioma itself, so on Stroma none is on by default ("").
 local own = require("services/compositor").name()
-M.own = if own == "hyprland" or own == "umbriel" then own else "niri"
-function M.enabled(): { string } return config.get("theme.templates", { M.own }) end
+M.own = if own == "hyprland" or own == "umbriel" then own elseif own == "stroma" then "" else "niri"
+function M.enabled(): { string } return config.get("theme.templates", if M.own ~= "" then { M.own } else {}) end
 function M.is_on(id: string): boolean return table.find(M.enabled(), id) ~= nil end
 
 -- Switched on, a template's hook runs at the next render whatever it finds.

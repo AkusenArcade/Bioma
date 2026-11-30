@@ -263,7 +263,7 @@ function M.set_up_niri(autostart: boolean)
             -- A list of templates made under another compositor has that
             -- one's, not this one's.
             local templates = require("services/templates")
-            templates.set_on(templates.own, true)
+            if templates.own ~= "" then templates.set_on(templates.own, true) end
         end
         refresh()
     end)
