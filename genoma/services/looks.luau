@@ -265,6 +265,17 @@ local glass = g.computed(function(): string
         .. "blur_optimized = false\n"
 end)
 
+-- Stroma's glass: Stroma draws Bioma's cells itself (stroma-scene-v1) and
+-- takes the glass from Bioma, strength and tone, instead of having its own.
+-- Asked everywhere: elsewhere Genoma does nothing with it. A Genoma before
+-- `g.glass` has none to ask.
+local stroma_glass = g.computed(function(): { [string]: number }
+    return { blur = metrics.blur_radius(), saturation = metrics.glass_saturation, noise = metrics.glass_grain }
+end)
+if (g :: any).glass then
+    g.watch(function() return stroma_glass.value end, function(glass: { [string]: number }) (g :: any).glass(glass) end)
+end
+
 -- ---- Bioma's cursors and icons --------------------------------------------------
 
 -- The colours they are drawn in, from the palette's targets, not the

@@ -41,6 +41,9 @@
   /* --- surfaces --- */
   --glass:          rgba(37, 45, 31, 0.72);
   --glass-blur:     20px;
+  /* the glass's tone, under the blur: as niri is set (saturation, noise) */
+  --glass-saturation: 1.2;
+  --glass-grain:      0.02;
   --well:           rgba(16, 19, 13, 0.80);
   --tissue:         rgba(29, 36, 24, 0.50);
   --shadow:         0 14px 28px rgba(0, 0, 0, 0.45);

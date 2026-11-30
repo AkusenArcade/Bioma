@@ -41,6 +41,11 @@ M.blur_steps = {
 function M.blur_strength(): number
     return math.clamp(math.floor(config.get("cell.blurStrength", 5) + 0.5), 1, #M.blur_steps)
 end
+-- The glass's tone under its blur (tokens --glass-saturation, --glass-grain),
+-- as niri is set: what a compositor that takes them from Bioma lays (Stroma).
+M.glass_saturation = 1.2
+M.glass_grain = 0.02
+
 -- The glass the shell draws itself, matched to niri's.
 function M.blur_radius(): number
     local s = M.blur_steps[M.blur_strength()]
