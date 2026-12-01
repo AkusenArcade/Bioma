@@ -37,7 +37,7 @@ depends=(
     'util-linux'
     'fontconfig'
     # The two voices (genoma/core/typography.luau): expressive and technical.
-    'ttf-spectral'
+    'ttf-ibm-plex'
     'ttf-orbitron'
     # Theme: palettes from the wallpaper, the wallpaper folder picker, and
     # Bioma's own cursors, rendered from SVG in the palette (scripts/cursors).

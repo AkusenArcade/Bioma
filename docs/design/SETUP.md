@@ -48,7 +48,7 @@ of the shell not speaking its language.
 As `CELLS.md` §12 Settings, with three differences:
 
 - **The column holds steps, not categories.** It uses the same capsule (240 × 64, 76 pitch), glyph,
-  name in Orbitron and line in Spectral. Before a step is visited, its line says what the step
+  name in Orbitron and line in IBM Plex Serif. Before a step is visited, its line says what the step
   is about. Once it is done, the line says **what was chosen**: `Minimal`, `Bioma's login screen`,
   `Kept SDDM`, `Two to install`. The column turns into a summary as it fills, so there is no check
   mark to invent.
@@ -75,7 +75,7 @@ answered).
 ### 0 · WELCOME — glyph `mark`
 
 What this is, before anything is asked (Akusen, 2026-10-13). The greeter's welcome, set inside
-the panel: *Welcome to* in Spectral, then the logotype — mark, name, line — then one paragraph
+the panel: *Welcome to* in IBM Plex Serif, then the logotype — mark, name, line — then one paragraph
 saying what the steps are for and that every answer can be changed later. Each line comes in from
 4 px above, a `welcome_stagger` after the one before, over `welcome_open`; once there, nothing
 moves. The footer has no BACK here, and NEXT reads **START**.
@@ -88,7 +88,7 @@ and the one place the mark may be.
 
 The three shipped layouts (below) as three rows, one per preset. Each row holds a **schematic** of the
 monitor with the preset's tissues lit on their edges, then the name in Orbitron and one line in
-Spectral saying who it is for.
+IBM Plex Serif saying who it is for.
 
 - **Choosing one applies it, live.** The desktop recomposes behind the panel. The panel stays put,
   because every shipped preset keeps the settings cell in the same place (see *Shipped presets*).
@@ -105,7 +105,7 @@ Spectral saying who it is for.
 - **Wallpaper**: FOLDER (the theme cell's picker), and five thumbnails of what is in it, the one
   on screen in the middle; a press on another puts it on the desktop.
 - **Other applications**: one switch, off by default, that turns on all of the theme cell's APPS
-  targets together: GTK, Qt, the cursor, the icons. One line in Spectral says what it writes, and
+  targets together: GTK, Qt, the cursor, the icons. One line in IBM Plex Serif says what it writes, and
   that each target is switched on or off on its own later, in the theme cell (Mod+Alt+T).
 
 ### 3 · NIRI — glyph `window`
@@ -138,7 +138,7 @@ strangers installing Bioma, the login screen is the one thing it must not change
   under a `# bioma:` mark) to `/etc/pam.d/greetd`, which has none: without it the keyring stays
   locked after login and GNOME's own dialog asks for the password again. `disable` and
   uninstalling remove only the marked lines.
-- One line in Spectral says *From the next boot*. Nothing is restarted: restarting greetd from
+- One line in IBM Plex Serif says *From the next boot*. Nothing is restarted: restarting greetd from
   inside a session ends that session.
 - **With no polkit agent running**, `pkexec` cannot ask. The row then shows the one command to
   run, with **COPY**, and the step says why.
@@ -198,7 +198,7 @@ without saying why: two bars on one edge, and notifications that never reach Bio
 Bioma says nothing at rest, so a new user does not know where to start. This step shows **the
 seven keys** to know, read from the user's own `bioma-binds.kdl`, so it shows what is actually
 bound: launcher, settings, theme, capture, vitals, system, lock. One row each, the combination as
-keycaps on the left and what it opens in Spectral. Below them: *Every key, at any time:
+keycaps on the left and what it opens in IBM Plex Serif. Below them: *Every key, at any time:
 Mod+Shift+/*, niri's hotkey overlay, where every Bioma key has a title.
 
 Then **DONE**.
@@ -269,7 +269,7 @@ As `CELLS.md` §12 unless listed here.
 |---|---|---|
 | step capsule | 240 × 64 px | the category capsule; the line becomes the outcome once done |
 | panel | 520 – 640 px | as wide as the step asks: LAYOUT and CONFLICTS 640, SYSTEM 600, the rest 520 |
-| preset row | 76 px | schematic, then name (Orbitron 12) over line (Spectral 13 muted); organisms drawn as their panels at 35 % |
+| preset row | 76 px | schematic, then name (Orbitron 12) over line (IBM Plex Serif 13 muted); organisms drawn as their panels at 35 % |
 | schematic | 96 × 54 px | the monitor as a 16:9 outline, radius 6, hairline in `line`; tissues as 4 px bars on their edges, primary on the chosen row and muted on the others |
 | footer | 44 px | BACK and NEXT/DONE 26 px high, 12 from the panel's edges |
 | skip | Orbitron 11 | muted, at the footer's start, primary on hover |

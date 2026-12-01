@@ -34,7 +34,7 @@ live value. The design is drawn, and judged, with them off.
 connects it to its origin, by animating width and height. No panels appearing from nowhere, no
 scaling of content.
 
-**6. Two voices.** Orbitron for machine measurements, Spectral for human language. A piece of
+**6. Two voices.** Orbitron for machine measurements, IBM Plex Serif for human language. A piece of
 text always belongs to one of the two; if it is unclear which, it is probably badly written.
 
 ---
@@ -42,11 +42,11 @@ text always belongs to one of the two; if it is unclear which, it is probably ba
 ## 2. Typography
 
 **Orbitron** — machine measurements. Squared eye, softened corners, weights to Black.
-**Spectral** — human language: the clock, the window title, names of applications, cities and
+**IBM Plex Serif** — human language: the clock, the window title, names of applications, cities and
 months, notifications, descriptions, track titles.
 
 Declare them as **roles**, technical and expressive, never by name: a machine without Orbitron
-or Spectral should degrade, not break.
+or IBM Plex Serif should degrade, not break.
 
 ### Scale
 
@@ -56,12 +56,12 @@ or Spectral should degrade, not break.
 | 15 / 500, uppercase, +0.06em | titles and labels — `CPU`, `FORMAT`, `WEEK STARTS` |
 | 13 / 400 | secondary values and names — `5.1 GHz`, `12%`, `1.6 GB` |
 | 11 / 400 | metadata and placeholders — `Europe/Rome`, `UTC+2` |
-| 700 | only for titles that touch Spectral text |
+| 700 | only for titles that touch IBM Plex Serif text |
 
 **Tabular figures always.** Without them the width dances on every update and the tissue
 reflows for nothing.
 
-**The 700 rule is for titles only.** A city name above a Spectral clock, `Workspace 1`, the
+**The 700 rule is for titles only.** A city name above a IBM Plex Serif clock, `Workspace 1`, the
 window title in the membrane. Values and metadata stay at their scale weights, or a list gets
 heavy.
 
@@ -168,7 +168,7 @@ Defaults. These are user settings: the design must hold at their extremes.
 | inner radii | outer − margin | concentric: a well 10 px inside a 20 px panel gets radius 10 |
 | panel width | set by content | a panel is as wide as its job; symmetry is not a reason to narrow one |
 | gap between shapes | 24 px | header–panel, capsule–capsule, capsule–panel |
-| list rows | 30 px | icon 20 px, name in Spectral, value on the right |
+| list rows | 30 px | icon 20 px, name in IBM Plex Serif, value on the right |
 | glass | blur 20 px | flat fill `rgba(37,45,31,.72)` |
 | shadow | `0 14 28 / 45%` | only on invoked or expanded cells |
 | threads | 1.3 px | `#4f643f`, nodes `#6a8755` at 2.5 px |
@@ -330,11 +330,11 @@ centre for horizontal threads, cap centre for vertical ones.
   control is not a surface and does not take the rim.
 - A **button's label is in Orbitron**, whoever wrote it — a notification's actions are named by
   the application and are still commands. The question beside a button is addressed to a person
-  and stays in Spectral; the answers are not. Every button is `components/Choice.qml`: an outline
+  and stays in IBM Plex Serif; the answers are not. Every button is `components/Choice.qml`: an outline
   for the way back, the primary gradient for the choice that keeps something, the alert gradient
   only on the one that loses it.
 - **Errors live where they happened.** A field that rejects what it received turns its outline
-  to the alert colour and carries a line with the reason underneath, in Spectral: no dialog, no
+  to the alert colour and carries a line with the reason underneath, in IBM Plex Serif: no dialog, no
   notification. And it **does not clear itself** — making someone retype is a punishment, not
   information.
 - A **radio dot** appears only where the choice is exclusive. On a multi-select list it would
@@ -357,7 +357,7 @@ Seven questions. If one has no answer, the component is not ready to be drawn.
 1. What does it show at rest? If it contains a number, is it needed, or is a changing shape enough?
 2. What state does it measure? If it does not measure a load, the indicator is primary and never changes colour.
 3. What point does it grow from when it opens, and which thread connects it to the contracted cell?
-4. Which texts are machine and which are human? Proper names go in Spectral, always.
+4. Which texts are machine and which are human? Proper names go in IBM Plex Serif, always.
 5. Where does it land in the opening cascade, and how far from the previous shape?
 6. Does it hold the defaults at their extremes: radius 0%, 12 px margin, long text with ellipsis?
 7. Are the controls real elements — button, switch, field with label — even in the mockup?

@@ -20,7 +20,7 @@ text is always there, because without a name a window cannot be recognised. Live
 floating centre tissue, next to the clock.
 
 **At rest** — resolved application icon in a dark circle with a thin outline, then the title in
-Spectral 14.5.
+IBM Plex Serif 14.5.
 
 **Limit cases** — long title: ellipsis at the limit, never wrapping, never shrunk. Unresolved
 icon: neutral fallback glyph, never another application's logo. No focused window: the cell
@@ -34,7 +34,7 @@ disappears and the tissue closes symmetrically.
 - Title changes: browsers rewrite on every tab. The text must be delayed and cross-faded, not
   swapped abruptly.
 
-**Why** — the title is **human language**, so Spectral: it is the choice that gives the shell
+**Why** — the title is **human language**, so IBM Plex Serif: it is the choice that gives the shell
 its identity, because at rest this is one of the few visible strings. The icon sits in a dark
 circle with a thin outline: application icons are third-party and stylistically unrelated, and
 the circle makes them a family. The icon is the only element that does not follow the palette,
@@ -99,7 +99,7 @@ cell into a tall strip.
   arriving from outside.
 - Visibility: always, or conditional on a vital going critical; either way invokable by
   shortcut.
-- The search field is the launcher's: lens in the primary, Spectral, no well.
+- The search field is the launcher's: lens in the primary, IBM Plex Serif, no well.
 
 **Why** — at 100% the RAM ring becomes a full disc pulsing in the alert colour — never a dot
 inside a ring, or it would look like a critical CPU exactly when the two need telling apart. The
@@ -116,8 +116,8 @@ come closest in size; that is the case to watch on the laptop.
 | vertical pod | 120 × 178 px | four domains, 2 × 2 matrix; a full pill (vertical capsule), BATTERY shortened to BAT |
 | indicator in pod | 62 / 56 px | horizontal / vertical, 1.5 px ring |
 | list panel | 372 × 372 / 380 px | height matches the pod column: 3 × 108 + 2 × 24, or 2 × 178 + 24 |
-| search field | 40 px | lens 16 in primary, Spectral 14.5 |
-| process row | 30 px | icon 20, name Spectral 13, value Orbitron 13 |
+| search field | 40 px | lens 16 in primary, IBM Plex Serif 14.5 |
+| process row | 30 px | icon 20, name IBM Plex Serif 13, value Orbitron 13 |
 | threads | 24 px | pod → pod and pod → panel, nodes at both ends |
 | cascade | 250 ms | header → thread → panel → pods at 16 ms |
 
@@ -130,14 +130,14 @@ come closest in size; that is the case to watch on the laptop.
 The active workspace, and on demand the list of the ones on its screen. Lives in the left
 tissue and opens downward, aligned left.
 
-**At rest** — the two-stacked-bars icon and the workspace name in Spectral; if the workspace has
+**At rest** — the two-stacked-bars icon and the workspace name in IBM Plex Serif; if the workspace has
 no name, its number in Orbitron. Width changes only on workspace change.
 
 **Limit cases** — unnamed workspace: the number, and the cell fits it — the minimum is for names,
 which come in every length; a number does not. Long name: ellipsis at the limit. Shortcut change: the bars **shift one step** in the direction of the jump, 180 ms.
 
 **Expanded** — a rectangular panel: round buttons with the numbers on the left, names in
-Spectral on the right. Five rows visible, then it scrolls with the active workspace always
+IBM Plex Serif on the right. Five rows visible, then it scrolls with the active workspace always
 inside. The well clips the scroll, never the panel.
 
 **Behaviour**
@@ -151,7 +151,7 @@ inside. The well clips the scroll, never the panel.
 **Why** — buttons left, names right: the button column reads at a glance — how many and where
 you are — and the names stay outside, where they can be long without deforming anything. The
 number is machine and sits in the button in Orbitron; the name is human and sits beside it in
-Spectral: two languages, kept apart in space too. A workspace with no name shows its focused
+IBM Plex Serif: two languages, kept apart in space too. A workspace with no name shows its focused
 window in plain text — repeating "Workspace 4" next to the button with a 4 adds nothing. The
 trailing empty workspace, which niri always keeps, has a dashed button: it is a place, not a
 content. The icon does **not** count workspaces: how many there are is what the list is for, and
@@ -164,7 +164,7 @@ an indicator repeating in miniature something already legible elsewhere adds noi
 | icon shift | 180 ms | one step of 9.5 units, opening curve |
 | panel | 236 px | padding 10, radius 20 |
 | well | radius 10 | concentric; it clips the scroll |
-| row | 44 px | button 36, name Spectral 14 at 12 px from the button |
+| row | 44 px | button 36, name IBM Plex Serif 14 at 12 px from the button |
 | visible rows | 5 | panel 240 px tall, then scrolls |
 | button states | 3 | active (filled), occupied (line ring), empty (dashed ring) |
 | scrollbar | 3 px | inside the well, 4 px from the edge |
@@ -189,7 +189,7 @@ sound itself. The bars are small **vertical capsules** — the mark's shape, put
 in the floating centre tissue; when silence makes it disappear, the tissue redistributes
 symmetrically.
 
-**At rest** — the band on the left, the track in Spectral. The band is symmetrical **from the
+**At rest** — the band on the left, the track in IBM Plex Serif. The band is symmetrical **from the
 centre**, because filling from the bottom already means memory.
 
 **Limit cases** — no track (browser video, a game): the band alone, cell narrowed. Long title:
@@ -322,7 +322,7 @@ state that suspends it, which is why muted has an extra sign.
 | expanded dial | 56 px | 1.5 px track, 4 px node |
 | capsule | 372 × 88 px | dial, 20/500 figure, 168 px slider |
 | slider | 3 px | 14 px handle, primary gradient fill |
-| device row | 38 px | 16 px dot, name in Spectral 13.5 |
+| device row | 38 px | 16 px dot, name in IBM Plex Serif 13.5 |
 | per-app slider | 80 px | deliberately short: a fine adjustment, not the main one |
 | per-app mute | 22 px | empty ring when audible, cut ring in primary when muted |
 | over 100% arc | r 30 px | 0.7× stroke, same gradient |
@@ -486,7 +486,7 @@ holds the only actions that can lose work.
 **At rest** — the avatar only, no name. If no avatar is set, the silhouette remains — never an
 initial in a coloured circle.
 
-**Expanded** — large avatar with the mark to change it, name in Spectral and login in Orbitron;
+**Expanded** — large avatar with the mark to change it, name in IBM Plex Serif and login in Orbitron;
 below, the five commands in increasing order of gravity, each with its number on the right.
 
 **Confirmation** — the row itself becomes the question. No dialog arriving from outside, and red
@@ -507,13 +507,13 @@ appears only here, on the button that performs the action.
   the machine's, not the shell's. It is there only when a daemon answers on
   `org.freedesktop.UPower.PowerProfiles` (power-profiles-daemon or tuned-ppd). A machine with no
   performance profile shows the word faint and does not take the press. When the daemon holds
-  performance back — on a lap, running hot — a line in Spectral says so; the shell does not
+  performance back — on a lap, running hot — a line in IBM Plex Serif says so; the shell does not
   overrule it. On a machine with a battery the profile can also follow the plug (Settings,
   Session): it is set when the power source changes, when the shell starts and when the setting
   changes, so a profile chosen here holds until the plug next does something.
 
 **Why** — the labels are in Orbitron: they are commands, not human language; the person's name
-is in Spectral. Red only on the confirmation: colouring "shut down" red all the time would make
+is in IBM Plex Serif. Red only on the confirmation: colouring "shut down" red all the time would make
 it invisible exactly when it matters. The confirmation grows from the row that asked for it,
 like closing a process in Vitals and like saving a recording — three different cells, one
 grammar for "are you sure?".
@@ -547,7 +547,7 @@ everything it has to say it already says.
 icon means running.
 
 **Limit cases** — no running application: the divider disappears; a line that does not separate
-two groups is decoration. Hover: the name appears above in Spectral, one at a time. Too many
+two groups is decoration. Hover: the name appears above in IBM Plex Serif, one at a time. Too many
 windows: only the running group scrolls, the pinned stay put — icons never shrink.
 
 **Behaviour**
@@ -583,7 +583,7 @@ keeping them distinct stops a running icon from looking like a cell inside a cel
 | icon | 28 px | dark circle with outline, like the window title icon |
 | running ring | 1.5 px | icon outline in flat primary, no extra footprint |
 | icon pitch | 10 px | divider 1 × 22 px with 6 px each side |
-| hover label | 26 px | dark pill above the icon, Spectral 13 |
+| hover label | 26 px | dark pill above the icon, IBM Plex Serif 13 |
 
 **Decided** — the running group scrolls, not the whole dock. The pinned are the fixed point: if
 they scrolled too, the one thing that always sits in the same place would stop doing so exactly
@@ -600,7 +600,7 @@ and not a courtesy: the actions live there, so "interaction suspends disappearan
 optional here — it is what stops a notification with two buttons from vanishing while you decide
 which to press.
 
-**At rest** — icon and title only, in Spectral. Body and actions do not appear until the pointer
+**At rest** — icon and title only, in IBM Plex Serif. Body and actions do not appear until the pointer
 comes near.
 
 **Always there** (Akusen, 2026-10-07) — the cell may also be `always`. With nothing being said it
@@ -613,7 +613,7 @@ back to the bell when it goes.
 own. Past the queue cap: the cell becomes a count and defers to the history. Dwell expired: the
 cell disappears and the tissue closes — the timer resumes where it stopped, not from the start.
 
-**On hover** — application in Orbitron, title and body in Spectral, and the actions the
+**On hover** — application in Orbitron, title and body in IBM Plex Serif, and the actions the
 notification carries, in Orbitron like every button. While the pointer is there, time does not run.
 
 **Expanded** — history, grouped by application, most recent first. **Do not disturb** lives
@@ -635,7 +635,7 @@ here.
 of text a notification is nothing. The body stays outside, or the membrane becomes a reading
 panel. **The outline for urgency, not the fill**: a red fill would make the text unreadable and
 the shell look broken; the outline is already where Bioma puts light. The count is in Orbitron
-and the title in Spectral: "14 notifications" is a machine measurement, not someone's sentence.
+and the title in IBM Plex Serif: "14 notifications" is a machine measurement, not someone's sentence.
 The history groups by application because people come back looking for "that browser thing", not
 "that 14:32 thing".
 
@@ -643,11 +643,11 @@ The history groups by application because people come back looking for "that bro
 |---|---|---|
 | contracted cell | 40 px | min 220, max 300 px with ellipsis |
 | hover panel | 340 px | padding 14 × 16, radius 20 |
-| body | 3 lines | Spectral 13.5/19, then ellipsis: the rest is in the history |
+| body | 3 lines | IBM Plex Serif 13.5/19, then ellipsis: the rest is in the history |
 | actions | 26 px | at most three; beyond that, the first two and the rest in the history |
 | dwell | 4 / 8 / ∞ s | low, normal, critical |
 | queue cap | 20 in 10 s | past it: count and deferral to the history |
-| history row | 38 px | title in Spectral, relative time in Orbitron 11 |
+| history row | 38 px | title in IBM Plex Serif, relative time in Orbitron 11 |
 
 **Decided, against PRD §9.10** — do not disturb lives in the history, not in settings. People
 look for it when notifications are bothering them, which is when they are looking at this cell;
@@ -671,7 +671,7 @@ for the others. The cell never shows what is switched off.
 one more glyph, width growing in 250 ms like an opening. No connection: the cell is gone and the
 tissue closes on its neighbours — a struck-through icon would say something is broken.
 
-**Expanded** — one well per family, each with its own switch. Names in Spectral, state in
+**Expanded** — one well per family, each with its own switch. Names in IBM Plex Serif, state in
 Orbitron, strength in bars that are never state-coloured.
 
 **Always visible, nothing connected** — the cell's own mark, the wireless glyph, alone and dim
@@ -713,11 +713,11 @@ would lie.
 | glyph | 18 px | 10 px pitch, 1.5 stroke |
 | contracted cell | 40 px | min 64 px with a single glyph, padding 14 |
 | panel | 340 px | one well per family, radius 20 / 10 |
-| network row | 38 px | dot 16, name in Spectral, lock 12, 4 bars |
+| network row | 38 px | dot 16, name in IBM Plex Serif, lock 12, 4 bars |
 | device row | 38 px | glyph 18 lit or dim, no dot: the choice is not exclusive |
 | strength bars | 3 px | heights 5 / 8 / 11 / 14, always primary |
 | password field | 34 px | radius 17, primary outline, 1 px caret |
-| error | outline + line | alert outline, reason in Spectral 12.5 under the field |
+| error | outline + line | alert outline, reason in IBM Plex Serif 12.5 under the field |
 
 ---
 
@@ -839,7 +839,7 @@ which is not a setting but says what takes over (hyprlock, swaylock, or in the a
 nothing but a TTY). On a machine with a battery and a power-profile daemon a fifth well,
 **power profile**, sets what the machine switches to **on battery** and **plugged in** (Keep,
 Saver, Balanced, Performance); elsewhere there is no plug to follow and the well is not there.
-Each well ends with a line in Spectral saying what the current choice does.
+Each well ends with a line in IBM Plex Serif saying what the current choice does.
 
 **Behaviour**
 - Fixed height, scrolling inside: a settings window that changes height on every category is
@@ -865,7 +865,7 @@ advertising itself on someone else's desktop.
 |---|---|---|
 | category capsule | 240 × 64 px | full pill, 76 px pitch |
 | category glyph | 26 px box, 21 px in | `structure` `cells` `organisms` `appearance` `monitors` `keyboard` `lock` `sounds` `actions`, in that order (Akusen, 2026-10-09: what is placed first, how it looks after); muted, primary gradient when chosen |
-| category name / line | 15 / 13 | Orbitron 500 (700 chosen, primary) over Spectral muted, 3 px apart, 16 px after the glyph |
+| category name / line | 15 / 13 | Orbitron 500 (700 chosen, primary) over IBM Plex Serif muted, 3 px apart, 16 px after the glyph |
 | panel | 720 × 620 px | the widest category's width, for all of them; one height, tall enough for Structure with a tissue of up to seven cells open, and never shorter than the column of categories (672 px with nine); scrolls past that |
 | setting row | 44 px | label 92 px in Orbitron 12, slider to a 56 px right-aligned figure column |
 | list row | 38 px | cells, monitors, shortcuts |
@@ -893,7 +893,7 @@ Search and launch. The only cell with **no contracted state**: it sits on no mem
 from nothing, and when it appears it is already open at the centre of the screen. That is also
 why it is the only one without a thread: it is not born from a cell, it is born from a shortcut.
 
-**Expanded** — field in Spectral, results in Spectral, category in Orbitron. The letters the
+**Expanded** — field in IBM Plex Serif, results in IBM Plex Serif, category in Orbitron. The letters the
 search matched are in the primary: you can see *why* a result is there.
 
 **Limit cases** — no results: one line, and the field stays where it is; the panel does not
@@ -921,8 +921,8 @@ cell inside a cell.
 | Measure | Value | Note |
 |---|---|---|
 | panel | 480 px | radius 20, shadow 0 24 52 / 60% |
-| field | 44 px | Spectral 16, lens 17, 1 px caret |
-| result row | 52 px | icon 36, name Spectral 15, category Orbitron 11 |
+| field | 44 px | IBM Plex Serif 16, lens 17, 1 px caret |
+| result row | 52 px | icon 36, name IBM Plex Serif 15, category Orbitron 11 |
 | visible rows | 6 | then scrolls, with the selection always inside |
 | files label | 26 px | FILES, Orbitron 11, faint; the folder under each name, Orbitron 11, elided in the middle |
 | selection | radius 14 | primary fill at 12%, icon outline in primary |
@@ -955,13 +955,13 @@ alphabetical list is an archive; the most used are an answer.
 *Built 2026-10-07, from "Nuove idee".* The microphone, a camera, the screen: the cell is there
 only while one of them is being taken, and it says by whom. At rest it is a glyph for each thing
 being taken — `microphone`, `camera`, `screen`, in that order — and the names of the applications
-taking them, in Spectral, joined by ` · `: an application's name is what the cell exists to say,
+taking them, in IBM Plex Serif, joined by ` · `: an application's name is what the cell exists to say,
 as the window title's is, so it is allowed at rest. Pressed, it wears PRIVACY and hangs the list.
 
 **Colour** — the glyphs are in the **active** colour: something is happening. Never alert: a call
 that lasts an afternoon is not an afternoon of alarm.
 
-**Expanded** — one row per use: the glyph, the application in Spectral 14, and under it what and
+**Expanded** — one row per use: the glyph, the application in IBM Plex Serif 14, and under it what and
 from where in Orbitron 11 muted — `MICROPHONE · REVELATOR IO 24 PRO`, `CAMERA · HD PRO WEBCAM
 C920`, `SCREEN · HDMI-A-1` (or the captured window's title). Nothing to press: the shell cannot
 take a microphone back from an application, and pretending to would be worse than saying so.
@@ -982,7 +982,7 @@ take a microphone back from an application, and pretending to would be worse tha
 | Measure | Value | Note |
 |---|---|---|
 | glyphs | 18 px, 6 apart | active colour |
-| names | Spectral `fontTitle` | elided at the right |
+| names | IBM Plex Serif `fontTitle` | elided at the right |
 | panel | 360 px | a well, rows of 40 |
 | dwell | 2 s | a call that drops and rejoins is one call |
 
@@ -1037,7 +1037,7 @@ rest.
 writes the total anywhere outside itself. How much has come and how fast are what the files say,
 so that is what the cell says; a fraction would be a guess.
 
-**Expanded** — DOWNLOADS, and one row per download: the name (Spectral 14, the browser's suffix
+**Expanded** — DOWNLOADS, and one row per download: the name (IBM Plex Serif 14, the browser's suffix
 taken off, elided in the middle), its own thread at its own speed, and `13 MB · 2.4 MB/S` — or
 `STALLED` — in Orbitron 11 muted. A press shows the file where it is being written
 (`Files.reveal`).
@@ -1069,9 +1069,9 @@ the cell is the whole of the way to it. Placed nowhere — the default — the k
 middle of the screen with EMOJI in its pill; on a membrane it is the `emoji` glyph, and the same
 panel hangs off it.
 
-**Expanded** — the field (Spectral, "Search emoji") with the six skin tones beside it, worn by the
+**Expanded** — the field (IBM Plex Serif, "Search emoji") with the six skin tones beside it, worn by the
 raised hand: none, the standard's yellow, then light to dark. Under it a well of emoji, ten to a
-row at 24 px; under the well the one chosen, at 20 px, and its name in Spectral muted — an emoji is
+row at 24 px; under the well the one chosen, at 20 px, and its name in IBM Plex Serif muted — an emoji is
 read as a picture, and the name is how two hearts that look alike are told apart. With nothing
 typed: RECENT, then the whole set in Unicode's order under its groups' names (Orbitron 11 faint,
 the launcher's FILES label). Typed into: what answers, best first, no groups.
@@ -1128,7 +1128,7 @@ the contracted cell carries the download's thread beside the glyphs, its light r
 as the bytes land. While it runs, the stick is not to be pulled; still and gone, it is.
 
 **Expanded** — DRIVES, and one row per drive: the glyph (gradient when mounted, muted when not),
-the volume's label or the drive's name in Spectral 14, and under it in Orbitron 11 muted
+the volume's label or the drive's name in IBM Plex Serif 14, and under it in Orbitron 11 muted
 `67 MB · VFAT · MOUNTED` — or `WRITING · 791 KB/S` with the thread beside it. OPEN mounts if it
 has to and opens the folder; EJECT unmounts every filesystem on the drive — which is the wait for
 the last write — and powers it off, so the drive leaves the list when it is really safe to pull.
@@ -1164,7 +1164,7 @@ AUTHENTICATION with the `lock` glyph, and the request hangs from it. When the re
 it ends, it goes. It is offered nowhere: not on the Structure page, not to a keybind.
 
 **Expanded** — what asks first: the action's icon in the dark circle every third-party icon sits
-in (the `lock` glyph, muted, when it has none), the message polkit was given in Spectral 15 — up
+in (the `lock` glyph, muted, when it has none), the message polkit was given in IBM Plex Serif 15 — up
 to four lines — and the action's id under it in Orbitron 11 faint. Then the field, drawn as the
 lock screen draws it: the capsule, the outline in the primary while it has the keys, in the alert
 once the password was refused, the typed text left selected so the next key replaces it. What
@@ -1181,8 +1181,8 @@ not accepted". CANCEL and AUTHENTICATE close the panel.
 
 | Measure | Value | Note |
 |---|---|---|
-| panel | 380 px | icon 36 px; message Spectral 15; id Orbitron 11 faint |
-| field | 44 px | the lock's capsule, Spectral 16, centred bullets |
+| panel | 380 px | icon 36 px; message IBM Plex Serif 15; id Orbitron 11 faint |
+| field | 44 px | the lock's capsule, IBM Plex Serif 16, centred bullets |
 | buttons | Choice | CANCEL plain, AUTHENTICATE primary |
 
 ---
@@ -1217,7 +1217,7 @@ it (Akusen, 2026-10-18: "expand from the centre, and retract when it closes").
 
 **Choosing** — by direction. Anywhere in the ring's field the capsule nearest the pointer's angle
 is lit — the glass a step lighter, the icon in the primary gradient — and
-the pill says its name in Spectral 700; inside the pill nothing is chosen, which is where the hand
+the pill says its name in IBM Plex Serif 700; inside the pill nothing is chosen, which is where the hand
 starts. A press runs the lit one, on the capsule or on the way to it. One to eight run the matching
 capsule; the arrows walk them and Enter runs the one reached; Escape and a press outside the field
 close. The ring goes first and the macro runs once it has gone, so a step that switches this
@@ -1240,7 +1240,7 @@ never the last one on.
 
 | Measure | Value | Note |
 |---|---|---|
-| pill | 40 px, up to 216 px | glyph 20 px; QUICK ACTIONS Orbitron 15 / a name Spectral 14.5 700 |
+| pill | 40 px, up to 216 px | glyph 20 px; QUICK ACTIONS Orbitron 15 / a name IBM Plex Serif 14.5 700 |
 | capsules | 80 px | icon 40 px, `text` at rest, primary gradient when lit — twice a cell, to be read at a glance |
 | circle | 172 px radius | from the pill's centre to the capsules' |
 | threads | 1.3 px, nodes 2.5 px | from the pill's outline to the capsule's |
@@ -1285,7 +1285,7 @@ one core and 618 MB PSS with the mode off, 4.1 % and 582 MB with it on. The memo
 only in part — Quickshell's jemalloc keeps much of what is freed.
 
 **Expanded** — PERFORMANCE in the header, and in a well: PERFORMANCE MODE with its switch, a
-line in Spectral saying who holds it ("On while a game runs. It goes off by itself when that
+line in IBM Plex Serif saying who holds it ("On while a game runs. It goes off by itself when that
 ends."), one row a lever that is on in Orbitron 11 muted (`LIVE INDICATORS STILL`,
 `ORGANISMS PUT AWAY`, `ONE PICTURE KEPT`, `NO BLUR, NO SHADOWS`, `INSTANT TRANSITIONS`,
 `VITALS EVERY 10 S`), and where to choose them.

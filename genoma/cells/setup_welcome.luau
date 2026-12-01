@@ -43,7 +43,7 @@ function M.new(t: { [string]: any }): any
         })),
         spacer(20),
         -- The logotype (components/Logotype.qml): the mark, the name in
-        -- Orbitron and the line under it in Spectral, in units of the mark.
+        -- Orbitron and the line under it in IBM Plex Serif, in units of the mark.
         g.icon(greeted(2, {
             width = unit,
             height = unit,

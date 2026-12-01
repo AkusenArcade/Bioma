@@ -1,7 +1,8 @@
 # Icons
 
 A set drawn for the project. The binding constraint is that these icons sit
-beside **Spectral**; Barlow is forgiving, a literary serif is not.
+beside the expressive serif — **Spectral** when they were drawn, IBM Plex Serif
+since 2026-12-01; Barlow is forgiving, a serif is not.
 
 Shared parameters, fixed before anything is drawn:
 
@@ -9,8 +10,9 @@ Shared parameters, fixed before anything is drawn:
 - rounded terminals with a **small** radius — softness lives in the stroke's
   cut, not in the silhouette
 - geometrically precise forms, never bulbous
-- vertical proportions, not squat: Spectral has a slender x-height to ascender
-  ratio, and wide low icons read as belonging to another system
+- vertical proportions, not squat: Spectral, beside which they were drawn,
+  has a slender x-height to ascender ratio, and wide low icons read as
+  belonging to another system; a new icon is checked beside IBM Plex Serif
 - optical weight slightly lighter than adjacent text, so an icon reads as signal
   rather than as a word
 

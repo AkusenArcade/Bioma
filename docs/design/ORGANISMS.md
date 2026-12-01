@@ -31,7 +31,7 @@ That changes three rules and keeps the rest.
 - Colour is state, form is domain: a vitals ring is the CPU's ring, in the CPU's state colour.
 - Motion is data: what moves encodes a live value, and nothing moves at a fixed rate for its own
   sake. A clock organism does not tick seconds.
-- Two voices: Orbitron for measurements, Spectral for human language.
+- Two voices: Orbitron for measurements, IBM Plex Serif for human language.
 - Conditional presence where it has a meaning: media is absent with nothing playing, a note
   when its file cannot be read. Weather is not conditional: without a reading it is blank.
 - Every colour comes from `Theme`, every duration from `Timing`, every size from `Metrics`.
@@ -129,7 +129,7 @@ Organisms take no input at rest, so they are placed in a mode of their own.
   the outline; press and drag moves it. Drag is not scaled, not tilted: the panel moves whole,
   and where the press landed inside it stays under the pointer.
 - **Absent organisms are placed in their blank form.** While arranging, an organism with nothing
-  to show comes up anyway — its own panel at its own size, empty, saying in Spectral italic, text
+  to show comes up anyway — its own panel at its own size, empty, saying in IBM Plex Serif italic, text
   faint, what is missing — so it can be dragged; leaving the mode, it leaves with it (Akusen,
   2026-10-05: a media organism added with nothing playing opened the mode with nothing to drag).
   Media blank: glass, the `sinestesia` glyph, the band lying still, *Nothing playing*. Note
@@ -181,7 +181,7 @@ a change to the list: one taken away from the middle does not take the ones afte
 
 *Always present · the time, large.*
 
-The time in Spectral, the clock cell's face beside it, the date under them in words. The face
+The time in IBM Plex Serif, the clock cell's face beside it, the date under them in words. The face
 is the cell's own — the hour filling (or, while a timer runs, what is left of it emptying) and
 the disc round the rim where the second hand is, moving continuously. Without it the organism
 read as unfinished (Akusen, 2026-10-04); it is the same live value the cell shows.
@@ -189,8 +189,8 @@ read as unfinished (Akusen, 2026-10-04); it is the same live value the cell show
 | Measure | Value | Note |
 |---|---|---|
 | panel | 424 × 200 | template 2 × 1; padding 20 |
-| time | Spectral 72 / 500 | tabular figures, primary gradient fill |
-| date | Spectral 19 / 400 | `Sunday 4 October`, text muted |
+| time | IBM Plex Serif 72 / 500 | tabular figures, primary gradient fill |
+| date | IBM Plex Serif 19 / 400 | `Sunday 4 October`, text muted |
 | face | 62 | the cell's `Dial`, the size of the vitals organism's rings, 16 right of the figures |
 | gap time → date | 4 | |
 | format | the clock cell's | 24 h / 12 h, read from the clock cell's option |
@@ -216,9 +216,9 @@ capture as the sinestesia cell (one capture, never two); the track is the active
 | cover | the whole panel | edge to edge, cropped to the panel's radius on the **image**, never by clipping the panel — the rim is drawn over it. Non-square art (a video thumbnail) is cropped centred |
 | scrim | over the cover | the theme's `background`, transparent down to 36 % of the height, 0.80 at 60 %, 0.92 at the bottom — the words are read on the shell's own colour whatever the picture is |
 | band | 384 × 96 | 48 bars of 4 px, 8 px pitch, symmetric from the centre line, primary gradient over the band's height; it rises out of the picture where the scrim begins |
-| title | Spectral 22 / 700 | one line, ellipsis; 16 under the band |
-| artist | Spectral 16 / 400 | text muted, one line, ellipsis |
-| album | Spectral 13 / 400 | italic, text faint; omitted when absent |
+| title | IBM Plex Serif 22 / 700 | one line, ellipsis; 16 under the band |
+| artist | IBM Plex Serif 16 / 400 | text muted, one line, ellipsis |
+| album | IBM Plex Serif 13 / 400 | italic, text faint; omitted when absent |
 | progress | 3 px | primary, 7 px node at the head; times in Orbitron 11 tabular under it; 14 under the words |
 | padding | 20 | the content sits on the bottom edge |
 
@@ -276,7 +276,7 @@ not a planner. Today is the only lit day.
 | Measure | Value | Note |
 |---|---|---|
 | panel | 424 × 424 | template 2 × 2; padding 20: the width in 7 days, the six weeks share what header and weekdays leave |
-| month | Spectral 19 / 700 | `October`, year in Orbitron 13 muted beside it |
+| month | IBM Plex Serif 19 / 700 | `October`, year in Orbitron 13 muted beside it |
 | weekdays | Orbitron 11 | text faint, first letter; the week starts on Monday, as in the clock cell |
 | days | Orbitron 13 / 400 | 7 columns × 37, rows of 34 |
 | outside days | Orbitron 13 | text faint |
@@ -298,10 +298,10 @@ forecast every 30 minutes through the proxy when one is on. No key, metric units
 | Measure | Value | Note |
 |---|---|---|
 | panel | 424 × 200 | template 2 × 1; padding 20 |
-| city | Spectral 15 / 700 | the name as geocoded |
+| city | IBM Plex Serif 15 / 700 | the name as geocoded |
 | condition glyph | 44 | primary gradient, new weather glyphs (below) |
 | temperature | Orbitron 40 / 500 | primary gradient, `18°` |
-| condition | Spectral 15 / 400 | `Light rain`, text muted |
+| condition | IBM Plex Serif 15 / 400 | `Light rain`, text muted |
 | high / low | Orbitron 13 | `24° · 12°`, text muted |
 | hours well | 384 × 64, radius 10 | next 5 hours: Orbitron 11 hour, 20 glyph, Orbitron 13 temperature |
 
@@ -317,7 +317,7 @@ WMO codes map onto them.
 turns blank. **Blank** (Akusen, 2026-10-05: always visible, and it must say how to set the
 city): the place's name or *Weather*, the glyph unlit in text faint, no figures, what is missing
 in the condition's place (*No city set* · *No forecast* · *Asking…*), and in the hours well, in
-Spectral italic, why — *Type a city under Settings → Organisms → Weather → City.*, or the
+IBM Plex Serif italic, why — *Type a city under Settings → Organisms → Weather → City.*, or the
 service's reason. No city set: blank, and Settings says why under the field too. A city that geocodes to
 nothing: the field's error, as every field's — outline in alert, reason under it.
 
@@ -338,10 +338,10 @@ draws itself, so a task is a shell control rather than a font's ☐ and the two 
 
 | Block | Drawn as | Note |
 |---|---|---|
-| title | Spectral 15 / 700, one line, ellipsis | the file's first `# heading`, else its name without `.md` |
+| title | IBM Plex Serif 15 / 700, one line, ellipsis | the file's first `# heading`, else its name without `.md` |
 | when | Orbitron 11, text faint, right of the title | `EDITED 2 H AGO` — when the file last changed; a figure, so allowed |
-| `## heading` | Spectral 14 / 700, 10 above | `###` and below the same size, text muted |
-| paragraph | Spectral 14 / 400, line height 1.3 | wraps; `**bold**` 700, `*italic*` italic, `` `code` `` Orbitron 11 |
+| `## heading` | IBM Plex Serif 14 / 700, 10 above | `###` and below the same size, text muted |
+| paragraph | IBM Plex Serif 14 / 400, line height 1.3 | wraps; `**bold**` 700, `*italic*` italic, `` `code` `` Orbitron 11 |
 | `- item` | a 4 px node in `node`, 14 in, the text beside it | nested items 14 further in |
 | `- [ ] task` | a 12 px ring in `line`, the text beside it | open |
 | `- [x] task` | a 12 px disc with the primary light, the text in text muted | done — muted, not struck through: a struck line is heavier, not lighter |
@@ -367,7 +367,7 @@ that only touches what is below the fold changes the count and nothing else.
 
 **Limit cases** — the file missing or unreadable: the organism is absent, and Settings says why
 under the file's field, in the alert colour. An empty file: the title and *Nothing written yet.*
-in Spectral italic, text faint. A file of a megabyte: read up to what the panel can hold plus the
+in IBM Plex Serif italic, text faint. A file of a megabyte: read up to what the panel can hold plus the
 count; the rest is never parsed.
 
 **Options** — `size`, `file` (a path; `~` is the home), `height` (`short` · `medium` · `tall`).
@@ -627,7 +627,7 @@ closes on itself.
 | Measure | Value | Note |
 |---|---|---|
 | panel | 424 × 200 | template 2 × 1; padding 20 |
-| place | Spectral 15 / 700 | the weather's place, as geocoded |
+| place | IBM Plex Serif 15 / 700 | the weather's place, as geocoded |
 | figure | `LIGHT LEFT` Orbitron 11 label · `4 H 12 M` lit, Orbitron 15 / 500 | |
 | sky | the height between the rows, 10 below the figure and 8 above the phase | horizon at 0.74 of it, `line`, a hairline |
 | margin | 9 across, 9 above the zenith | so the discs at the edges are whole |
@@ -636,7 +636,7 @@ closes on itself.
 | moon's arc | text at 22 %, 1 | above the horizon only |
 | moon | disc 7: the dark part text at 10 % with a hairline at 35 %, the lit part text at 90 % | under the horizon at 45 % of that |
 | rising, setting | Orbitron 11 muted, under the strip where the arc crosses | `07:29`, `18:54` |
-| phase | Spectral 14 muted · Orbitron 11 muted | `Waning crescent  8 %` |
+| phase | IBM Plex Serif 14 muted · Orbitron 11 muted | `Waning crescent  8 %` |
 | day | Orbitron 11 muted, right | `DAY 11 H 25 M` |
 
 **The figure** — by day `LIGHT LEFT` and the hours to sunset; by night `SUNRISE IN` and the hours
@@ -651,7 +651,7 @@ parallax included. Finer than a pixel of the organism. Nothing is asked over the
 place: the coordinates are the weather's (§05), and the weather service is held only until it has
 them. Times are the machine's clock — the place is where the machine is.
 
-**Limit cases** — no city: blank, the horizon alone, and in the sky, Spectral italic, *Type a city
+**Limit cases** — no city: blank, the horizon alone, and in the sky, IBM Plex Serif italic, *Type a city
 under Settings → Organisms → Weather → City.* A city nobody could find: the weather's reason.
 While it is being looked for: *Looking for the place…*
 
@@ -733,7 +733,7 @@ it.
 | layers | primary at 13 % / 19 %, the newest 30 % | alternating |
 | bedding plane | primary at 45 %, 1 px | each bed gently uneven, by its own seed; flatter the thinner it is (≤ 3 px, ≤ 12 % of the layer) |
 | surface | primary, 1.5 px | the top of the newest |
-| name | Spectral 13, text, middle elided | in layers ≥ 22 px; age `2 H` · `3 D` Orbitron 11 muted at the right |
+| name | IBM Plex Serif 13, text, middle elided | in layers ≥ 22 px; age `2 H` · `3 D` Orbitron 11 muted at the right |
 | caption | 14 below | `TODAY 3` lit (files used since midnight) · `16 FILES · SINCE 28 SEP` muted |
 
 **The list** — `services/Recent.qml` reads `recently-used.xbel` (freedesktop's list, written by
@@ -816,8 +816,8 @@ drive plugged in is a new cell at the next reading; one taken out leaves.
 | membrane | text at 22 %, 1.5 px, over text at 3 % | the nucleus's envelope |
 | droplet | state colour at 42 %, rim at 90 %, 1.2 px | radius inner × √fill, inner = radius − 2 |
 | nucleus | text at 55 %; round radius 0.13 × the cell's, at least 2.5 | pressed against the membrane; flattened to the room left (at least 1.2 deep), its area kept; its angle is fixed per device |
-| one disk's figures | name Spectral 15 · `30%` Orbitron 40 lit in the state colour · `50 GB OF 171 GB` Orbitron 11 muted | |
-| several disks' figures | name Spectral 13 centred · `30%` Orbitron 11 lit, and the size muted beside it when there are two | |
+| one disk's figures | name IBM Plex Serif 15 · `30%` Orbitron 40 lit in the state colour · `50 GB OF 171 GB` Orbitron 11 muted | |
+| several disks' figures | name IBM Plex Serif 13 centred · `30%` Orbitron 11 lit, and the size muted beside it when there are two | |
 
 **The data** — `services/Storage.qml`: `df -B1` once a minute while an organism holds it. **One row
 per device**, named after its shortest mount point — on btrfs `/`, `/home` and `/var/log` are one
@@ -854,15 +854,15 @@ else moves; at midnight the days move up.
 | panel | 424 × 424 | template 2 × 2; padding 20 |
 | well | 384 × 118, radius 10 | padding 16 |
 | when | Orbitron 11 | `NOW` primary · `IN 25 MIN`, `IN 2 H 10`, `WEDNESDAY 28 OCTOBER` muted |
-| title | Spectral 22 / 700 | one line, ellipsis |
+| title | IBM Plex Serif 22 / 700 | one line, ellipsis |
 | time | Orbitron 17 / 500, lit | `19:45 – 20:45`, `ALL DAY`, `3 DAYS`; the clock cell's 24 h / 12 h |
-| where | Spectral 14 | text faint: the location's first line, or the calendar's name |
+| where | IBM Plex Serif 14 | text faint: the location's first line, or the calendar's name |
 | thread | 3 | primary over `line` at 60 %, the share of the appointment gone |
-| day heading | Spectral 13 / 700, 26 high | text muted: `Today`, `Tomorrow`, `Saturday 24 October` |
-| row | 28 high | Orbitron 13 time in 76 (`ALL DAY` Orbitron 11), muted, primary once started; Spectral 15 title, one line |
+| day heading | IBM Plex Serif 13 / 700, 26 high | text muted: `Today`, `Tomorrow`, `Saturday 24 October` |
+| row | 28 high | Orbitron 13 time in 76 (`ALL DAY` Orbitron 11), muted, primary once started; IBM Plex Serif 15 title, one line |
 | gap well → list | 14 | |
 
-**Blank** — no calendar: *No calendar* in the well, and in Spectral italic where one comes
+**Blank** — no calendar: *No calendar* in the well, and in IBM Plex Serif italic where one comes
 from — *Add one from the clock: open it, then + Calendar.* Calendars with nothing ahead:
 *Nothing coming up*, *Nothing in the next 62 days.* An unreadable calendar shows its last copy;
 why is the clock's to say, under its agenda.

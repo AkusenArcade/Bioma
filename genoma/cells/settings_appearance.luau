@@ -547,7 +547,7 @@ function M.new(t: { [string]: any }): any
         }
     end
 
-    -- An error lives where it happened, under the field, in Spectral.
+    -- An error lives where it happened, under the field, in IBM Plex Serif.
     local function problem(text: () -> string): any
         return g.box {
             present = function() return text() ~= "" end,

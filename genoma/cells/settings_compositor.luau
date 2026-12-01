@@ -8,7 +8,7 @@
 -- What the compositor running cannot be told (Stroma has no border, mouse
 -- or touchpad settings yet) is not shown.
 --
--- One well per setting, as on NIRI, and a line in Spectral saying what the
+-- One well per setting, as on NIRI, and a line in IBM Plex Serif saying what the
 -- current choice does. Every choice is written into one file of Bioma's,
 -- which wins over the same setting in the compositor's own files; a
 -- setting never touched here is left to them.

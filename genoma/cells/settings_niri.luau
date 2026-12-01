@@ -4,7 +4,7 @@
 -- the focus following the pointer, the named workspaces, what starts with
 -- the session, and what the window rules say about each application).
 --
--- One well per setting, a line in Spectral saying what the current choice
+-- One well per setting, a line in IBM Plex Serif saying what the current choice
 -- does and in which file it is written, rows that open on what they hold.
 -- A window rule is shown as the application it is about, and only its
 -- opacity, its width, its workspace and whether it floats are edited here; the rest of what it

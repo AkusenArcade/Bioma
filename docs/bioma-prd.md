@@ -322,17 +322,21 @@ Two registers.
 
 | Register | Font | Use |
 |---|---|---|
-| Human language | **Spectral** | clock, window title, track metadata, notification body, place and month names |
+| Human language | **IBM Plex Serif** | clock, window title, track metadata, notification body, place and month names |
 | Machine measurement | **Barlow** | percentages, frequencies, memory, labels, controls |
 
-Rule for future cells: **if the string came from a human, Spectral; if the system
+IBM Plex Serif replaced Spectral on 2026-12-01, chosen by Akusen after a trial
+of Literata, Source Serif and Newsreader: Spectral read too small at the shell's
+sizes.
+
+Rule for future cells: **if the string came from a human, IBM Plex Serif; if the system
 measured it, Barlow.**
 
 - Declare fonts as **roles** (`technical` / `expressive`), not by name, so a
-  machine without Barlow and Spectral degrades rather than breaks.
+  machine without Barlow and IBM Plex Serif degrades rather than breaks.
 - Continuously changing figures use **tabular numerals**, or width dances on
   every update and the dynamic tissue reflows for nothing.
-- Because contracted cells are nearly textless, **Spectral is more visible than
+- Because contracted cells are nearly textless, **IBM Plex Serif is more visible than
   Barlow at rest**. The serif ends up defining the shell's identity.
 
 ### 6.4 Icons
@@ -340,14 +344,17 @@ measured it, Barlow.**
 A dedicated set, drawn for the project.
 
 **Style** — soft but not playful. The binding constraint is that icons must sit
-beside **Spectral**; Barlow is forgiving, a literary serif is not.
+beside the expressive serif — **Spectral** when they were drawn, IBM Plex Serif
+since 2026-12-01; Barlow is forgiving, a serif is not.
 
 - uniform stroke weight, thin-to-medium
 - rounded terminals with a **small radius**: softness lives in the stroke's cut,
   not in the silhouette
 - geometrically precise forms, never bulbous
-- **vertical proportions, not squat** — Spectral has a slender x-height to
-  ascender ratio; wide low icons read as belonging to another system
+- **vertical proportions, not squat** — Spectral, beside which they were
+  drawn, has a slender x-height to ascender ratio; wide low icons read as
+  belonging to another system. IBM Plex Serif's x-height is taller: an icon
+  drawn from now on is checked beside it
 - optical weight **slightly lighter than adjacent text**, so icons read as signal
   rather than as a word
 
@@ -596,7 +603,7 @@ single most uncertain piece in the project — prototype it early.**
 ### 9.1 Window title
 
 - **Contracted.** App icon + title. Elastic width with a declared minimum, capped
-  as a percentage of screen width. Title in Spectral.
+  as a percentage of screen width. Title in IBM Plex Serif.
 - **Expanded.** None.
 - **Visibility.** Conditional: disappears entirely when no window is active.
 - **Interaction.** Click → Niri action that centres the window on screen. Verify
@@ -654,7 +661,7 @@ single most uncertain piece in the project — prototype it early.**
 
 ### 9.3 Workspaces
 
-- **Contracted.** Current workspace only — its name if it has one (Spectral,
+- **Contracted.** Current workspace only — its name if it has one (IBM Plex Serif,
   human language), otherwise its number (Barlow). Width changes only on
   workspace change; a minimum width stabilises the tissue.
 - **Expanded.** Vertical list of open workspaces; click to jump. **First case of
@@ -668,7 +675,7 @@ single most uncertain piece in the project — prototype it early.**
 ### 9.4 Sinestesia (audio visualiser + media)
 
 - **Contracted.** Visualiser, plus track metadata as text when available
-  (Spectral). If there is no named source, the visualiser alone.
+  (IBM Plex Serif). If there is no named source, the visualiser alone.
 - **Expanded.** Larger visualiser, cover art and title, transport controls below.
   A dropdown to select among multiple players when more than one is present.
 - **Visibility.** Conditional **on audio signal**, not on MPRIS playback — so

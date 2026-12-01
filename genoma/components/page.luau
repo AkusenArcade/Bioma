@@ -4,7 +4,7 @@
 --
 -- A page is wells, one per thing a person decides, each with its label in
 -- the technical face, perhaps its control on the same line, then a line in
--- Spectral saying what the current choice does: a page of bare rows says
+-- IBM Plex Serif saying what the current choice does: a page of bare rows says
 -- nothing a person can check against (Akusen, 2026-09-29).
 local g = require("@genoma")
 local colour = require("core/colour")
@@ -459,7 +459,7 @@ function M.new(t: { [string]: any }): any
     end
 
     -- One answer among several: a ring that fills when it is the one
-    -- chosen, the answer in Orbitron, what it means in Spectral under it.
+    -- chosen, the answer in Orbitron, what it means in IBM Plex Serif under it.
     -- `a`: label(), line(), chosen(), busy(), on_click.
     function p.option(a: { [string]: any }): any
         local hovered = g.signal(false)

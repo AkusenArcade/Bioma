@@ -2,7 +2,7 @@
 -- Settings → Sounds (cells/settings/SettingsSounds.qml at 11bb81e): one
 -- switch for each kind of event, and one volume for all of them.
 --
--- Laid out as the Session page is, in wells with a line in Spectral saying
+-- Laid out as the Session page is, in wells with a line in IBM Plex Serif saying
 -- what the current choice does. A sound switched on plays once, and the
 -- volume plays the notification when the hand stops: a sound is chosen by
 -- hearing it, not by reading its name. The sounds are Quickshell's to play

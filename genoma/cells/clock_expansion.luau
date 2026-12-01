@@ -5,7 +5,7 @@
 -- month and tied to it by a thread.
 --
 -- Human language where it is language (the month's name, a city's name over
--- its time, in Spectral) and the machine's voice where it is counting (the
+-- its time, in IBM Plex Serif) and the machine's voice where it is counting (the
 -- days, the offsets, the timer's figure, in Orbitron with tabular figures,
 -- so nothing dances as it changes).
 --

@@ -18,5 +18,5 @@ Two notes:
   conversation, kept as it was written. Every string *inside the mockups* is English, as the
   shell's strings are. The English specification is in `CELLS.md`, `STYLE_GUIDE.md` and
   `IMPLEMENTATION.md`; these pages are the visual reference.
-- They load Orbitron and Spectral from Google Fonts. Offline they fall back to a generic sans
+- They load Orbitron and IBM Plex Serif from Google Fonts. Offline they fall back to a generic sans
   and serif, so the layout holds but the type does not represent the design.

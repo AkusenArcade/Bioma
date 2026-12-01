@@ -66,7 +66,7 @@
 
   /* --- typography --- */
   --font-machine:   'Orbitron', sans-serif;   /* declared as a role, not a name */
-  --font-human:     'Spectral', serif;
+  --font-human:     'IBM Plex Serif', serif;
 
   /* --- timing: one named set, no scattered constants --- */
   --t-open:         250ms;

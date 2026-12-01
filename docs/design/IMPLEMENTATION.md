@@ -83,7 +83,7 @@ cost an error in prototype. **Read this before writing the first QML component, 
 - **Tabular figures always**: without them the width dances on every update and the tissue
   reflows for nothing.
 - Fonts are declared as **roles** — technical and expressive — not by name: a machine without
-  Orbitron or Spectral degrades instead of breaking.
+  Orbitron or IBM Plex Serif degrades instead of breaking.
 - Gradient digits are **filled** with the gradient, not coloured: in QML that is a text fill,
   not a colour property.
 - All durations live in **one named timing set**, never scattered constants.
@@ -96,7 +96,7 @@ cost an error in prototype. **Read this before writing the first QML component, 
 - The switch moves its knob rather than swapping two images; the slider follows the pointer
   without steps.
 - Errors live **where they happened**: the field's outline turns to the alert colour and the
-  reason appears underneath, in Spectral. No dialog. The field **does not clear itself**.
+  reason appears underneath, in IBM Plex Serif. No dialog. The field **does not clear itself**.
 
 ## Audio visualiser
 
