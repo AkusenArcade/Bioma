@@ -111,7 +111,13 @@ start_bioma() {
     # A new version may bring keys: they reach bioma-binds.kdl here, so an
     # update gets them on the restart it asks for, and niri reloads by itself.
     "$here/scripts/binds" >/dev/null 2>&1 || true
-    setsid "$here/scripts/bioma" >/dev/null 2>&1 < /dev/null 9>&- &
+    # What the shell says goes to the journal (`journalctl --user -t bioma`):
+    # when the compositor drops it, its last words are the only trace.
+    if command -v systemd-cat >/dev/null 2>&1; then
+        setsid systemd-cat -t bioma "$here/scripts/bioma" < /dev/null 9>&- &
+    else
+        setsid "$here/scripts/bioma" >/dev/null 2>&1 < /dev/null 9>&- &
+    fi
     disown || true
     for _ in $(seq 1 50); do
         bioma_running && break
