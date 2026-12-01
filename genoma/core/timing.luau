@@ -96,11 +96,19 @@ g.effect(function()
         morph = { duration = s.open, curve = c.open_flat },
         -- Stroma's windows, told over stroma-scene-v1 (Genoma sends these
         -- three names): a window grows from the pointer as a cell opens,
-        -- flat since a large form does not overshoot; its content leaves as
-        -- a cell's closes; windows make room as cells in a tissue do.
+        -- flat since a large form does not overshoot, and goes back into it
+        -- as a cell closes. Windows making room and the view going along
+        -- the columns move on a critically damped spring (Umbriel's,
+        -- stiffness 800): no jolt as they start, and a second key press
+        -- carries the motion on instead of starting it again (Akusen,
+        -- 2026-12-01: the curve was "un pelo troppo nervosa").
         window_open = { duration = s.open, curve = c.open_flat },
         window_close = { duration = s.close, curve = c.close },
-        window_move = { duration = s.reflow, curve = c.open_flat },
+        -- The speed setting stretches its time as it does a duration's.
+        window_move = if instant then { duration = 0.001 } else (function()
+            local k = config.get("timing.window_move_stiffness", 800)
+            return { spring = { stiffness = k / (speed * speed), damping = 2 * math.sqrt(k) / speed } }
+        end)(),
         long_press = { duration = s.long_press },
         -- Springs, for what is tied to something by a thread and is seen to
         -- pull on it: the organic launcher's clusters arrive on `tether`
