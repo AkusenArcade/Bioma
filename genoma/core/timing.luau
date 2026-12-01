@@ -94,6 +94,13 @@ g.effect(function()
         -- A shared transition (Genoma's `morph`): a chip opening into the
         -- form it stands for, over the opening time; back again, the same.
         morph = { duration = s.open, curve = c.open_flat },
+        -- Stroma's windows, told over stroma-scene-v1 (Genoma sends these
+        -- three names): a window grows from the pointer as a cell opens,
+        -- flat since a large form does not overshoot; its content leaves as
+        -- a cell's closes; windows make room as cells in a tissue do.
+        window_open = { duration = s.open, curve = c.open_flat },
+        window_close = { duration = s.close, curve = c.close },
+        window_move = { duration = s.reflow, curve = c.open_flat },
         long_press = { duration = s.long_press },
         -- Springs, for what is tied to something by a thread and is seen to
         -- pull on it: the organic launcher's clusters arrive on `tether`
