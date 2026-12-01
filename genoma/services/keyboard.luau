@@ -94,7 +94,7 @@ local function codes(): { any }
 end
 
 -- The list in the compositor's words: niri's xkb block, Hyprland's
--- kb_layout and kb_variant, Umbriel's [input.keyboard].
+-- kb_layout and kb_variant, Umbriel's and Stroma's [input.keyboard].
 local function include(list: { any }): string
     local function quote(v: string): string return '"' .. string.gsub(v, '["\\]', "") .. '"' end
     local layouts, variants = {}, {}
@@ -107,7 +107,7 @@ local function include(list: { any }): string
         return "-- Written by Bioma's keyboard cell. Changing layouts there rewrites it.\n"
             .. "hl.config({\n    input = {\n        kb_layout = " .. layout .. ",\n        kb_variant = " .. variant .. ",\n    },\n})\n"
     end
-    if running == "umbriel" then
+    if running == "umbriel" or running == "stroma" then
         return "# Written by Bioma's keyboard cell. Changing layouts there rewrites it.\n\n"
             .. "[input.keyboard]\nlayout = " .. layout .. "\nvariant = " .. variant .. "\n"
     end
@@ -117,7 +117,7 @@ local function include(list: { any }): string
         .. "            variant " .. variant .. "\n"
         .. "        }\n    }\n}"
 end
-local SCRIPTS = { niri = { "niri-include", "niri" }, hyprland = { "hypr-include", "Hyprland" }, umbriel = { "umbriel-include", "Umbriel" } }
+local SCRIPTS = { niri = { "niri-include", "niri" }, hyprland = { "hypr-include", "Hyprland" }, umbriel = { "umbriel-include", "Umbriel" }, stroma = { "stroma-include", "Stroma" } }
 
 -- A change asked for here is made here: the list into the configuration and
 -- the compositor's include that loads it.

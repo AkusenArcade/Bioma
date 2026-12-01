@@ -1,8 +1,8 @@
 --!strict
 -- The keybinds of the compositor that runs, through the one service that
 -- speaks its configuration: niri's (services/keybinds_niri.luau),
--- Hyprland's (keybinds_hyprland) or Umbriel's (keybinds_umbriel). All
--- three answer the same: `binds()` in the order the compositor reads them,
+-- Hyprland's (keybinds_hyprland), Umbriel's (keybinds_umbriel) or Stroma's
+-- (keybinds_stroma). All four answer the same: `binds()` in the order the compositor reads them,
 -- each with `id`, `file`, `key` (niri's spelling, "Mod+Shift+Space"),
 -- `label`, `caps`, `norm` and `shadowed`, and `fixed` when it is read but
 -- cannot be rewritten here; `owner`, `rekey`, `remove`, `add`, `actions`
@@ -16,6 +16,7 @@ local name = require("services/compositor").name()
 
 if name == "hyprland" then return require("services/keybinds_hyprland") end
 if name == "umbriel" then return require("services/keybinds_umbriel") end
+if name == "stroma" then return require("services/keybinds_stroma") end
 if name == "niri" then return require("services/keybinds_niri") end
 
 local kdl = require("services/niri_kdl")

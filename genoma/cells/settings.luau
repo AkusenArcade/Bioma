@@ -31,13 +31,13 @@ local scroller_mod = require("components/scroller")
 local choice_mod = require("components/choice")
 local setup = require("services/setup")
 
--- The compositor's own page is NIRI on niri, and on Hyprland and Umbriel
--- the smaller page that says what they can be told from here; elsewhere
--- there is none. The keys' file is the one the Keybinds page writes.
+-- The compositor's own page is NIRI on niri, and on Hyprland, Umbriel and
+-- Stroma the smaller page that says what they can be told from here;
+-- elsewhere there is none. The keys' file is the one the Keybinds page writes.
 local running = require("services/compositor").name()
-local KEYS_IN = { niri = "niri.kdl", hyprland = "bioma-binds.lua", umbriel = "config.toml" }
+local KEYS_IN = { niri = "niri.kdl", hyprland = "bioma-binds.lua", umbriel = "config.toml", stroma = "config.toml" }
 local OWN = if running == "niri" then { key = "niri", label = "NIRI", glyph = "window", hint = "gaps, workspaces, rules", width = 600 }
-    elseif running == "hyprland" or running == "umbriel" then { key = "compositor", label = string.upper(running), glyph = "window", hint = "layout, rules, input", width = 560 }
+    elseif running == "hyprland" or running == "umbriel" or running == "stroma" then { key = "compositor", label = string.upper(running), glyph = "window", hint = "layout, rules, input", width = 560 }
     else nil
 
 -- Each says how wide its page needs to be, logical units at the normal step.

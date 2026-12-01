@@ -1,17 +1,20 @@
 --!strict
--- A few of Hyprland's and Umbriel's settings without opening their files:
+-- A few of Hyprland's, Umbriel's and Stroma's settings without opening
+-- their files:
 -- services/niri_settings.luau's counterpart, smaller, for the page that
 -- takes NIRI's place on them (cells/settings_compositor.luau).
 --
 -- niri's files are read as text and rewritten where each setting stands.
--- Hyprland's are a Lua program and Umbriel's merge by rules of their own,
--- so here the compositor is asked what it runs with (`hyprctl getoption`,
--- `umbriel config get`), what is chosen is kept in Bioma's configuration
--- (`compositor.<name>.<setting>`), and the choices are written as one file
--- of Bioma's: `bioma-settings.lua`, required last from hyprland.lua
--- (scripts/hypr-include), or `bioma-settings.toml`, included from
--- config.toml, the same settings there taken out of it
--- (scripts/umbriel-include). A setting never chosen here is not written,
+-- Hyprland's are a Lua program and Umbriel's and Stroma's merge by rules of
+-- their own, so here the compositor is asked what it runs with (`hyprctl
+-- getoption`, `umbriel config get`, `stroma config get`), what is chosen is
+-- kept in Bioma's configuration (`compositor.<name>.<setting>`), and the
+-- choices are written as one file of Bioma's: `bioma-settings.lua`,
+-- required last from hyprland.lua (scripts/hypr-include), or
+-- `bioma-settings.toml`, included from config.toml, the same settings
+-- there taken out of it (scripts/umbriel-include, scripts/stroma-include).
+-- Stroma has fewer settings than the others so far: those it has not are
+-- not offered (`supports`, `rule_supports`). A setting never chosen here is not written,
 -- and stays whatever the compositor's own files say.
 local g = require("@genoma")
 local config = require("core/config")
@@ -21,15 +24,17 @@ local M = {}
 
 local name = require("services/compositor").name()
 M.name = name
-M.label = if name == "hyprland" then "HYPRLAND" elseif name == "umbriel" then "UMBRIEL" else string.upper(name)
-M.title = if name == "hyprland" then "Hyprland" elseif name == "umbriel" then "Umbriel" else name
-M.file = if name == "hyprland" then "bioma-settings.lua" elseif name == "umbriel" then "bioma-settings.toml" else ""
+local TITLES = { hyprland = "Hyprland", umbriel = "Umbriel", stroma = "Stroma" }
+M.label = string.upper(name)
+M.title = TITLES[name] or name
+M.file = if name == "hyprland" then "bioma-settings.lua" elseif name == "umbriel" or name == "stroma" then "bioma-settings.toml" else ""
 
 M.corners = { "top_left", "top_right", "bottom_left", "bottom_right" }
 
 -- Each setting: its kind and, per compositor, where it is read and how it
 -- is written. `hyprland.read` is getoption's name; `.write(v)` the part of
--- `hl.config` it sets. `umbriel` is the key, read and written as it is.
+-- `hl.config` it sets. `umbriel` and `stroma` are the key, read and written
+-- as it is.
 local function bool(v: any): boolean
     if type(v) == "boolean" then return v end
     if type(v) == "number" then return v ~= 0 end
@@ -47,6 +52,7 @@ local SETTINGS: { [string]: any } = {
         kind = "number", default = 8,
         hyprland = { read = "general:gaps_out", write = function(v: number) return { general = { gaps_in = math.round(v / 2), gaps_out = v } } end },
         umbriel = { key = "layout.gap" },
+        stroma = { key = "layout.gap" },
     },
     -- How a workspace arranges its windows, where nothing below says otherwise.
     layout = {
@@ -64,11 +70,13 @@ local SETTINGS: { [string]: any } = {
         hyprland = { read = "input:follow_mouse", write = function(v: boolean) return { input = { follow_mouse = if v then 1 else 0 } } end },
         umbriel = { key = "input.focus.follows_mouse", from = function(v: any) return v == "sloppy" or v == "always" end,
             to = function(v: boolean) return if v then "sloppy" else "off" end },
+        stroma = { key = "input.focus-follows-mouse" },
     },
     numlock = {
         kind = "bool", default = false,
         hyprland = { read = "input:numlock_by_default", write = function(v: boolean) return { input = { numlock_by_default = v } } end },
         umbriel = { key = "input.keyboard.numlock_toggle" },
+        stroma = { key = "input.keyboard.numlock" },
     },
     mouse_speed = {
         kind = "number", default = 0,
@@ -131,6 +139,13 @@ function M.supports(id: string): boolean
     return s ~= nil and s[name] ~= nil
 end
 
+-- What a window rule can say here: Stroma's rules float a window or send it
+-- to a named workspace, nothing more yet.
+function M.rule_supports(field: string): boolean
+    if name == "stroma" then return field == "floating" or field == "workspace" end
+    return true
+end
+
 -- ---- What the compositor runs with -------------------------------------------------
 
 local live = g.signal({} :: { [string]: any })
@@ -154,7 +169,8 @@ function M.refresh()
     local script = if name == "hyprland"
         then 'for o in "$@"; do printf "%s\\t" "$o"; hyprctl getoption "$o" -j 2>/dev/null | tr -d "\\n"; echo; done'
         else 'for k in "$@"; do printf "%s\\t" "$k"; umbriel config get "$k" 2>/dev/null | tr -d "\\n"; echo; done'
-    local command = { "sh", "-c", script, "read" }
+    -- Stroma answers in these words itself: a key, a tab, its JSON.
+    local command = if name == "stroma" then { "stroma", "config", "get" } else { "sh", "-c", script, "read" }
     for _, n in names do table.insert(command, n) end
     local raw: { [string]: string } = {}
     g.process {
@@ -256,7 +272,7 @@ end
 
 M.layouts = if name == "umbriel" then { "scrolling", "dwindle", "master", "stacking" } else { "dwindle", "master", "scrolling", "monocle" }
 -- The file a person writes, which Bioma's are included from.
-M.main = if name == "umbriel" then "config.toml" else "hyprland.lua"
+M.main = if name == "umbriel" or name == "stroma" then "config.toml" else "hyprland.lua"
 function M.has_layouts(): boolean return name == "hyprland" or name == "umbriel" end
 local function layouts_key(): string return "compositor." .. name .. ".layouts" end
 local function layouts(): any return config.get(layouts_key(), {}) end
@@ -276,7 +292,7 @@ end
 -- empty or not, and a name a window rule can send windows to. Umbriel's names
 -- belong to a monitor each: without one, every monitor has its own.
 
-function M.has_workspaces(): boolean return name == "hyprland" or name == "umbriel" end
+function M.has_workspaces(): boolean return name == "hyprland" or name == "umbriel" or name == "stroma" end
 local function workspaces_key(): string return "compositor." .. name .. ".workspaces" end
 function M.workspaces(): { any } return config.get(workspaces_key(), {}) end
 function M.workspace_of(which: string): any
@@ -322,7 +338,7 @@ end
 -- workspace }, each one application's. Bioma's own only: the rules in the
 -- compositor's own file are a person's (Hyprland's a program's), and stay there.
 
-function M.has_rules(): boolean return name == "hyprland" or name == "umbriel" end
+function M.has_rules(): boolean return name == "hyprland" or name == "umbriel" or name == "stroma" end
 local function rules_key(): string return "compositor." .. name .. ".rules" end
 function M.rules(): { any } return config.get(rules_key(), {}) end
 function M.rule_of(app: string): any
@@ -413,6 +429,32 @@ local function umbriel_rules(): { string }
     return out
 end
 
+-- Stroma's, in TOML: the workspaces declared by name (Stroma's rooms), and
+-- rules that float an application's windows or send them to one of them.
+-- Stroma refuses a rule naming a room nobody declared: a workspace not
+-- declared here is left out of the rule.
+local function stroma_rooms_and_rules(): { string }
+    local out = {}
+    for _, ws in M.workspaces() do
+        table.insert(out, "[[room]]")
+        table.insert(out, "name = " .. toml_value(ws.name))
+        if ws.output then table.insert(out, "monitor = " .. toml_value(ws.output)) end
+        table.insert(out, "")
+    end
+    for _, r in M.rules() do
+        local parts = {}
+        if r.floating then table.insert(parts, "floating = true") end
+        if r.workspace and M.workspace_of(r.workspace) then table.insert(parts, "room = " .. toml_value(r.workspace)) end
+        if #parts > 0 then
+            table.insert(out, "[[rule]]")
+            table.insert(out, "app-id = " .. toml_value("^" .. escaped(r.app) .. "$"))
+            for _, part in parts do table.insert(out, part) end
+            table.insert(out, "")
+        end
+    end
+    return out
+end
+
 -- The whole file, from every choice made.
 local function body(): string?
     local head = "Written by Bioma's settings cell (" .. M.label .. "). Changing a setting there rewrites it."
@@ -424,7 +466,7 @@ local function body(): string?
         end
         return "-- " .. head .. "\n\nhl.config(" .. lua_value(all, "") .. ")\n" .. layout_rules() .. window_rules()
     end
-    if name == "umbriel" then
+    if name == "umbriel" or name == "stroma" then
         local tables: { [string]: { [string]: any } } = {}
         local function put(key: string, v: any)
             local path, leaf = string.match(key, "^(.*)%.([^%.]+)$")
@@ -434,14 +476,16 @@ local function body(): string?
         end
         for id, s in SETTINGS do
             local v = config.get(key_of(id), nil)
-            local how = s.umbriel
+            local how = s[name]
             if v ~= nil and how and how.key then
                 put(how.key, if how.to then how.to(v) else v)
                 for k, extra in how.extra or {} do put(k, extra) end
             end
         end
-        for _, monitor in M.layout_names("monitors") do
-            put("output." .. monitor .. ".layout.mode", M.layout_for("monitors", monitor))
+        if name == "umbriel" then
+            for _, monitor in M.layout_names("monitors") do
+                put("output." .. monitor .. ".layout.mode", M.layout_for("monitors", monitor))
+            end
         end
         local paths_list = {}
         for p in tables do table.insert(paths_list, p) end
@@ -455,8 +499,12 @@ local function body(): string?
             for _, k in leaves do table.insert(out, k .. " = " .. toml_value(tables[p][k])) end
             table.insert(out, "")
         end
-        for _, l in umbriel_workspaces() do table.insert(out, l) end
-        for _, l in umbriel_rules() do table.insert(out, l) end
+        if name == "stroma" then
+            for _, l in stroma_rooms_and_rules() do table.insert(out, l) end
+        else
+            for _, l in umbriel_workspaces() do table.insert(out, l) end
+            for _, l in umbriel_rules() do table.insert(out, l) end
+        end
         return table.concat(out, "\n")
     end
     return nil
@@ -468,12 +516,12 @@ local function write()
     busy.value = true
     local said = {}
     local p = g.process {
-        command = { paths.script(if name == "hyprland" then "hypr-include" else "umbriel-include"), "settings" },
+        command = { paths.script(if name == "hyprland" then "hypr-include" elseif name == "stroma" then "stroma-include" else "umbriel-include"), "settings" },
         on_error_line = function(line: string) table.insert(said, line) end,
         on_exit = function(code: number)
             busy.value = false
             refused.value = if code == 0 then ""
-                else (if name == "hyprland" then "Hyprland" else "Umbriel") .. " refused it" .. (if #said > 0 then ": " .. said[1] else ".")
+                else M.title .. " refused it" .. (if #said > 0 then ": " .. said[1] else ".")
             -- The gaps, which Bioma's own surfaces keep to, asked again too.
             g.after(0.5, function()
                 M.refresh()

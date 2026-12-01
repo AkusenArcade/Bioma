@@ -1,0 +1,18 @@
+#!/bin/sh
+#
+# Write one of Bioma's own Stroma files from standard input:
+#   stroma-include settings|keyboard|cursor
+# makes `bioma-<what>.toml` beside Stroma's config.toml, which is made to
+# include it, and takes what it sets out of config.toml, which would win.
+# Stroma does it (`stroma config write`): the whole configuration is read
+# with the new file first, and nothing is written if it does not read; a
+# running Stroma reads its files again when one is saved.
+set -eu
+case "${1:-}" in
+    settings | keyboard | cursor) ;;
+    *)
+        echo "usage: stroma-include settings|keyboard|cursor < body" >&2
+        exit 2
+        ;;
+esac
+exec stroma config write "bioma-$1.toml"

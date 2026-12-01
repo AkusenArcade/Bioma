@@ -1,10 +1,12 @@
 --!strict
--- Settings → Hyprland or Umbriel: the page that stands where NIRI does when
+-- Settings → Hyprland, Umbriel or Stroma: the page that stands where NIRI does when
 -- another compositor runs (cells/settings_niri.luau is niri's), with what
 -- that compositor can be told from here (services/compositor_settings.luau):
 -- the gaps, the border, the focus following the pointer, Umbriel's hot
 -- corners, num lock, the mouse and the touchpad, the layouts (everywhere, by
 -- monitor and by workspace), the window opacity and the window rules.
+-- What the compositor running cannot be told (Stroma has no border, mouse
+-- or touchpad settings yet) is not shown.
 --
 -- One well per setting, as on NIRI, and a line in Spectral saying what the
 -- current choice does. Every choice is written into one file of Bioma's,
@@ -156,7 +158,7 @@ function M.new(t: { [string]: any }): any
             local n = settings.value("border") or 0
             return (if n == 0 then "No border marks the focused window. " else n .. " px around every window, lit on the focused one. ") .. written("border")
         end),
-    })
+    }, function() return settings.supports("border") end)
 
     local follows = section("FOCUS FOLLOWS THE POINTER", toggle("follows"), {
         line(function()
@@ -221,7 +223,7 @@ function M.new(t: { [string]: any }): any
                 .. (if on("mouse_left") then "The buttons are swapped for the left hand. " else "")
                 .. written("mouse_speed", "mouse_flat", "mouse_natural", "mouse_left")
         end),
-    })
+    }, function() return settings.supports("mouse_speed") end)
 
     local touchpad = section("TOUCHPAD", nil, {
         p.row("TAP TO CLICK", toggle("tap")),
@@ -233,7 +235,7 @@ function M.new(t: { [string]: any }): any
                 .. (if on("typing") then "It goes quiet while the keyboard is in use. " else "")
                 .. written("tap", "touchpad_natural", "typing")
         end),
-    }, settings.has_touchpad)
+    }, function() return settings.has_touchpad() and settings.supports("tap") end)
 
     local opacity = section("WINDOW OPACITY", nil, {
         labelled("IN FOCUS", amount("opacity_focused", 10, 100, 5, "%", 100)),
@@ -552,10 +554,13 @@ function M.new(t: { [string]: any }): any
                 align = "start",
                 gap = function() return 10 * f() end,
                 padding_left = function() return 34 * f() end,
-                setting("OPACITY IN FOCUS",
-                    amount_of(function() local o = rule().opacity return if o then o * 100 else nil end,
-                        function(v: number) set("opacity", v / 100) end, 10, 100, 5, "%", inner),
-                    "opacity"),
+                g.box {
+                    present = function() return settings.rule_supports("opacity") end,
+                    setting("OPACITY IN FOCUS",
+                        amount_of(function() local o = rule().opacity return if o then o * 100 else nil end,
+                            function(v: number) set("opacity", v / 100) end, 10, 100, 5, "%", inner),
+                        "opacity"),
+                },
                 g.box {
                     width = inner,
                     direction = "row",
@@ -569,18 +574,26 @@ function M.new(t: { [string]: any }): any
                         on_toggle = function(value: boolean) set("floating", if value then true else nil) end,
                     },
                 },
-                setting("WIDTH WHEN IT OPENS", g.box {
-                    direction = "column",
-                    align = "start",
-                    gap = function() return 4 * f() end,
-                    amount_of(function() local w = rule().width return if w then w * 100 else nil end,
-                        function(v: number) set("width", v / 100) end, 10, 100, 5, "%", inner),
-                    said("A share of the screen, where the layout is scrolling."),
-                }, "width"),
+                g.box {
+                    present = function() return settings.rule_supports("width") end,
+                    setting("WIDTH WHEN IT OPENS", g.box {
+                        direction = "column",
+                        align = "start",
+                        gap = function() return 4 * f() end,
+                        amount_of(function() local w = rule().width return if w then w * 100 else nil end,
+                            function(v: number) set("width", v / 100) end, 10, 100, 5, "%", inner),
+                        said("A share of the screen, where the layout is scrolling."),
+                    }, "width"),
+                },
                 setting("OPENS ON", p.flow {
                     width = inner,
                     items = function()
                         local out = { "" }
+                        -- Stroma sends windows only to the workspaces declared here.
+                        if settings.name == "stroma" then
+                            for _, ws in settings.workspaces() do table.insert(out, ws.name) end
+                            return out
+                        end
                         for i = 1, 9 do table.insert(out, tostring(i)) end
                         for _, ws in settings.workspaces() do table.insert(out, ws.name) end
                         for _, n in workspace_names() do
@@ -604,7 +617,8 @@ function M.new(t: { [string]: any }): any
                         }
                     end,
                 }),
-                said("For windows whose class is " .. app .. ", as they open (opacity at once). Written in " .. settings.file .. "."),
+                said("For windows whose class is " .. app .. ", as they open" .. (if settings.rule_supports("opacity") then " (opacity at once)" else "")
+                    .. ". Written in " .. settings.file .. "."),
             },
         }
     end
@@ -663,7 +677,7 @@ function M.new(t: { [string]: any }): any
         local function ws(): any return settings.workspace_of(which) or { name = which } end
         local function open(): boolean return open_ws.value == which end
         local function inner(): number return p.inner() - 34 * f() end
-        local anywhere = if settings.name == "umbriel" then "EVERY MONITOR" else "ANY MONITOR"
+        local anywhere = if settings.name == "umbriel" then "EVERY MONITOR" elseif settings.name == "stroma" then "THE FIRST MONITOR" else "ANY MONITOR"
         -- No order to change: Umbriel and Hyprland put them where they will.
         local tools: { any } = { p.remove(function()
             if g.untracked(function() return naming.value end) == which then naming.value = "" end
@@ -764,7 +778,11 @@ function M.new(t: { [string]: any }): any
     local rules = section("WINDOW RULES", nil, {
         g.box {
             present = function() return #settings.rules() == 0 end,
-            line(function() return "No rules for an application yet. A rule can give its windows their own opacity in focus, open them floating or at a width, or send them to a workspace." end),
+            line(function()
+                return if settings.rule_supports("opacity")
+                    then "No rules for an application yet. A rule can give its windows their own opacity in focus, open them floating or at a width, or send them to a workspace."
+                    else "No rules for an application yet. A rule can open its windows floating, or send them to a workspace named here."
+            end),
         },
         g.each {
             direction = "column",

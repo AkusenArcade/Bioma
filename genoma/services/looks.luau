@@ -126,8 +126,10 @@ local on = require("services/compositor").name()
 
 -- One writer at a time for each include; a body that arrives while one is
 -- written is written after it, the latest only, through the running
--- compositor's script (niri-include, hypr-include, umbriel-include).
-local INCLUDES = { niri = { "niri-include", "niri" }, hyprland = { "hypr-include", "Hyprland" }, umbriel = { "umbriel-include", "Umbriel" } }
+-- compositor's script (niri-include, hypr-include, umbriel-include,
+-- stroma-include). Stroma has no blur or glass file: its glass is what
+-- Bioma sends it (core/metrics, g.glass).
+local INCLUDES = { niri = { "niri-include", "niri" }, hyprland = { "hypr-include", "Hyprland" }, stroma = { "stroma-include", "Stroma" }, umbriel = { "umbriel-include", "Umbriel" } }
 local function include_writer(name: string): (string) -> ()
     local how = INCLUDES[on] or INCLUDES.niri
     local script, who = how[1], how[2]
@@ -185,7 +187,7 @@ local function apply_cursor(id: string, px: number)
             .. 'hl.env("XCURSOR_THEME", ' .. quoted .. ")\nhl.env(\"XCURSOR_SIZE\", " .. size .. ")\n"
             .. 'hl.env("HYPRCURSOR_THEME", ' .. quoted .. ")\nhl.env(\"HYPRCURSOR_SIZE\", " .. size .. ")\n")
         g.process { command = { "hyprctl", "setcursor", live, tostring(px) } }
-    elseif on == "umbriel" then
+    elseif on == "umbriel" or on == "stroma" then
         write_cursor("# " .. said .. "\n\n[input.cursor]\ntheme = " .. quoted .. "\nsize = " .. px .. "\n")
     end
 end
