@@ -1,0 +1,62 @@
+# Bioma — the keys that ask for a cell, for Stroma (bioma-binds.kdl.in is
+# niri's, bioma-binds.lua.in Hyprland's, bioma-binds.toml.in in umbriel/
+# Umbriel's, with the same keys).
+#
+# The compositor holds the keys and the shell holds the cells, and the whole
+# of the connection is one IPC call: `scripts/ipc cell toggle <domain>` asks
+# the register for a cell of that domain and toggles it. Ask the running
+# shell which domains it knows:
+#
+#     /path/to/Bioma/scripts/ipc cell list
+#
+# **This is a template.** It is written out as `bioma-binds.toml` beside
+# Stroma's `config.toml`, with `@BIOMA@` replaced by where Bioma actually
+# is, and included from it (`scripts/stroma-include`, through `stroma config
+# write`). The written copy is yours: one bind a line, so the settings
+# cell's Keybinds page can edit it in place. The comment at a line's end is
+# the bind's name on that page.
+#
+# **The prefix is Super+Alt**, as on niri: the plain Super keys are the
+# compositor's own.
+# One plain key is Bioma's on purpose: Super+T, the terminal, which opens
+# the default one chosen in Settings → Apps (`scripts/terminal`).
+#
+# Stroma lays config.toml over what it includes, key by key, so a key bound
+# here is taken out of config.toml's own `[keybinds]` when this file is
+# written: as on niri, a key Bioma binds is Bioma's. `when-locked` keys run
+# while the session is locked too. Stroma binds keys only, not mouse
+# buttons: the quick-action ring has no button here (Super+Alt+Space).
+
+[keybinds]
+"Super+T" = "spawn '@BIOMA@/scripts/terminal'" # Terminal
+"Super+Alt+V" = "spawn '@BIOMA@/scripts/ipc' cell toggle vitals" # Bioma: vitals
+"Super+Alt+P" = "spawn '@BIOMA@/scripts/ipc' cell toggle utility" # Bioma: capture
+"Super+Alt+K" = "spawn '@BIOMA@/scripts/ipc' cell toggle keyboard" # Bioma: keyboard
+"Super+Shift+Space" = "switch-layout next" # Next keyboard layout
+"Super+Alt+T" = "spawn '@BIOMA@/scripts/ipc' cell toggle theme" # Bioma: theme
+"Super+Alt+A" = "spawn '@BIOMA@/scripts/ipc' cell toggle audio" # Bioma: audio
+"Super+Alt+S" = "spawn '@BIOMA@/scripts/ipc' cell toggle settings" # Bioma: settings
+"Super+Alt+Escape" = "spawn '@BIOMA@/scripts/ipc' cell toggle system" # Bioma: system
+"XF86AudioRaiseVolume" = { action = "spawn '@BIOMA@/scripts/key' volume-up", when-locked = true } # Volume up
+"XF86AudioLowerVolume" = { action = "spawn '@BIOMA@/scripts/key' volume-down", when-locked = true } # Volume down
+"XF86AudioMute" = { action = "spawn '@BIOMA@/scripts/key' mute", when-locked = true } # Mute
+"XF86AudioMicMute" = { action = "spawn '@BIOMA@/scripts/key' mic-mute", when-locked = true } # Microphone mute
+"XF86MonBrightnessUp" = { action = "spawn '@BIOMA@/scripts/key' brightness-up", when-locked = true } # Brightness up
+"XF86MonBrightnessDown" = { action = "spawn '@BIOMA@/scripts/key' brightness-down", when-locked = true } # Brightness down
+"XF86AudioPlay" = "spawn '@BIOMA@/scripts/key' media-toggle" # Media: play or pause
+"XF86AudioNext" = "spawn '@BIOMA@/scripts/key' media-next" # Media: next
+"XF86AudioPrev" = "spawn '@BIOMA@/scripts/key' media-previous" # Media: previous
+"XF86AudioStop" = "spawn '@BIOMA@/scripts/key' media-stop" # Media: stop
+"Print" = "spawn '@BIOMA@/scripts/ipc' capture region" # Bioma: screenshot of a region
+"Super+Print" = "spawn '@BIOMA@/scripts/ipc' capture screen" # Bioma: screenshot of the screen
+"Alt+Print" = "spawn '@BIOMA@/scripts/ipc' capture window" # Bioma: screenshot of the window
+"Super+Alt+C" = "spawn '@BIOMA@/scripts/ipc' capture colour" # Bioma: pick a colour
+"Shift+Print" = "spawn '@BIOMA@/scripts/ipc' capture stop" # Bioma: stop recording
+"Super+Alt+D" = "spawn '@BIOMA@/scripts/ipc' capture dictate" # Bioma: dictation
+"Super+Space" = "spawn '@BIOMA@/scripts/ipc' cell toggle launcher" # Bioma: launcher
+"Super+Alt+Space" = "spawn '@BIOMA@/scripts/ipc' cell toggle actions" # Bioma: quick actions
+"Super+Alt+Period" = "spawn '@BIOMA@/scripts/ipc' cell toggle emoji" # Bioma: emoji
+"Super+Alt+G" = "spawn '@BIOMA@/scripts/ipc' performance toggle" # Bioma: performance mode
+"Super+Alt+F" = "spawn '@BIOMA@/scripts/ipc' focus toggle" # Bioma: focus mode
+"Super+Alt+L" = "spawn '@BIOMA@/scripts/lock'" # Bioma: lock
+"Super+Alt+B" = "spawn '@BIOMA@/scripts/shell' toggle" # Bioma: switch shell

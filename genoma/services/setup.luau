@@ -64,6 +64,7 @@ local WORDS = {
     niri = { name = "niri", label = "NIRI", config = "config.kdl", keys = "bioma-binds.kdl", rules = "Bioma's niri rules and the keys file", check = "niri validate" },
     hyprland = { name = "Hyprland", label = "HYPRLAND", config = "hyprland.lua", keys = "bioma-binds.lua", rules = "Bioma's layer rules and the keys file", check = "Hyprland --verify-config" },
     umbriel = { name = "Umbriel", label = "UMBRIEL", config = "config.toml", keys = "bioma-binds.toml", rules = "the keys file", check = "umbriel config validate" },
+    stroma = { name = "Stroma", label = "STROMA", config = "config.toml", keys = "bioma-binds.toml", rules = "the keys file", check = "stroma config check" },
 }
 M.compositor = WORDS[running] or WORDS.niri
 local install_for = if WORDS[running] then running else "niri"

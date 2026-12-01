@@ -27,13 +27,13 @@
 # that stands over it in the template. The result is handed to `niri validate`
 # before it is written, and nothing is written if niri refuses it.
 #
-#     binds --compositor hyprland|umbriel [--record]
+#     binds --compositor hyprland|umbriel|stroma [--record]
 #
 # The same for bioma-binds.lua or bioma-binds.toml, whose templates hold one
-# bind a line: a line is added at the end, written through hypr-include or
-# umbriel-include, which have the compositor check it first. Without
-# --compositor, the one this runs under (Hyprland's or Umbriel's session),
-# else niri. Their binds are remembered as offered in the same file, each
+# bind a line: a line is added at the end, written through hypr-include,
+# umbriel-include or stroma-include, which have the compositor check it
+# first. Without --compositor, the one this runs under (Hyprland's,
+# Umbriel's or Stroma's session), else niri. Their binds are remembered as offered in the same file, each
 # under the compositor's name.
 import os
 import re
@@ -318,7 +318,17 @@ def migrate(path):
 LINE_TEMPLATES = {
     "hyprland": os.path.join(HERE, "config", "hyprland", "bioma-binds.lua.in"),
     "umbriel": os.path.join(HERE, "config", "umbriel", "bioma-binds.toml.in"),
+    "stroma": os.path.join(HERE, "config", "stroma", "bioma-binds.toml.in"),
 }
+LINE_DIRS = {
+    "hyprland": os.path.join(CONFIG_HOME, "hypr"),
+    "umbriel": os.path.join(CONFIG_HOME, "umbriel"),
+    # The one Stroma runs with, which it tells what it starts.
+    "stroma": os.path.dirname(os.environ["STROMA_CONFIG"]) if os.environ.get("STROMA_CONFIG")
+    else os.path.join(CONFIG_HOME, "stroma"),
+}
+LINE_INCLUDES = {"hyprland": "hypr-include", "umbriel": "umbriel-include", "stroma": "stroma-include"}
+LINE_NAMES = {"hyprland": "Hyprland", "umbriel": "Umbriel", "stroma": "Stroma"}
 HYPR_BIND = re.compile(r'^\s*bind\(\s*"([^"]+)"\s*,\s*(.*?)\s*(?:,\s*(\{.*\}))?\s*\)\s*$')
 TOML_BIND = re.compile(r'^\s*("(?:[^"\\]|\\.)*"|[A-Za-z0-9_+-]+)\s*=\s*(.*?)\s*(?:#\s*(.*))?$')
 MOD_NAMES = {"super": "super", "win": "super", "logo": "super", "mod": "super", "mod4": "super",
@@ -341,7 +351,7 @@ def line_binds(kind, text):
     """Every bind line: key, deed, title, the line itself."""
     out, in_binds = [], kind == "hyprland"
     for line in text.split("\n"):
-        if kind == "umbriel":
+        if kind != "hyprland":
             header = re.match(r"^\s*\[\[?\s*([^\]\s]+)\s*\]\]?\s*(#.*)?$", line)
             if header:
                 in_binds = header.group(1) == "keybinds"
@@ -364,7 +374,7 @@ def line_binds(kind, text):
 
 
 def line_main(kind, args):
-    directory = os.path.join(CONFIG_HOME, "hypr" if kind == "hyprland" else "umbriel")
+    directory = LINE_DIRS[kind]
     path = os.path.join(directory, "bioma-binds.lua" if kind == "hyprland" else "bioma-binds.toml")
     wanted = line_binds(kind, open(LINE_TEMPLATES[kind], encoding="utf-8").read().replace("@BIOMA@", HERE))
     for bind in wanted:
@@ -379,7 +389,7 @@ def line_main(kind, args):
     present = {kind + "\t" + b["action"] for b in mine}
     taken = {b["key"]: os.path.basename(path) for b in mine}
     config = os.path.join(directory, "config.toml")
-    if kind == "umbriel" and os.path.isfile(config):
+    if kind != "hyprland" and os.path.isfile(config):
         for b in line_binds(kind, open(config, encoding="utf-8").read()):
             present.add(kind + "\t" + b["action"])
             taken.setdefault(b["key"], "config.toml")
@@ -395,11 +405,10 @@ def line_main(kind, args):
         taken[bind["key"]] = os.path.basename(path)
     if adding:
         result = text.rstrip("\n") + "\n" + "\n".join(b["text"] for b in adding) + "\n"
-        script = os.path.join(HERE, "scripts", "hypr-include" if kind == "hyprland" else "umbriel-include")
+        script = os.path.join(HERE, "scripts", LINE_INCLUDES[kind])
         done = subprocess.run([script, "binds"], input=result, capture_output=True, text=True)
         if done.returncode != 0:
-            print(f"{'Hyprland' if kind == 'hyprland' else 'Umbriel'} refused the new keys, so {path} is as it was:",
-                  file=sys.stderr)
+            print(f"{LINE_NAMES[kind]} refused the new keys, so {path} is as it was:", file=sys.stderr)
             print(done.stderr.strip(), file=sys.stderr)
             return 1
         for bind in adding:
@@ -416,6 +425,9 @@ def compositor_of(args):
             return args[i + 1]
         if arg.startswith("--compositor="):
             return arg.split("=", 1)[1]
+    # Stroma first: nested in niri, its programs may still see niri's.
+    if os.environ.get("STROMA_SOCKET"):
+        return "stroma"
     if os.environ.get("NIRI_SOCKET"):
         return "niri"
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):

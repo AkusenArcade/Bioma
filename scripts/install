@@ -14,7 +14,7 @@
 #                                  checking for programs first — for the setup,
 #                                  which says what is missing on a page of its
 #                                  own (--niri-only, its old name, still works)
-#     scripts/install --compositor niri|hyprland|umbriel
+#     scripts/install --compositor niri|hyprland|umbriel|stroma
 #                                  set Bioma up for that one. Without it: the
 #                                  one running, else the only one installed,
 #                                  else niri.
@@ -29,7 +29,11 @@
 # config.toml, Umbriel's packaged one is copied there first. Either way the
 # configuration is copied aside first and checked whole afterwards
 # (`Hyprland --verify-config`, `umbriel config validate`), and put back if the
-# compositor refuses it.
+# compositor refuses it. Stroma gets bioma-binds.toml (and with --autostart
+# bioma-session.toml, Bioma in its `startup`) beside its config.toml, which
+# is made to include them: Stroma writes them itself (scripts/stroma-include,
+# `stroma config write`), checking the whole configuration first and
+# writing nothing it would refuse.
 #
 # On niri, what it writes, all of it next to niri's config.kdl:
 #   - bioma-binds.kdl, from config/niri/bioma-binds.kdl.in with the repository's
@@ -69,12 +73,15 @@ while [ $# -gt 0 ]; do
 done
 
 # The compositor: the one this runs under, else the only one installed.
+# Stroma first: nested in niri, what it starts may still see niri's socket.
+running_stroma() { [ -n "${STROMA_SOCKET:-}" ]; }
 running_umbriel() {
     [ -n "${UMBRIEL_SOCKET:-}" ] && return 0
     [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/umbriel-$WAYLAND_DISPLAY.sock" ]
 }
 if [ -z "$compositor" ]; then
-    if [ -n "${NIRI_SOCKET:-}" ]; then compositor=niri
+    if running_stroma; then compositor=stroma
+    elif [ -n "${NIRI_SOCKET:-}" ]; then compositor=niri
     elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then compositor=hyprland
     elif running_umbriel; then compositor=umbriel
     else
@@ -82,13 +89,14 @@ if [ -z "$compositor" ]; then
         command -v niri >/dev/null 2>&1 && installed+=(niri)
         command -v Hyprland >/dev/null 2>&1 && installed+=(hyprland)
         command -v umbriel >/dev/null 2>&1 && installed+=(umbriel)
+        command -v stroma >/dev/null 2>&1 && installed+=(stroma)
         compositor="${installed[0]:-niri}"
         [ "${#installed[@]}" -gt 1 ] && compositor=niri
     fi
 fi
 case "$compositor" in
-    niri|hyprland|umbriel) ;;
-    *) echo "unknown compositor: $compositor (niri, hyprland or umbriel)" >&2; exit 2 ;;
+    niri|hyprland|umbriel|stroma) ;;
+    *) echo "unknown compositor: $compositor (niri, hyprland, umbriel or stroma)" >&2; exit 2 ;;
 esac
 
 # ---- What is missing ---------------------------------------------------------
@@ -159,6 +167,7 @@ case "$compositor" in
     niri) need niri niri "the compositor, 26.04 or later" ;;
     hyprland) need Hyprland hyprland "the compositor, 0.57 or later" ;;
     umbriel) need umbriel umbriel "the compositor" ;;
+    stroma) need stroma stroma "the compositor" ;;
 esac
 need genoma     genoma          "the shell runtime"
 need python3    python          "the helper scripts"
@@ -237,6 +246,7 @@ report_niri() {
         niri) config="${NIRI_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/niri/config.kdl}" ;;
         hyprland) config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua" ;;
         umbriel) config="${XDG_CONFIG_HOME:-$HOME/.config}/umbriel/config.toml" ;;
+        stroma) config="${STROMA_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/stroma/config.toml}" ;;
     esac
     if [ ! -f "$config" ]; then
         printf 'compositor\tconfig\tmissing\n'
@@ -268,6 +278,14 @@ report_niri() {
                 printf 'compositor\tinclude\tok\n'
                 printf 'compositor\tinclude-binds\t%s\n' "$(found '["'"'"']bioma-binds\.toml["'"'"']')"
                 printf 'compositor\tautostart\t%s\n' "$(found "^[[:space:]]*autostart[[:space:]]*=.*/scripts/shell'?[[:space:]]+start")"
+                ;;
+            stroma)
+                printf 'compositor\tbinds\t%s\n' "$([ -f "$dir/bioma-binds.toml" ] && echo ok || echo missing)"
+                # Stroma's glass is what the shell sends it: no rules.
+                printf 'compositor\tinclude\tok\n'
+                printf 'compositor\tinclude-binds\t%s\n' "$(found '["'"'"']bioma-binds\.toml["'"'"']')"
+                printf 'compositor\tautostart\t%s\n' \
+                    "$(grep -qE "/scripts/shell'?[[:space:]]+start" "$dir/bioma-session.toml" 2>/dev/null && found '["'"'"']bioma-session\.toml["'"'"']' || echo missing)"
                 ;;
         esac
     fi
@@ -456,6 +474,54 @@ PY
         echo "Umbriel refused the result, so config.toml is back as it was:" >&2
         printf '%s\n' "$refusal" | tail -3 >&2
         exit 1
+    fi
+    echo
+    echo "Start Bioma with $here/scripts/shell bioma — or log in again, with --autostart."
+    exit 0
+fi
+
+if [ "$compositor" = stroma ]; then
+    config="${STROMA_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/stroma/config.toml}"
+    export STROMA_CONFIG="$config"
+    sdir="$(dirname "$config")"
+    backup=""
+    if [ -f "$config" ]; then
+        real="$(readlink -f "$config")"
+        backup="$real.before-bioma.$(date +%Y%m%d-%H%M%S)"
+        cp -p "$real" "$backup"
+    fi
+    put_back() {
+        if [ -n "$backup" ]; then cp -p "$backup" "$real"; echo "Stroma refused it, so config.toml is back as it was." >&2
+        else echo "Stroma refused it." >&2; fi
+        exit 1
+    }
+    binds="$sdir/bioma-binds.toml"
+    if [ ! -f "$binds" ] || $force; then
+        sed "s#@BIOMA@#$here#g" "$here/config/stroma/bioma-binds.toml.in" | "$here/scripts/stroma-include" binds || put_back
+        "$here/scripts/binds" --compositor stroma --record
+        echo "wrote     $binds"
+    else
+        moved="$(repoint "$binds")"
+        [ -n "$moved" ] && echo "pointed   $binds from $moved to $here"
+        "$here/scripts/stroma-include" binds <"$binds" || put_back
+        "$here/scripts/binds" --compositor stroma || true
+        echo "kept      $binds (yours; --force writes it again)"
+    fi
+    if $autostart; then
+        # A list Stroma joins with config.toml's own `startup`.
+        printf '# Written by scripts/install --autostart: Bioma starts with Stroma.\n\nstartup = ["%s"]\n' \
+            "'$here/scripts/shell' start" | "$here/scripts/stroma-include" session || put_back
+        echo "wrote     $sdir/bioma-session.toml"
+    fi
+    if refusal="$(stroma config check 2>&1)"; then
+        if [ -n "$backup" ]; then
+            if cmp -s "$backup" "$real"; then rm -f "$backup"; else echo "config.toml was changed; the previous one is $backup"; fi
+        fi
+        echo "Stroma accepts the configuration."
+    else
+        echo "Stroma refuses the configuration:" >&2
+        printf '%s\n' "$refusal" | tail -3 >&2
+        put_back
     fi
     echo
     echo "Start Bioma with $here/scripts/shell bioma — or log in again, with --autostart."
