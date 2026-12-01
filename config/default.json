@@ -32,9 +32,9 @@
   },
 
   "fonts": {
-    "expressive": "Spectral",
+    "expressive": "IBM Plex Serif",
     "technical": "Orbitron",
-    "mono": "Space Mono"
+    "mono": "JetBrains Mono"
   },
 
   "theme": {
