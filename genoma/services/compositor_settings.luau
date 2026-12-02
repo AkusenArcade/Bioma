@@ -143,9 +143,10 @@ function M.supports(id: string): boolean
 end
 
 -- What a window rule can say here: Stroma's rules float a window, send it
--- to a named workspace or give its opacity with the focus, nothing more yet.
+-- to a named workspace, give its column's width or its opacity with the
+-- focus.
 function M.rule_supports(field: string): boolean
-    if name == "stroma" then return field == "floating" or field == "workspace" or field == "opacity" end
+    if name == "stroma" then return field == "floating" or field == "workspace" or field == "opacity" or field == "width" end
     return true
 end
 
@@ -456,6 +457,7 @@ local function stroma_rooms_and_rules(): { string }
         -- With the focus, as niri's and Umbriel's: the unfocused one stays
         -- every window's.
         if r.opacity then table.insert(parts, "opacity = " .. number_text(r.opacity)) end
+        if r.width then table.insert(parts, "width = " .. number_text(r.width)) end
         if #parts > 0 then
             table.insert(out, "[[rule]]")
             table.insert(out, "app-id = " .. toml_value("^" .. escaped(r.app) .. "$"))
