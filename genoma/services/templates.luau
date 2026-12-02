@@ -246,10 +246,24 @@ local function render()
     p:close_input()
 end
 
+-- Stroma has no template: it draws the windows itself and takes their look
+-- from Bioma over stroma-scene-v1, what niri's template gives niri — the
+-- focused window's ring lit from the rim to the outline at 165°, the others'
+-- in the background's colour, as wide as FOCUS RING says, the shell's
+-- corners. Told everywhere: elsewhere Genoma does nothing with it. A Genoma
+-- before `g.windows_look` has none to ask.
+local windows_look = g.computed(function(): { [string]: any }
+    local c = colors.value
+    return { ring_from = c.rim, ring_to = c.outline, ring = c.background, ring_width = focus_width(), ring_angle = 165, radius = window_radius() }
+end)
+
 local started = false
 function M.start()
     if started then return end
     started = true
+    if (g :: any).windows_look then
+        g.watch(function() return windows_look.value end, function(look: { [string]: any }) (g :: any).windows_look(look) end)
+    end
     -- Once the shell has settled, then whenever what is rendered changes; a
     -- slider dragged across its travel changes the radius many times, and
     -- the files follow when it rests.
