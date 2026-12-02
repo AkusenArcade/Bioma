@@ -120,11 +120,13 @@ local SETTINGS: { [string]: any } = {
         hyprland = { read = "decoration:active_opacity", write = function(v: number) return { decoration = { active_opacity = v } } end },
         -- A window rule, which nothing is read from (`window_rules`).
         umbriel = { rule = true },
+        stroma = { key = "window.opacity-focused" },
     },
     opacity_unfocused = {
         kind = "number", default = 1,
         hyprland = { read = "decoration:inactive_opacity", write = function(v: number) return { decoration = { inactive_opacity = v } } end },
         umbriel = { rule = true },
+        stroma = { key = "window.opacity-unfocused" },
     },
 }
 for _, c in M.corners do
@@ -139,10 +141,10 @@ function M.supports(id: string): boolean
     return s ~= nil and s[name] ~= nil
 end
 
--- What a window rule can say here: Stroma's rules float a window or send it
--- to a named workspace, nothing more yet.
+-- What a window rule can say here: Stroma's rules float a window, send it
+-- to a named workspace or give its opacity with the focus, nothing more yet.
 function M.rule_supports(field: string): boolean
-    if name == "stroma" then return field == "floating" or field == "workspace" end
+    if name == "stroma" then return field == "floating" or field == "workspace" or field == "opacity" end
     return true
 end
 
@@ -445,6 +447,9 @@ local function stroma_rooms_and_rules(): { string }
         local parts = {}
         if r.floating then table.insert(parts, "floating = true") end
         if r.workspace and M.workspace_of(r.workspace) then table.insert(parts, "room = " .. toml_value(r.workspace)) end
+        -- With the focus, as niri's and Umbriel's: the unfocused one stays
+        -- every window's.
+        if r.opacity then table.insert(parts, "opacity = " .. number_text(r.opacity)) end
         if #parts > 0 then
             table.insert(out, "[[rule]]")
             table.insert(out, "app-id = " .. toml_value("^" .. escaped(r.app) .. "$"))
