@@ -59,6 +59,7 @@ local SETTINGS: { [string]: any } = {
         kind = "text", default = "dwindle",
         hyprland = { read = "general:layout", write = function(v: string) return { general = { layout = v } } end },
         umbriel = { key = "layout.mode" },
+        stroma = { key = "layout.mode" },
     },
     border = {
         kind = "number", default = 2,
@@ -268,14 +269,17 @@ end
 --
 -- `compositor.<name>.layouts`, { monitors = { ["DP-1"] = … }, workspaces =
 -- { ["3"] = … } }: Hyprland's workspace rules, Umbriel's `[output.….layout]`
--- and `[[workspace]]`. A monitor's is for every workspace on it; a workspace's
+-- and `[[workspace]]`, Stroma's `[layout.monitors]` and its named rooms'
+-- `layout` (an unnamed room's cannot be said there). A monitor's is for every workspace on it; a workspace's
 -- wins over its monitor's. A workspace is called by the name the person gave
 -- it, else by Hyprland's number or, on Umbriel, its monitor and place, "DP-1:2".
 
-M.layouts = if name == "umbriel" then { "scrolling", "dwindle", "master", "stacking" } else { "dwindle", "master", "scrolling", "monocle" }
+M.layouts = if name == "umbriel" then { "scrolling", "dwindle", "master", "stacking" }
+    elseif name == "stroma" then { "scrolling", "dwindle" }
+    else { "dwindle", "master", "scrolling", "monocle" }
 -- The file a person writes, which Bioma's are included from.
 M.main = if name == "umbriel" or name == "stroma" then "config.toml" else "hyprland.lua"
-function M.has_layouts(): boolean return name == "hyprland" or name == "umbriel" end
+function M.has_layouts(): boolean return name == "hyprland" or name == "umbriel" or name == "stroma" end
 local function layouts_key(): string return "compositor." .. name .. ".layouts" end
 local function layouts(): any return config.get(layouts_key(), {}) end
 -- `of`: "monitors" or "workspaces"; nil where none is chosen.
@@ -441,6 +445,8 @@ local function stroma_rooms_and_rules(): { string }
         table.insert(out, "[[room]]")
         table.insert(out, "name = " .. toml_value(ws.name))
         if ws.output then table.insert(out, "monitor = " .. toml_value(ws.output)) end
+        local layout = M.layout_for("workspaces", ws.name)
+        if layout then table.insert(out, "layout = " .. toml_value(layout)) end
         table.insert(out, "")
     end
     for _, r in M.rules() do
@@ -490,6 +496,11 @@ local function body(): string?
         if name == "umbriel" then
             for _, monitor in M.layout_names("monitors") do
                 put("output." .. monitor .. ".layout.mode", M.layout_for("monitors", monitor))
+            end
+        elseif name == "stroma" then
+            -- A table of its own: the person's [[monitor]] entries stay theirs.
+            for _, monitor in M.layout_names("monitors") do
+                put("layout.monitors." .. monitor, M.layout_for("monitors", monitor))
             end
         end
         local paths_list = {}
