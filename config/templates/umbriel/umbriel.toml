@@ -14,14 +14,16 @@ corner_radius = {{bioma.window_radius}}
 
 [colors.border]
 focused = "#{{colors.rim.default.hex_stripped}}FF"
-unfocused = "#{{colors.surface_variant.default.hex_stripped}}FF"
+unfocused = "#{{colors.background.default.hex_stripped}}FF"
 outer = "#{{colors.terminal_background.default.hex_stripped}}FF"
 
-# The focused window's border is lit the way a cell's rim is, as niri's ring
-# and Hyprland's border are. Umbriel has one colour for a border; a border
-# effect draws the gradient (bioma-border.glsl), still: it asks for no frames.
+# Every window has a border, as a cell has a rim: the focused one's is lit the
+# way a cell's rim is, as Hyprland's and niri's borders are; the others' is the
+# background's colour. Umbriel has one colour for a border; a border effect
+# draws the gradient (bioma-border.glsl), still: it asks for no frames.
 [effects]
 border = "bioma-rim"
+border_unfocused = true
 
 [effects.preset.bioma-rim]
 kind = "border"

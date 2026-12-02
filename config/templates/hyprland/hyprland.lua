@@ -2,6 +2,7 @@
 
 local primary = "rgb({{colors.primary.default.hex_stripped}})"
 local surface = "rgb({{colors.surface.default.hex_stripped}})"
+local background = "rgb({{colors.background.default.hex_stripped}})"
 local on_surface = "rgb({{colors.on_surface.default.hex_stripped}})"
 local secondary = "rgb({{colors.secondary.default.hex_stripped}})"
 local on_secondary = "rgb({{colors.on_secondary.default.hex_stripped}})"
@@ -23,7 +24,7 @@ local function apply_theme()
         general = {
             col = {
                 active_border = { colors = { rim, outline }, angle = 75 },
-                inactive_border = surface,
+                inactive_border = background,
             },
         },
         decoration = {
