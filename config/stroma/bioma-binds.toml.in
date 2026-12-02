@@ -24,8 +24,8 @@
 # Stroma lays config.toml over what it includes, key by key, so a key bound
 # here is taken out of config.toml's own `[keybinds]` when this file is
 # written: as on niri, a key Bioma binds is Bioma's. `when-locked` keys run
-# while the session is locked too. Stroma binds keys only, not mouse
-# buttons: the quick-action ring has no button here (Super+Alt+Space).
+# while the session is locked too. Mouse buttons are bound as on niri
+# (`MouseMiddle`): the quick-action ring opens under the pointer.
 
 [keybinds]
 "Super+T" = "spawn '@BIOMA@/scripts/terminal'" # Terminal
@@ -55,6 +55,7 @@
 "Super+Alt+D" = "spawn '@BIOMA@/scripts/ipc' capture dictate" # Bioma: dictation
 "Super+Space" = "spawn '@BIOMA@/scripts/ipc' cell toggle launcher" # Bioma: launcher
 "Super+Alt+Space" = "spawn '@BIOMA@/scripts/ipc' cell toggle actions" # Bioma: quick actions
+"Super+Alt+MouseMiddle" = "spawn '@BIOMA@/scripts/ipc' actions ring" # Bioma: quick actions
 "Super+Alt+Period" = "spawn '@BIOMA@/scripts/ipc' cell toggle emoji" # Bioma: emoji
 "Super+Alt+G" = "spawn '@BIOMA@/scripts/ipc' performance toggle" # Bioma: performance mode
 "Super+Alt+F" = "spawn '@BIOMA@/scripts/ipc' focus toggle" # Bioma: focus mode
