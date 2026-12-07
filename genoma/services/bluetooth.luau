@@ -65,6 +65,12 @@ function M.connected_devices(): { any } return connected.value end
 function M.paired_devices(): { any } return paired.value end
 function M.found_devices(): { any } return found.value end
 function M.any_connected(): boolean return #connected.value > 0 end
+function M.device_at(address: string): any
+    for _, d in devices.value do
+        if d.address == address then return d end
+    end
+    return nil
+end
 function M.primary(): any return connected.value[1] end
 
 -- Genoma names the call in flight ("pairing", "connecting"…), or "".
@@ -88,6 +94,29 @@ function M.disconnect_device(d: any) if d then bluez:disconnect(d.address) end e
 function M.forget(d: any) if d then bluez:forget(d.address) end end
 function M.set_trusted(d: any, on: boolean) if d then bluez:set_trusted(d.address, on) end end
 function M.cancel_pair(d: any) if d then bluez:cancel_pair(d.address) end end
+
+-- ---- Pairing questions ----------------------------------------------------------
+--
+-- Bioma answers BlueZ's pairing questions (Genoma's agent): a device that
+-- shows a code, or wants one typed, pairs through the connectivity cell.
+-- Without an agent such a device cannot pair at all. The shell serves it,
+-- not the lock screen or the greeter.
+local prompt = g.computed(function(): any return bluez.prompt end)
+-- { id, address, name, kind, code, service }: kind "confirm" (does the
+-- device show `code`), "display" (type `code` on it), "pin" and "passkey"
+-- (typed here), "authorize" (may it pair or connect at all).
+function M.prompt(): any return prompt.value end
+function M.serve_agent() bluez:serve_agent() end
+function M.accept(text: string?)
+    local p = g.untracked(M.prompt)
+    if p then bluez:accept(p.id, text) end
+end
+function M.reject()
+    local p = g.untracked(M.prompt)
+    if not p then return end
+    -- A code shown has nothing to answer: the pairing itself is called off.
+    if p.kind == "display" then bluez:cancel_pair(p.address) else bluez:reject(p.id) end
+end
 
 -- Pairing, then trusting, then connecting: what a person means by pressing
 -- a device they have never used. The address of one that failed is kept,

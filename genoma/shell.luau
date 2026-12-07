@@ -326,6 +326,21 @@ require("services/printers").start()
 require("services/osd").start()
 require("services/niri_settings").start()
 require("services/upgrade").start()
+-- Pairing questions (services/bluetooth.luau): asked with the
+-- connectivity cell closed — a device pairing on its own side — they open it.
+do
+    local bluetooth = require("services/bluetooth")
+    bluetooth.serve_agent()
+    g.watch(function()
+        local p = bluetooth.prompt()
+        return if p then p.id else 0
+    end, function(id: number)
+        if id == 0 then return end
+        local open = focus.open_cell()
+        if open and open.domain == "connectivity" then return end
+        focus.invoke("connectivity", meant(nil))
+    end)
+end
 -- The on-screen display, over everything and taking nothing.
 local osd_surface = require("structure/osd")
 table.insert(surfaces, g.surface {

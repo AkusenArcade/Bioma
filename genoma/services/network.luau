@@ -102,6 +102,27 @@ local visible = g.computed(function(): { any }
 end)
 function M.visible_networks(): { any } return visible.value end
 
+-- Saved and not in range: still something to forget. After those in
+-- range, by name.
+local away = g.computed(function(): { any }
+    local seen: { [string]: boolean } = {}
+    for _, n in visible.value do seen[n.ssid] = true end
+    local out = {}
+    for _, ssid in nm.saved or {} do
+        if not seen[ssid] then
+            table.insert(out, { ssid = ssid, known = true, away = true, strength = 0, secured = false, connected = false })
+        end
+    end
+    return out
+end)
+-- The Wi-Fi list: those in range, then the saved ones away.
+local listed = g.computed(function(): { any }
+    local out = table.clone(visible.value)
+    for _, n in away.value do table.insert(out, n) end
+    return out
+end)
+function M.listed_networks(): { any } return listed.value end
+
 function M.is_secured(n: any): boolean return n ~= nil and n.secured == true end
 -- A secured network with no saved profile is the only one that asks.
 function M.needs_password(n: any): boolean return M.is_secured(n) and not n.known end

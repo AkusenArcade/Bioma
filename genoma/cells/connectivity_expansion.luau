@@ -117,6 +117,202 @@ function M.new(cell: any): { [string]: any }
         return if asking() then field_height() + 8 * f() + (if failed() then error_height() else 0) else 0
     end
 
+    -- ---- Forgetting -----------------------------------------------------------
+    --
+    -- A saved network or a paired device is forgotten from its row: the ×
+    -- comes under the hand, or after a long press where there is no hand,
+    -- over the state it replaces. One row shows it at a time.
+    local revealed = g.signal("")
+    g.watch(function() return cell.open.value end, function(open: boolean)
+        if not open and not cell.aside then revealed.value = "" end
+    end)
+    local function reveal(key: string)
+        revealed.value = if g.untracked(function() return revealed.value end) == key then "" else key
+    end
+    -- `hovered` is the row's: the mark sits over the row, and the hand on it
+    -- is still on the row.
+    local function forget_mark(present: () -> boolean, on_forget: () -> (), hovered: any): any
+        return g.capsule {
+            role = "button",
+            name = "Forget",
+            overlay = true,
+            attach = "corner",
+            present = present,
+            offset_x = function() return inner() - 18 * f() end,
+            offset_y = function() return (row_height() - 18 * f()) / 2 end,
+            width = function() return 18 * f() end,
+            height = function() return 18 * f() end,
+            align = "center",
+            justify = "center",
+            fill = theme.background,
+            rim_top = CLEAR,
+            rim_bottom = CLEAR,
+            on_hover = function(on: boolean) hovered.value = on end,
+            on_click = function()
+                revealed.value = ""
+                on_forget()
+            end,
+            g.icon {
+                width = function() return 9 * f() end,
+                height = function() return 9 * f() end,
+                icon = "close",
+                gradient_top = theme.text,
+                gradient_bottom = theme.text,
+            },
+        }
+    end
+
+    -- ---- Pairing ----------------------------------------------------------------
+    --
+    -- BlueZ's questions (services/bluetooth.luau) open under the device's
+    -- row, as the password does under a network's: the device stays in view
+    -- above its code. Escape, or closing the panel, says no.
+    local code = g.signal("")
+    local function pairing(): any return bluetooth.prompt() end
+    local function typed_code(): boolean
+        local p = pairing()
+        return p ~= nil and (p.kind == "pin" or p.kind == "passkey")
+    end
+    local code_node, code_handle = field.new {
+        text = code,
+        width = function() return inner() - 16 * f() - 20 * f() - 90 * f() end,
+        font = typography.technical,
+        size = function() return m().font_secondary end,
+        taking = function() return cell.open.value and typed_code() and typing.value == "pairing" end,
+        on_submit = function() bluetooth.accept(g.untracked(function() return code.value end)) end,
+        on_release = function() bluetooth.reject() end,
+    }
+    g.watch(function()
+        local p = pairing()
+        return if p then p.id else 0
+    end, function(id: number)
+        code_handle.set("")
+        if id ~= 0 and g.untracked(typed_code) then
+            typing.value = "pairing"
+        elseif g.untracked(function() return typing.value end) == "pairing" then
+            typing.value = ""
+        end
+    end)
+    g.watch(function() return cell.open.value end, function(open: boolean)
+        if not open and not cell.aside and g.untracked(pairing) then bluetooth.reject() end
+    end)
+    local function pairing_extra(): number
+        return if pairing() then field_height() + 8 * f() + error_height() else 0
+    end
+    local PAIRING_SAYS = {
+        confirm = "Pair if the device shows the same code",
+        display = "Type this code on the device",
+        pin = "The PIN the device expects, often 0000",
+        passkey = "The six digits the device shows",
+    }
+    local function pairing_says(): string
+        local p = pairing()
+        if not p then return "" end
+        if p.kind == "authorize" then
+            return if p.service ~= "" then "It asks to use one of its services" else "It asks to pair"
+        end
+        return PAIRING_SAYS[p.kind] or ""
+    end
+    -- An answer in the technical voice, beside the code it answers.
+    local function answer(label: string, present: () -> boolean, on_press: () -> (), lit: boolean?): any
+        local function h(): number return field_height() - 10 * f() end
+        return g.capsule {
+            role = "button",
+            name = label,
+            present = present,
+            height = h,
+            padding_x = function() return 14 * f() end,
+            align = "center",
+            justify = "center",
+            radius = function() return metrics_mod.radius_for(h(), m()) end,
+            stroke = metrics_mod.rim_width,
+            fill = function() return if lit then colour.alpha(theme.primary(), 0.16) else CLEAR end,
+            rim_top = function() return if lit then theme.primary() else theme.line() end,
+            rim_bottom = function() return if lit then theme.primary() else theme.line() end,
+            on_click = on_press,
+            g.text {
+                text = label,
+                color = theme.text,
+                font = typography.technical,
+                size = function() return m().font_secondary end,
+                weight = typography.weight_label,
+            },
+        }
+    end
+    local function kind_is(...: string): () -> boolean
+        local kinds = { ... }
+        return function()
+            local p = pairing()
+            return p ~= nil and table.find(kinds, p.kind) ~= nil
+        end
+    end
+    -- What opens under the row of the device asked about.
+    local function pairing_node(asked_here: () -> boolean): { any }
+        return {
+            g.capsule {
+                overlay = true,
+                attach = "corner",
+                present = asked_here,
+                offset_y = function() return row_height() + 4 * f() end,
+                width = inner,
+                height = field_height,
+                radius = function() return metrics_mod.radius_for(field_height(), m()) end,
+                stroke = 1.5,
+                rim_top = theme.primary,
+                rim_bottom = theme.primary,
+                direction = "row",
+                align = "center",
+                justify = "between",
+                padding_left = function() return 16 * f() end,
+                padding_right = function() return 6 * f() end,
+                on_click = function() end,
+                g.box { present = typed_code, code_node },
+                g.text {
+                    present = function() return not typed_code() and kind_is("confirm", "display")() end,
+                    text = function() local p = pairing() return if p then p.code else "" end,
+                    color = theme.text,
+                    font = typography.technical,
+                    size = function() return m().font_secondary end,
+                    weight = typography.weight_value,
+                    tracking = typography.label_tracking * 4,
+                },
+                g.text {
+                    present = kind_is("authorize"),
+                    text = function() local p = pairing() return if p then p.name else "" end,
+                    color = theme.text,
+                    font = typography.expressive,
+                    size = function() return m().font_secondary end,
+                },
+                g.box {
+                    direction = "row",
+                    align = "center",
+                    gap = function() return 6 * f() end,
+                    answer("No", kind_is("confirm", "authorize"), function() bluetooth.reject() end),
+                    answer("Cancel", kind_is("display"), function() bluetooth.reject() end),
+                    answer("Pair", kind_is("confirm", "pin", "passkey"), function()
+                        if g.untracked(typed_code) then
+                            bluetooth.accept(g.untracked(function() return code.value end))
+                        else
+                            bluetooth.accept()
+                        end
+                    end, true),
+                    answer("Allow", kind_is("authorize"), function() bluetooth.accept() end, true),
+                },
+            },
+            g.text {
+                overlay = true,
+                attach = "corner",
+                present = asked_here,
+                offset_x = function() return 16 * f() end,
+                offset_y = function() return row_height() + 4 * f() + field_height() + 2 * f() end,
+                text = pairing_says,
+                color = theme.text_muted,
+                font = typography.expressive,
+                size = function() return m().font_meta end,
+            },
+        }
+    end
+
     -- ---- Size -------------------------------------------------------------------
 
     local function well_height(rows: number, extra: number): number
@@ -128,14 +324,26 @@ function M.new(cell: any): { [string]: any }
         if bluetooth.discovering() then
             for _, d in bluetooth.found_devices() do table.insert(out, { device = d, found = true }) end
         end
+        -- The device a pairing question is about, wherever it came from.
+        local p = bluetooth.prompt()
+        if p then
+            local listed = false
+            for _, e in out do
+                if e.device.address == p.address then listed = true end
+            end
+            local d = if listed then nil else bluetooth.device_at(p.address)
+            if d then table.insert(out, { device = d, found = not d.paired }) end
+        end
         return out
     end
     local function wired_shown(): boolean return network.wired_connected() end
     local function wired_height(): number return well_padding() * 2 + header_height() + row_height() end
     local function wifi_height(): number
-        return well_height(if network.wifi_enabled() then #network.visible_networks() else 0, asked_extra())
+        return well_height(if network.wifi_enabled() then #network.listed_networks() else 0, asked_extra())
     end
-    local function device_height(): number return well_height(if bluetooth.enabled() then #devices() else 0, 0) end
+    local function device_height(): number
+        return well_height(if bluetooth.enabled() then #devices() else 0, pairing_extra())
+    end
     -- ---- Adding a VPN profile, editing a proxy ----------------------------------------
     local adding = g.signal(false)
     local chosen_file = g.signal("")
@@ -477,6 +685,13 @@ function M.new(cell: any): { [string]: any }
     local function network_row(item: () -> any, index: () -> number): any
         local function n(): any return item() end
         local function is_asked(): boolean return asked.value == n().ssid end
+        -- Saved, and not in range: there only to be forgotten.
+        local function away(): boolean return n().away == true end
+        local function key(): string return "w:" .. n().ssid end
+        local hovered = g.signal(false)
+        local function marked(): boolean
+            return n().known and not is_asked() and (hovered.value or revealed.value == key())
+        end
         local function y(): number
             -- Rows below the asked one move down by what it opened.
             local own = (index() - 1) * row_height()
@@ -502,25 +717,38 @@ function M.new(cell: any): { [string]: any }
                 direction = "row",
                 align = "center",
                 gap = function() return 12 * f() end,
-                on_click = function() act(g.untracked(n)) end,
+                on_hover = function(on: boolean) hovered.value = on end,
+                on_click = function()
+                    if g.untracked(away) then reveal(g.untracked(key)) else act(g.untracked(n)) end
+                end,
+                on_long_press = function() if g.untracked(n).known then reveal(g.untracked(key)) end end,
                 radio(function() return n().connected end, function() return not is_asked() end),
                 g.box {
                     grow = 1,
                     text {
                         text = function() return n().ssid end,
+                        color = function() return if away() then theme.text_muted() else theme.text() end,
                         max_width = function() return inner() - 16 * f() - 12 * f() * 2 - 42 * f() end,
                     },
                 },
                 g.icon {
-                    present = function() return network.is_secured(n()) end,
+                    present = function() return network.is_secured(n()) and not away() end,
                     width = function() return 12 * f() end,
                     height = function() return 12 * f() end,
                     icon = "lock",
                     gradient_top = theme.text_muted,
                     gradient_bottom = theme.text_muted,
                 },
-                strength(function() return network.bars_for(n().strength) end),
+                g.box { present = function() return not away() end, strength(function() return network.bars_for(n().strength) end) },
+                g.text {
+                    present = function() return away() and not marked() end,
+                    text = "Saved",
+                    color = theme.text_muted,
+                    font = typography.technical,
+                    size = function() return m().font_meta end,
+                },
             },
+            forget_mark(marked, function() network.forget(g.untracked(n)) end, hovered),
             -- The traffic, along the bottom of the network it goes through
             -- when no wire carries it.
             g.box {
@@ -598,7 +826,7 @@ function M.new(cell: any): { [string]: any }
             on_switch = network.set_wifi_enabled,
         }),
         empty_note(function() return not network.wifi_enabled() end, function() return "Wi-Fi is off" end),
-        list_area(wifi_height, network.visible_networks, function(n: any) return n.ssid end, network_row,
+        list_area(wifi_height, network.listed_networks, function(n: any) return (if n.away then "a:" else "v:") .. n.ssid end, network_row,
             asked_extra, network.wifi_enabled),
     })
 
@@ -611,6 +839,25 @@ function M.new(cell: any): { [string]: any }
         local function busy(): boolean return bluetooth.is_busy(d()) end
         local function did_fail(): boolean return found() and bluetooth.failed_address() == d().address end
         local hovered = g.signal(false)
+        local function key(): string return "b:" .. d().address end
+        local function asked_here(): boolean
+            local p = pairing()
+            return p ~= nil and p.address == d().address
+        end
+        local function marked(): boolean
+            return not found() and not asked_here() and (hovered.value or revealed.value == key())
+        end
+        -- Rows below the one asked about move down by what it opened.
+        local function y(): number
+            local own = (index() - 1) * row_height()
+            local p = pairing()
+            if p then
+                for i, e in devices() do
+                    if e.device.address == p.address and i < index() then return own + pairing_extra() end
+                end
+            end
+            return own
+        end
         local function glyph(): string
             local name = string.lower(bluetooth.icon(d()))
             if string.find(name, "headset") or string.find(name, "headphone") or string.find(name, "audio") then
@@ -634,13 +881,9 @@ function M.new(cell: any): { [string]: any }
                 bluetooth.connect_device(device)
             end
         end
-        return g.box {
+        local row = g.box {
             role = "button",
             name = "Device",
-            overlay = true,
-            attach = "corner",
-            offset_x = well_inset,
-            offset_y = function() return (index() - 1) * row_height() end,
             width = inner,
             height = row_height,
             direction = "row",
@@ -648,6 +891,7 @@ function M.new(cell: any): { [string]: any }
             gap = function() return 12 * f() end,
             on_hover = function(on: boolean) hovered.value = on end,
             on_click = activate,
+            on_long_press = function() if not g.untracked(found) then reveal(g.untracked(key)) end end,
             g.icon {
                 width = function() return 18 * f() end,
                 height = function() return 18 * f() end,
@@ -663,33 +907,20 @@ function M.new(cell: any): { [string]: any }
                     max_width = function() return inner() - 18 * f() - 12 * f() * 2 - 70 * f() end,
                 },
             },
-            meta(state),
-            -- Forgetting, under the hand only, over the state it replaces.
-            g.capsule {
-                role = "button",
-                name = "Forget",
-                overlay = true,
-                attach = "corner",
-                present = function() return not found() and hovered.value end,
-                offset_x = function() return inner() - 18 * f() end,
-                offset_y = function() return (row_height() - 18 * f()) / 2 end,
-                width = function() return 18 * f() end,
-                height = function() return 18 * f() end,
-                align = "center",
-                justify = "center",
-                fill = theme.background,
-                rim_top = CLEAR,
-                rim_bottom = CLEAR,
-                on_click = function() bluetooth.forget(g.untracked(d)) end,
-                g.icon {
-                    width = function() return 9 * f() end,
-                    height = function() return 9 * f() end,
-                    icon = "close",
-                    gradient_top = theme.text,
-                    gradient_bottom = theme.text,
-                },
-            },
+            g.box { present = function() return not marked() end, meta(state) },
         }
+        local node: { [any]: any } = {
+            overlay = true,
+            attach = "corner",
+            offset_x = well_inset,
+            offset_y = y,
+            width = inner,
+            transition = { offset_y = "reflow" },
+            row,
+            forget_mark(marked, function() bluetooth.forget(g.untracked(d)) end, hovered),
+        }
+        for _, piece in pairing_node(asked_here) do table.insert(node, piece) end
+        return g.box(node)
     end
 
     local device_well = well(device_height, {
@@ -710,7 +941,7 @@ function M.new(cell: any): { [string]: any }
             return "Nothing paired"
         end),
         list_area(device_height, devices, function(e: any) return (if e.found then "f:" else "p:") .. e.device.address end,
-            device_row, nil, bluetooth.enabled),
+            device_row, pairing_extra, bluetooth.enabled),
     })
 
     -- ---- Pills and fields --------------------------------------------------------------
