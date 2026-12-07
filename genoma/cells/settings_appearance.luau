@@ -204,22 +204,22 @@ function M.new(t: { [string]: any }): any
         },
     })
 
-    -- What a grid of letters is set in: not the shell's, which has its two
-    -- voices, but every terminal's on Genoma (Floema), through the
-    -- desktop's theme file. The monospaced families installed, each named
-    -- in its own face.
-    local monos = g.signal({} :: { { key: string, label: string } })
-    do
+    -- The installed families a font row offers, each named in its own face,
+    -- without symbol and bitmap faces nobody writes in. `keep` sees each
+    -- family with the names already found, once they all are.
+    local function families(query: { string }, keep: (name: string, found: { [string]: boolean }) -> boolean)
+        local list = g.signal({} :: { { key: string, label: string } })
         local found: { [string]: boolean } = {}
         local names: { string } = {}
         pcall(function()
             g.process {
-                command = { "fc-list", ":spacing=mono", "family" },
+                command = query,
                 on_line = function(line: string)
-                    -- The first of a family's names, without symbol and
-                    -- bitmap faces nobody writes in.
-                    local name = string.match(line, "^([^,]+)")
+                    -- fc-list prints a spacing only for faces that declare
+                    -- one: 90 and up are dual, mono and charcell.
+                    local name, spacing = string.match(line, "^([^,\t]+)[^\t]*\t?(%d*)")
                     if name == nil or found[name] then return end
+                    if spacing ~= nil and (tonumber(spacing) or 0) >= 90 then return end
                     if string.find(name, "%.pcf$") or string.find(name, "Emoji") or string.find(name, "Symbols")
                         or string.find(name, "SignWriting") or string.find(name, "Powerline") then
                         return
@@ -228,38 +228,59 @@ function M.new(t: { [string]: any }): any
                     table.insert(names, name)
                 end,
                 on_exit = function()
-                    -- A Nerd Font's proportional-icon twin of its Mono one.
                     local kept: { { key: string, label: string } } = {}
                     table.sort(names, function(a: string, b: string) return string.lower(a) < string.lower(b) end)
                     for _, n in names do
-                        if not (string.find(n, "Nerd Font$") and found[n .. " Mono"]) then
-                            table.insert(kept, { key = n, label = n })
-                        end
+                        if keep(n, found) then table.insert(kept, { key = n, label = n }) end
                     end
-                    monos.value = kept
+                    list.value = kept
                 end,
             }
         end)
+        return list
     end
-    local mono_node, mono = dropdown.new {
-        metrics = m,
-        width = function() return 220 * f() end,
-        rows = 8,
-        options = function()
-            local list = monos.value
-            local now = typography.mono()
-            for _, o in list do
-                if o.key == now then return list end
-            end
-            local with = table.clone(list)
-            table.insert(with, 1, { key = now, label = now })
-            return with
-        end,
-        current = typography.mono,
-        face = function(key: string) return key end,
-        on_choose = function(key: string) config.set("fonts.mono", key) end,
-    }
-    table.insert(numbers, plain_row { label("MONO"), mono_node })
+
+    -- A dropdown over `list`, with the face in use first when it is not
+    -- among them (a family since uninstalled, or typed into the override).
+    local function font_row(name: string, list: any, now: () -> string, key: string): any
+        local node = dropdown.new {
+            metrics = m,
+            width = function() return 220 * f() end,
+            rows = 8,
+            options = function()
+                local options = list.value
+                local current = now()
+                for _, o in options do
+                    if o.key == current then return options end
+                end
+                local with = table.clone(options)
+                table.insert(with, 1, { key = current, label = current })
+                return with
+            end,
+            current = now,
+            face = function(family: string) return family end,
+            on_choose = function(family: string) config.set(key, family) end,
+        }
+        return plain_row { label(name), node }
+    end
+
+    -- The expressive voice: what came from a person (core/typography.luau).
+    -- Proportional families that write Latin; the lock screen and the
+    -- greeter follow it (scripts/greeter-sync copies the face).
+    local serifs = families({ "fc-list", ":lang=en", "--format", "%{family[0]}\t%{spacing}\n" },
+        function(n: string): boolean
+            return not string.find(n, "Nerd Font") and not string.find(n, "Mono")
+        end)
+    table.insert(numbers, font_row("SERIF", serifs, typography.expressive, "fonts.expressive"))
+
+    -- What a grid of letters is set in: not the shell's, which has its two
+    -- voices, but every terminal's on Genoma (Floema), through the
+    -- desktop's theme file. The monospaced families installed.
+    local monos = families({ "fc-list", ":spacing=mono", "family" }, function(n: string, found: { [string]: boolean }): boolean
+        -- A Nerd Font's proportional-icon twin of its Mono one.
+        return not (string.find(n, "Nerd Font$") and found[n .. " Mono"])
+    end)
+    table.insert(numbers, font_row("MONO", monos, typography.mono, "fonts.mono"))
 
     -- ---- Effects -------------------------------------------------------------------
     --
