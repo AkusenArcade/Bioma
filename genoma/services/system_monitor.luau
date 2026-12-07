@@ -133,7 +133,8 @@ end
 -- in sysfs: there `scripts/gpu-load` adds up what each client used, from
 -- its fdinfo, and reads the clock, once a sample. Utilisation and clock
 -- stay separate: a card at 30% can sit at full clock, and the cell says
--- one as colour and the other as rotation.
+-- one as colour and the other as rotation. The load is the busy time
+-- weighed by the clock (`M.gpu_percent`).
 
 local gpu_path = g.signal("")
 local gpu_name = g.signal("")
@@ -427,7 +428,19 @@ end
 
 function M.gpu_present(): boolean return gpu_path.value ~= "" end
 function M.gpu_name(): string return gpu_name.value end
-function M.gpu_percent(): number return gpu_percent.value end
+-- How much of the card's whole power is at work, 0 to 100: the time it was
+-- busy, at the clock it was busy at, against its highest clock. The busy
+-- time alone (`gpu_busy_percent`, Intel's engine time) stays high on a light
+-- load, because the card lowers its clock until the little work there is
+-- fills it: 90% busy at a fifth of the top clock is a fifth of the card's
+-- work, not an alert. Without a known clock, the busy time as it is.
+function M.gpu_percent(): number
+    local busy, mhz, high = gpu_percent.value, gpu_clock.value, gpu_clock_max.value
+    if mhz <= 0 or high <= 0 then return busy end
+    return busy * math.min(mhz / high, 1)
+end
+-- The busy time alone, at whatever clock.
+function M.gpu_busy_percent(): number return gpu_percent.value end
 function M.gpu_clock(): number return gpu_clock.value end
 function M.gpu_asleep(): boolean return gpu_asleep.value end
 function M.gpu_clock_fraction(): number

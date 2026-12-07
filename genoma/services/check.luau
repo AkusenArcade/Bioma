@@ -89,8 +89,8 @@ function M.system_monitor()
             sm.cpu_clock_fraction(), sm.ram_percent(), tostring(sm.ram_used_gb()), tostring(sm.ram_total_gb()), sm.swap_percent()))
     end)
     g.effect(function()
-        print(string.format("check vitals gpu %s %s %.0f%% clock %.0f MHz fraction %.2f%s vram %.1f%% temp %s %.1f°C",
-            tostring(sm.gpu_present()), sm.gpu_name(), sm.gpu_percent(), sm.gpu_clock(), sm.gpu_clock_fraction(),
+        print(string.format("check vitals gpu %s %s %.0f%% (busy %.0f%%) clock %.0f MHz fraction %.2f%s vram %.1f%% temp %s %.1f°C",
+            tostring(sm.gpu_present()), sm.gpu_name(), sm.gpu_percent(), sm.gpu_busy_percent(), sm.gpu_clock(), sm.gpu_clock_fraction(),
             if sm.gpu_asleep() then " asleep" else "", sm.vram_percent(), tostring(sm.cpu_temperature_known()), sm.cpu_temperature()))
     end)
     g.effect(function()
