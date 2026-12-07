@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # Write one of Bioma's own Stroma files from standard input:
-#   stroma-include settings|keyboard|cursor|binds|session
+#   stroma-include settings|keyboard|cursor|binds|session|monitors
 # makes `bioma-<what>.toml` beside Stroma's config.toml, which is made to
 # include it, and takes what it sets out of config.toml, which would win
 # (`session` holds the `startup` that starts Bioma: a list, which Stroma
@@ -11,9 +11,9 @@
 # running Stroma reads its files again when one is saved.
 set -eu
 case "${1:-}" in
-    settings | keyboard | cursor | binds | session) ;;
+    settings | keyboard | cursor | binds | session | monitors) ;;
     *)
-        echo "usage: stroma-include settings|keyboard|cursor|binds|session < body" >&2
+        echo "usage: stroma-include settings|keyboard|cursor|binds|session|monitors < body" >&2
         exit 2
         ;;
 esac

@@ -12,13 +12,14 @@
 -- brings), and the configuration says what was asked for: the `output`
 -- sections, and which one is focused at startup.
 --
--- Elsewhere (Hyprland, Umbriel) where each output is comes from
+-- Elsewhere (Hyprland, Umbriel, Stroma) where each output is comes from
 -- wlr-output-management (@genoma/displays), followed as it changes, and no
 -- niri sections are read. What is asked for there (a position, variable
 -- refresh, the primary, the scale) is kept in Bioma's configuration
 -- (`monitors.<compositor>`) and written whole as Bioma's own file for that
 -- compositor (`bioma-monitors.lua` through scripts/hypr-include,
--- `bioma-monitors.toml` through scripts/umbriel-include); switching one on
+-- `bioma-monitors.toml` through scripts/umbriel-include or
+-- scripts/stroma-include); switching one on
 -- or off is asked of wlr-output-management, for now, as `niri msg output`
 -- does on niri.
 local g = require("@genoma")
@@ -275,6 +276,21 @@ local function monitors_body(): string
         end
         return table.concat(out, "\n") .. "\n"
     end
+    if running == "stroma" then
+        -- Stroma joins the `[[monitor]]` entries of one name key by key, so
+        -- what config.toml says of a monitor (its refresh, say) stays.
+        local out = { "# " .. said, "" }
+        local vrr = { off = "off", on = "on", demand = "fullscreen" }
+        for _, name in names do
+            local want = w.outputs[name]
+            table.insert(out, "[[monitor]]")
+            table.insert(out, string.format("name = \"%s\"", name))
+            if want.x ~= nil and want.y ~= nil then table.insert(out, string.format("position = [%d, %d]", math.round(want.x), math.round(want.y))) end
+            if want.vrr then table.insert(out, "vrr = \"" .. (vrr[want.vrr] or "off") .. "\"") end
+            table.insert(out, "")
+        end
+        return table.concat(out, "\n")
+    end
     local out = { "# " .. said, "" }
     local vrr = { off = "disabled", on = "always", demand = "fullscreen" }
     for _, name in names do
@@ -292,19 +308,20 @@ local function monitors_body(): string
 end
 
 local function write_own()
-    if running ~= "hyprland" and running ~= "umbriel" then
+    local script = ({ hyprland = "hypr-include", umbriel = "umbriel-include", stroma = "stroma-include" })[running]
+    if not script then
         own_error.value = "Bioma does not write this compositor's monitors."
         return
     end
     own_busy.value = true
     local said = {}
     local p = g.process {
-        command = { paths.script(if running == "hyprland" then "hypr-include" else "umbriel-include"), "monitors" },
+        command = { paths.script(script), "monitors" },
         on_error_line = function(line: string) table.insert(said, line) end,
         on_exit = function(code: number)
             own_busy.value = false
             own_error.value = if code == 0 then ""
-                else (if running == "hyprland" then "Hyprland" else "Umbriel") .. " refused it" .. (if #said > 0 then ": " .. said[1] else ".")
+                else (({ hyprland = "Hyprland", umbriel = "Umbriel", stroma = "Stroma" })[running] or running) .. " refused it" .. (if #said > 0 then ": " .. said[1] else ".")
         end,
     }
     p:write(monitors_body())
