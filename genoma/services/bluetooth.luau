@@ -7,6 +7,7 @@
 -- list nobody is looking at.
 local g = require("@genoma")
 local bluez = require("@genoma/bluetooth")
+local timing = require("core/timing")
 
 local M = {}
 
@@ -95,38 +96,129 @@ function M.forget(d: any) if d then bluez:forget(d.address) end end
 function M.set_trusted(d: any, on: boolean) if d then bluez:set_trusted(d.address, on) end end
 function M.cancel_pair(d: any) if d then bluez:cancel_pair(d.address) end end
 
--- ---- Pairing questions ----------------------------------------------------------
+-- ---- Pairing ----------------------------------------------------------------------
 --
--- Bioma answers BlueZ's pairing questions (Genoma's agent): a device that
--- shows a code, or wants one typed, pairs through the connectivity cell.
--- Without an agent such a device cannot pair at all. The shell serves it,
--- not the lock screen or the greeter.
-local prompt = g.computed(function(): any return bluez.prompt end)
--- { id, address, name, kind, code, service }: kind "confirm" (does the
--- device show `code`), "display" (type `code` on it), "pin" and "passkey"
--- (typed here), "authorize" (may it pair or connect at all).
-function M.prompt(): any return prompt.value end
-function M.serve_agent() bluez:serve_agent() end
-function M.accept(text: string?)
-    local p = g.untracked(M.prompt)
-    if p then bluez:accept(p.id, text) end
-end
-function M.reject()
-    local p = g.untracked(M.prompt)
-    if not p then return end
-    -- A code shown has nothing to answer: the pairing itself is called off.
-    if p.kind == "display" then bluez:cancel_pair(p.address) else bluez:reject(p.id) end
-end
-
 -- Pairing, then trusting, then connecting: what a person means by pressing
 -- a device they have never used. The address of one that failed is kept,
 -- so its row can say so.
 local pending = g.signal("")
 local failed = g.signal("")
 function M.failed_address(): string return failed.value end
+
+-- BlueZ's questions come to Bioma (Genoma's agent): without an agent a
+-- device that shows a code, or wants one, cannot pair at all. The shell
+-- serves it, not the lock screen or the greeter.
+--
+-- Answered here without asking, as Blueman does, wherever the person has
+-- nothing to add (Akusen, 2026-12-07):
+-- - a PIN for a device with no keys to type it on (headphones, a mouse, a
+--   pad): the PIN such devices are made with, 0000, then 1234 on a new
+--   attempt if that one is refused;
+-- - a keyboard's PIN: one made up here, shown, to be typed on it — the
+--   one question that still reaches the panel, as a code to type;
+-- - a code to confirm, or a device asking to pair or use a service, while
+--   a pairing started from the panel is under way: pressing the device
+--   was the yes.
+-- What is left — a passkey a device shows and wants typed here, anything
+-- from a device nobody here asked for — is the panel's to ask.
+local PINS = { "0000", "1234" }
+local pin_tried: { [string]: number } = {}
+-- A code made up for a keyboard, by address, while its pairing lasts.
+local made_up = g.signal({} :: { [string]: string })
+
+local function is_keyboard(address: string): boolean
+    local d = M.device_at(address)
+    return d ~= nil and string.find(string.lower(d.icon or ""), "keyboard") ~= nil
+end
+
+-- What to answer `p` with, without asking: the text (or "" for a yes),
+-- or nil to ask.
+local function automatic(p: any): string?
+    local ours = p.address == g.untracked(function() return pending.value end)
+    if p.kind == "pin" then
+        if is_keyboard(p.address) then return string.format("%06d", math.random(0, 999999)) end
+        return PINS[(pin_tried[p.address] or 0) + 1]
+    end
+    if (p.kind == "confirm" or p.kind == "authorize") and ours then return "" end
+    return nil
+end
+
+local function settle(address: string)
+    pin_tried[address] = nil
+    local all = g.untracked(function() return made_up.value end)
+    if all[address] then
+        local left = table.clone(all)
+        left[address] = nil
+        made_up.value = left
+    end
+end
+-- A keyboard paired, whoever started it: its code has been typed.
+g.watch(function()
+    local done = {}
+    for address in made_up.value do
+        local d = M.device_at(address)
+        if d and d.paired then table.insert(done, address) end
+    end
+    return done
+end, function(done: { string }) for _, address in done do settle(address) end end)
+
+local raw = g.computed(function(): any return bluez.prompt end)
+-- The question the panel asks: BlueZ's when nothing here answers it, or
+-- the code made up for a keyboard while it pairs.
+-- { id, address, name, kind, code, service }: kind "confirm" (does the
+-- device show `code`), "display" (type `code` on it), "pin" and "passkey"
+-- (typed here), "authorize" (may it pair or connect at all).
+local shown = g.computed(function(): any
+    local p = raw.value
+    if p and g.untracked(function() return automatic(p) end) == nil then return p end
+    for address, code in made_up.value do
+        local d = M.device_at(address)
+        return { id = 0, address = address, name = M.describe(d), kind = "display", code = code, service = "" }
+    end
+    return nil
+end)
+function M.prompt(): any return shown.value end
+g.watch(function() return raw.value end, function(p: any)
+    if not p then return end
+    local answer = automatic(p)
+    if answer == nil then return end
+    if p.kind == "pin" then
+        if is_keyboard(p.address) then
+            local all = table.clone(g.untracked(function() return made_up.value end))
+            all[p.address] = answer
+            made_up.value = all
+            local address = p.address
+            g.after(timing.seconds.pairing_code, function()
+                if g.untracked(function() return made_up.value end)[address] == answer then settle(address) end
+            end)
+        else
+            pin_tried[p.address] = (pin_tried[p.address] or 0) + 1
+        end
+    end
+    bluez:accept(p.id, answer)
+end)
+
+function M.serve_agent() bluez:serve_agent() end
+function M.accept(text: string?)
+    local p = g.untracked(M.prompt)
+    if p and p.id ~= 0 then bluez:accept(p.id, text) end
+end
+function M.reject()
+    local p = g.untracked(M.prompt)
+    if not p then return end
+    -- A code shown has nothing to answer: the pairing itself is called off.
+    if p.kind == "display" then
+        bluez:cancel_pair(p.address)
+        settle(p.address)
+    else
+        bluez:reject(p.id)
+    end
+end
+
 function M.pair_and_connect(d: any)
     if not d then return end
     failed.value = ""
+    settle(d.address)
     pending.value = d.address
     bluez:pair(d.address)
 end
@@ -140,6 +232,7 @@ g.watch(function()
 end, function(state: any)
     if not state then return end
     if state.paired then
+        settle(state.address)
         bluez:set_trusted(state.address, true)
         bluez:connect(state.address)
         pending.value = ""
@@ -147,6 +240,13 @@ end, function(state: any)
         -- Not paired and no longer pairing: it failed, or was refused.
         local f = g.untracked(function() return bluez.failure end)
         if f and f.address == state.address then
+            -- A PIN guessed and refused: the next one, on a new attempt.
+            local tried = pin_tried[state.address]
+            if tried and tried < #PINS then
+                bluez:pair(state.address)
+                return
+            end
+            settle(state.address)
             failed.value = state.address
             pending.value = ""
         end

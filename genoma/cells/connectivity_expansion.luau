@@ -193,15 +193,20 @@ function M.new(cell: any): { [string]: any }
             typing.value = ""
         end
     end)
+    -- Only a panel that was open and closed says no: one built closed (a
+    -- reload, or the cell a question is opening) has said nothing yet.
+    local was_open = false
     g.watch(function() return cell.open.value end, function(open: boolean)
-        if not open and not cell.aside and g.untracked(pairing) then bluetooth.reject() end
+        local closed = was_open and not open
+        was_open = open
+        if closed and not cell.aside and g.untracked(pairing) then bluetooth.reject() end
     end)
     local function pairing_extra(): number
         return if pairing() then field_height() + 8 * f() + error_height() else 0
     end
     local PAIRING_SAYS = {
         confirm = "Pair if the device shows the same code",
-        display = "Type this code on the device",
+        display = "Type this code on the device, then Enter",
         pin = "The PIN the device expects, often 0000",
         passkey = "The six digits the device shows",
     }

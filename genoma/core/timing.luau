@@ -63,6 +63,10 @@ local fixed = {
     -- How long the pointer rests on a button with no words before its name
     -- comes (components/hint.luau): long enough not to flicker past.
     hint = 600,
+    -- How long a code made up for a keyboard stays shown when nothing says
+    -- its pairing ended (services/bluetooth.luau): a device that asked on
+    -- its own is not one Bioma watches.
+    pairing_code = 60000,
     -- How long a press is held still before it is a long one (Genoma reads
     -- the timing of this name): a finger's way to what the other buttons do.
     long_press = 500,
