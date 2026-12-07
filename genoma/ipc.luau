@@ -410,6 +410,12 @@ function M.register()
         status = focus_status,
     })
 
+    -- The idle timers (services/awake.luau): what each asks, whether it
+    -- is idle, and what holds the session awake.
+    g.ipc("idle", {
+        status = function(): string return require("services/awake").status() end,
+    })
+
     g.ipc("capture", {
         region = function(): string
             local capture = require("services/capture")

@@ -48,13 +48,49 @@ end
 -- screens do not go dark on the last frame of the film. What is idle already
 -- stays so until somebody comes back: a tab that starts playing by itself
 -- lights no screen.
+--
+-- What each name asks and whether it is idle is kept and written to the
+-- journal as it changes (`idle status` over IPC): a name that asks and
+-- never idles is the compositor holding it back; one asking 0 while held
+-- is somebody's inhibit here.
+local asked: { [string]: number } = {}
+local names: { string } = {}
 function M.after(name: string, seconds: () -> number): () -> boolean
+    if asked[name] == nil then table.insert(names, name) end
+    asked[name] = -1
     g.effect(function()
         local wanted = seconds()
-        if M.held() and not idle:is_idle(name) then wanted = 0 end
-        g.untracked(function() idle:watch(name, wanted) end)
+        local holding = M.held() and not idle:is_idle(name)
+        if holding then wanted = 0 end
+        g.untracked(function()
+            if asked[name] ~= wanted then
+                asked[name] = wanted
+                print(`Bioma: idle {name} asks {wanted} s{if holding then " (held by an inhibit)" else ""}`)
+            end
+            idle:watch(name, wanted)
+        end)
     end)
-    return function() return idle:is_idle(name) end
+    local function is(): boolean return idle:is_idle(name) end
+    g.watch(is, function(on: boolean) print(`Bioma: idle {name} {if on then "idled" else "resumed"}`) end)
+    return is
+end
+
+-- Each name, what it asks, whether it is idle; then who holds the session
+-- awake here.
+function M.status(): string
+    local lines = {}
+    table.insert(lines, `available {g.untracked(function() return idle.available end)}`)
+    for _, name in names do
+        local now = g.untracked(function() return idle:is_idle(name) end)
+        table.insert(lines, `{name}: asks {asked[name]} s, {if now then "idle" else "active"}`)
+    end
+    local any = false
+    for cookie, h in now() do
+        any = true
+        table.insert(lines, `held {cookie}: {h.app} ({h.reason}) by {h.sender}`)
+    end
+    if not any then table.insert(lines, "held: nothing") end
+    return table.concat(lines, "\n")
 end
 
 -- ---- The service -------------------------------------------------------------
