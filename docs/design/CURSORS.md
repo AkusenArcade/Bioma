@@ -64,23 +64,21 @@ colour (`STYLE_GUIDE.md` §3).
 ## 2. Three themes
 
 Both come from the same drawings and the same palette. Each ink names a palette role; `@rim`
-is the outline family's gradient, rim to line at 165°, the light of a contracted cell;
-`@rim_secondary` is the same light from the secondary: the secondary itself down to its hue at
-the rim's lightness.
+is the outline family's gradient, rim to line at 165°, the light of a contracted cell.
 
-| Ink | **Bioma** (default) | **Bioma Cell** | **Bioma Cell Secondary** |
+| Ink | **Bioma** (default) | **Bioma Cell** | **Bioma Cell Primary** |
 |---|---|---|---|
-| body | `background` | `cell` | `cell` |
-| contour | `text` | `@rim` | `@rim_secondary` |
-| thread | `text` | `rim` | `rim_secondary` |
-| halo | `background` | `background` | `background` |
-| detail | `text` | `rim` | `rim_secondary` |
+| body | `background` | `cell` | `@rim` |
+| contour | `text` | `@rim` | `cell` |
+| thread | `text` | `rim` | `cell` |
+| halo | `background` | `background` | `rim` |
+| detail | `text` | `rim` | `cell` |
 | node | `primary` | `primary` | `primary` |
 
 **Bioma** reads on every backdrop. **Bioma Cell** is the more faithful to the cells, and the
-weaker of the two on a mid-grey surface. **Bioma Cell Secondary** is Bioma Cell lit by the
-secondary instead of the primary: its contour does not take the background's hue, so it stands
-out when the pointer crosses the wallpaper. The primary-filled variant was drawn and dropped: it
+weaker of the two on a mid-grey surface. **Bioma Cell Primary** is Bioma Cell inverted, ink for
+ink: the lit body inside the cell's contour, so it stands out when the pointer crosses the
+wallpaper. The primary-filled variant was drawn and dropped: it
 made the cursor the brightest thing on the screen, all day.
 
 The colours are the shell's own (`services/Looks.qml` takes them from `core/Theme.qml`'s
@@ -103,7 +101,7 @@ pointer; the tees and angles get the resize arrow of their axis.
 |---|---|
 | The palette settles; the colours and the loader's timing go to the builder | `services/Looks.qml` |
 | One SVG sheet per size, rendered by librsvg, premultiplied by ImageMagick | `scripts/cursors` |
-| XCursor files at 24, 32, 48, 64, 72 and 96 px; the aliases are symlinks | `$XDG_DATA_HOME/icons/bioma`, `bioma-cell`, `bioma-cell-secondary` |
+| XCursor files at 24, 32, 48, 64, 72 and 96 px; the aliases are symlinks | `$XDG_DATA_HOME/icons/bioma`, `bioma-cell`, `bioma-cell-primary` |
 | Nothing is rebuilt when the request and the drawings have not changed | the theme's `.stamp` |
 
 **Slots.** niri loads a cursor theme once per name. It reloads only when its `cursor` section

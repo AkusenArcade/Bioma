@@ -2,8 +2,7 @@
 # Bioma's cursor themes, drawn in the palette.
 #
 #     cursors build < request.json    {"colours": {"background", "text", "primary",
-#                                                  "cell", "rim", "line",
-#                                                  "rim_secondary", "line_secondary"},
+#                                                  "cell", "rim", "line"},
 #                                      "loader": {"ms", "ease": [x1, y1, x2, y2]}}
 #                                     prints {"built": true | false}
 #     cursors page                    copies the drawings into
@@ -50,7 +49,7 @@ DATA_HOME = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "sha
 ICONS = os.path.join(DATA_HOME, "icons")
 
 SLOTS = ("a", "b")
-ROLES = ("background", "text", "primary", "cell", "rim", "line", "rim_secondary", "line_secondary")
+ROLES = ("background", "text", "primary", "cell", "rim", "line")
 
 # Bumped when the rendering changes in a way the drawings do not show, so the
 # themes on disk are rebuilt.
@@ -120,12 +119,9 @@ class Painter:
         # 165°, the shell's one light, from above and slightly from the left.
         a = math.radians(165)
         dx, dy = math.sin(a) * 12, -math.cos(a) * 12
-        # `@rim` is lit from the primary, `@rim_secondary` from the secondary.
-        defs = "".join(
-            f'<linearGradient id="{gid}-{rim}" gradientUnits="userSpaceOnUse" '
-            f'x1="{12 - dx:.3f}" y1="{12 - dy:.3f}" x2="{12 + dx:.3f}" y2="{12 + dy:.3f}">'
-            f'<stop offset="0" stop-color="{c[rim]}"/><stop offset="1" stop-color="{c[line]}"/></linearGradient>'
-            for rim, line in (("rim", "line"), ("rim_secondary", "line_secondary")))
+        defs = (f'<linearGradient id="{gid}-rim" gradientUnits="userSpaceOnUse" '
+                f'x1="{12 - dx:.3f}" y1="{12 - dy:.3f}" x2="{12 + dx:.3f}" y2="{12 + dy:.3f}">'
+                f'<stop offset="0" stop-color="{c["rim"]}"/><stop offset="1" stop-color="{c["line"]}"/></linearGradient>')
         fill, outline = self.ink("fill", gid), self.ink("outline", gid)
         line, halo = self.ink("line", gid), self.ink("halo", gid)
         ink, accent = self.ink("ink", gid), self.ink("accent", gid)

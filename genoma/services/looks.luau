@@ -320,12 +320,11 @@ end
 -- The colours they are drawn in, from the palette's targets, not the
 -- animated values that pass through every colour in between.
 local drawn = g.computed(function(): { [string]: string }
-    local bg, p, s = theme.target("background"), theme.target("primary"), theme.target("secondary")
+    local bg, p = theme.target("background"), theme.target("primary")
     local dark = theme.target_is_dark()
     local function hex(c: string): string return string.sub(colour.format(colour.parse(c)), 1, 7) end
     -- A folder's back, behind its primary face: the same hue, in shade.
     local ph, ps, pl = colour.hsl(colour.parse(p))
-    local sh, ss = colour.hsl(colour.parse(s))
     local function shade(s: number, l: number): string
         return string.sub(colour.format(colour.hsla(math.max(0, ph), math.max(0, ps - s), math.max(0, pl - l), 1)), 1, 7)
     end
@@ -337,12 +336,6 @@ local drawn = g.computed(function(): { [string]: string }
         raised = hex(theme.lift_away(bg, 0.12, dark)),
         rim = hex(theme.structural_with(bg, p, if dark then 0.55 else 0.50)),
         line = hex(theme.structural_with(bg, p, if dark then 0.32 else 0.72)),
-        -- The outline family lit from the secondary (Bioma Cell Secondary):
-        -- the secondary itself at the top, down to its hue at the rim's
-        -- lightness. Not `structural_with`, which keeps a tinted
-        -- background's hue: the contour has to stand out on the wallpaper.
-        rim_secondary = hex(s),
-        line_secondary = hex(colour.format(colour.hsla(math.max(0, sh), ss, if dark then 0.55 else 0.50, 1))),
         grad_top = hex(theme.gradient_top(p)),
         grad_bottom = hex(theme.gradient_bottom(p)),
         back_top = shade(0.1, 0.18),

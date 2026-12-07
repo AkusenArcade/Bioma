@@ -382,10 +382,10 @@ p { margin: 0; }
       "comment": "Cell body, rim contour lit from above, like a contracted cell.",
       "inks": { "fill": "cell", "outline": "@rim", "line": "rim", "halo": "background", "ink": "rim", "accent": "primary" }
     },
-    "bioma-cell-secondary": {
-      "name": "Bioma Cell Secondary",
-      "comment": "Bioma Cell lit by the secondary: its contour stands out on the wallpaper; the primary is only the node.",
-      "inks": { "fill": "cell", "outline": "@rim_secondary", "line": "rim_secondary", "halo": "background", "ink": "rim_secondary", "accent": "primary" }
+    "bioma-cell-primary": {
+      "name": "Bioma Cell Primary",
+      "comment": "Bioma Cell inverted: a lit body with a cell contour, so it stands out on the wallpaper.",
+      "inks": { "fill": "@rim", "outline": "cell", "line": "cell", "halo": "rim", "ink": "cell", "accent": "primary" }
     }
   },
 
@@ -615,14 +615,10 @@ function derive(p) {
   const hue = bg.s > 0.05 && bg.h >= 0 ? bg.h : Math.max(0, pr.h);
   const sat = Math.max(Math.min(bg.s + 0.04, 0.40), Math.min(pr.s * 0.33, 0.28));
   const structural = l => hslToHex(hue, sat, l);
-  // The family lit from the secondary (Bioma Cell Secondary): the secondary
-  // itself down to its hue at the rim's lightness.
-  const se = rgbToHsl(hexToRgb(p.secondary));
   return {
     dark, background: p.background, text: p.text, primary: p.primary, secondary: p.secondary,
     elevated: lift(bg, 0.045), cell: lift(bg, 0.075), well: lift(bg, 0.02),
     line: structural(dark ? 0.32 : 0.72), node: structural(dark ? 0.43 : 0.62), rim: structural(dark ? 0.55 : 0.50),
-    rim_secondary: p.secondary, line_secondary: hslToHex(Math.max(0, se.h), se.s, dark ? 0.55 : 0.50),
     gradTop: hslToHex(pr.h, Math.min(1, pr.s + 0.14), Math.min(1, pr.l + 0.16)),
     gradBottom: hslToHex(pr.h, Math.max(0, pr.s - 0.15), Math.max(0, pr.l - 0.15)),
   };
@@ -658,9 +654,8 @@ function renderCursor(d, colours, themeId, opts = {}) {
   const inks = TREATMENTS[themeId].inks;
   const ink = role => inks[role].startsWith("@") ? `url(#${gid}-${inks[role].slice(1)})` : colours[inks[role]];
   const a = 165 * Math.PI / 180, dx = Math.sin(a) * 12, dy = -Math.cos(a) * 12;
-  const defs = "<defs>" + [["rim", "line"], ["rim_secondary", "line_secondary"]].map(([rim, line]) =>
-    `<linearGradient id="${gid}-${rim}" gradientUnits="userSpaceOnUse" x1="${12 - dx}" y1="${12 - dy}" x2="${12 + dx}" y2="${12 + dy}">` +
-    `<stop offset="0" stop-color="${colours[rim]}"/><stop offset="1" stop-color="${colours[line]}"/></linearGradient>`).join("") + "</defs>";
+  const defs = `<defs><linearGradient id="${gid}-rim" gradientUnits="userSpaceOnUse" x1="${12 - dx}" y1="${12 - dy}" x2="${12 + dx}" y2="${12 + dy}">` +
+    `<stop offset="0" stop-color="${colours.rim}"/><stop offset="1" stop-color="${colours.line}"/></linearGradient></defs>`;
   const under = [], over = [], top = [], overlay = [], badge = [];
   for (const s of parts(d, "line")) under.push(stroke(s, ink("halo"), DATA.line + DATA.halo * 2));
   if (d.accent_halo) for (const s of parts(d, "accent")) under.push(shapeEl(s, `fill="${ink("halo")}" stroke="${ink("halo")}" stroke-width="${DATA.halo * 2}"`));
