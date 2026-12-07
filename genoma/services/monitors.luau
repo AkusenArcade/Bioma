@@ -226,9 +226,10 @@ local function rates_of(modes: { any }, width: number, height: number, hz: (any)
     return out
 end
 
--- Whether the refresh rate can be chosen here: Stroma does not change a
--- monitor's mode yet (it refuses every wlr-output-management change).
-function M.rate_offered(): boolean return running ~= "stroma" end
+-- Whether the refresh rate can be chosen here: everywhere Bioma writes the
+-- monitors (Stroma since it reads `[[monitor]] mode`; an older one lists
+-- one mode alone, so there is nothing to choose).
+function M.rate_offered(): boolean return true end
 function M.rates(name: string): { number }
     if not M.rate_offered() then return {} end
     local o = M.output_of(name)
@@ -315,6 +316,10 @@ local function monitors_body(): string
             table.insert(out, string.format("name = \"%s\"", name))
             if want.x ~= nil and want.y ~= nil then table.insert(out, string.format("position = [%d, %d]", math.round(want.x), math.round(want.y))) end
             if want.vrr then table.insert(out, "vrr = \"" .. (vrr[want.vrr] or "off") .. "\"") end
+            local o = M.output_of(name)
+            if want.refresh and o and o.mode_width then
+                table.insert(out, string.format("mode = \"%dx%d@%s\"", o.mode_width, o.mode_height, number_text(want.refresh)))
+            end
             table.insert(out, "")
         end
         return table.concat(out, "\n")

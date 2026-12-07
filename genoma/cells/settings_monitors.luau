@@ -534,8 +534,8 @@ function M.new(t: { [string]: any }): any
         return if best then rate_key(best) else ""
     end
 
-    -- The refresh rates at the size the monitor runs at, where the
-    -- compositor can be told (not Stroma yet) and there is a choice.
+    -- The refresh rates at the size the monitor runs at, where there is a
+    -- choice.
     rated = function() return power_lit() and #monitors.rates(chosen()) > 1 end
     local rates_line = g.box {
         present = rated,
