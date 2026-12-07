@@ -68,17 +68,17 @@ is the outline family's gradient, rim to line at 165°, the light of a contracte
 
 | Ink | **Bioma** (default) | **Bioma Cell** | **Bioma Cell Primary** |
 |---|---|---|---|
-| body | `background` | `cell` | `@rim` |
-| contour | `text` | `@rim` | `cell` |
-| thread | `text` | `rim` | `cell` |
-| halo | `background` | `background` | `rim` |
-| detail | `text` | `rim` | `cell` |
-| node | `primary` | `primary` | `primary` |
+| body | `background` | `cell` | `cell` |
+| contour | `text` | `@rim` | `primary` |
+| thread | `text` | `rim` | `primary` |
+| halo | `background` | `background` | `background` |
+| detail | `text` | `rim` | `primary` |
+| node | `primary` | `primary` | `rim` |
 
 **Bioma** reads on every backdrop. **Bioma Cell** is the more faithful to the cells, and the
-weaker of the two on a mid-grey surface. **Bioma Cell Primary** is Bioma Cell inverted, ink for
-ink: the lit body inside the cell's contour, so it stands out when the pointer crosses the
-wallpaper. The primary-filled variant was drawn and dropped: it
+weaker of the two on a mid-grey surface. **Bioma Cell Primary** is Bioma Cell with the primary
+and the rim swapped: the contour in the primary, so it stands out when the pointer crosses the
+wallpaper, and the node in the rim. The primary-filled variant was drawn and dropped: it
 made the cursor the brightest thing on the screen, all day.
 
 The colours are the shell's own (`services/Looks.qml` takes them from `core/Theme.qml`'s

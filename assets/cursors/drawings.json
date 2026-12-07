@@ -26,8 +26,8 @@
     },
     "bioma-cell-primary": {
       "name": "Bioma Cell Primary",
-      "comment": "Bioma Cell inverted: a lit body with a cell contour, so it stands out on the wallpaper.",
-      "inks": { "fill": "@rim", "outline": "cell", "line": "cell", "halo": "rim", "ink": "cell", "accent": "primary" }
+      "comment": "Bioma Cell with the primary and the rim swapped: a primary contour, so it stands out on the wallpaper, and a rim node.",
+      "inks": { "fill": "cell", "outline": "primary", "line": "primary", "halo": "background", "ink": "primary", "accent": "rim" }
     }
   },
 
