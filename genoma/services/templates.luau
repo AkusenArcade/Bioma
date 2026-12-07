@@ -250,11 +250,13 @@ end
 -- from Bioma over stroma-scene-v1, what niri's template gives niri — the
 -- focused window's ring lit from the rim to the outline at 165°, the others'
 -- in the background's colour, as wide as FOCUS RING says, the shell's
--- corners. Told everywhere: elsewhere Genoma does nothing with it. A Genoma
--- before `g.windows_look` has none to ask.
+-- corners; and the secondary, which Stroma's own glass (the scratchpad's
+-- plate) takes a light hint of. Told everywhere: elsewhere Genoma does
+-- nothing with it. A Genoma before `g.windows_look` has none to ask; one
+-- before its `tint` leaves it out.
 local windows_look = g.computed(function(): { [string]: any }
     local c = colors.value
-    return { ring_from = c.rim, ring_to = c.outline, ring = c.background, ring_width = focus_width(), ring_angle = 165, radius = window_radius() }
+    return { ring_from = c.rim, ring_to = c.outline, ring = c.background, ring_width = focus_width(), ring_angle = 165, radius = window_radius(), tint = c.secondary }
 end)
 
 local started = false
