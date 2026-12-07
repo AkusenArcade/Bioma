@@ -41,7 +41,10 @@ function M.new(t: { [string]: any }): any
     local function m(): any return t.metrics() end
     local function f(): number return m().factor end
     local function line_height(): number return 44 * f() end
-    local function footer_height(): number return 2 * line_height() end
+    -- The refresh rates take a line of their own, where there is a choice.
+    local rated: () -> boolean = function() return false end
+    local function footer_lines(): number return if rated() then 3 else 2 end
+    local function footer_height(): number return footer_lines() * line_height() end
     -- Between the area and the controls under it: they belong to the
     -- chosen monitor, not to the drawing.
     local function footer_gap(): number return 14 * f() end
@@ -518,6 +521,54 @@ function M.new(t: { [string]: any }): any
         end)
     end
 
+    local function rate_key(v: number): string return string.format("%.3f", v) end
+    -- The offered rate nearest the one the monitor runs at.
+    local function current_rate(): string
+        local o = chosen_output()
+        if not o or not o.on then return "" end
+        local best, gap = nil, math.huge
+        for _, v in monitors.rates(chosen()) do
+            local d = math.abs(v - (o.refresh or 0))
+            if d < gap then best, gap = v, d end
+        end
+        return if best then rate_key(best) else ""
+    end
+
+    -- The refresh rates at the size the monitor runs at, where the
+    -- compositor can be told (not Stroma yet) and there is a choice.
+    rated = function() return power_lit() and #monitors.rates(chosen()) > 1 end
+    local rates_line = g.box {
+        present = rated,
+        width = area_width,
+        height = line_height,
+        direction = "row",
+        align = "center",
+        gap = function() return 8 * f() end,
+        padding_left = function() return 4 * f() end,
+        padding_right = function() return 4 * f() end,
+        meta_label("REFRESH"),
+        segmented.new {
+            metrics = m,
+            font_size = function() return m().font_meta end,
+            button_height = function() return 26 * f() end,
+            options = function()
+                local fixed = monitors.busy()
+                local out = {}
+                for _, v in monitors.rates(chosen()) do
+                    table.insert(out, { key = rate_key(v), label = tostring(math.round(v)), dimmed = fixed })
+                end
+                return out
+            end,
+            current = current_rate,
+            on_choose = function(key: string)
+                if g.untracked(monitors.busy) or key == g.untracked(current_rate) then return end
+                local v = tonumber(key)
+                if v then monitors.set_rate(g.untracked(chosen), v) end
+            end,
+        },
+        meta_label("HZ"),
+    }
+
     local second = g.box {
         present = power_lit,
         width = area_width,
@@ -636,7 +687,7 @@ function M.new(t: { [string]: any }): any
         direction = "column",
         gap = footer_gap,
         area,
-        g.box { width = area_width, height = footer_height, direction = "column", first, second },
+        g.box { width = area_width, height = footer_height, direction = "column", first, rates_line, second },
     }
 end
 

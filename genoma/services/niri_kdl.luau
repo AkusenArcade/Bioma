@@ -764,6 +764,16 @@ function M.with_scale(text: string, output: any, scale: number): string
     return M.with_child(text, output, entry, last_of(output.children))
 end
 
+-- The mode (`"2560x1440@143.912"`), replaced where it is written, added
+-- when it is not.
+function M.with_mode(text: string, output: any, mode: string): string
+    local present = nil
+    for _, child in output.children do if child.name == "mode" then present = child break end end
+    local entry = "mode " .. M.quote(mode)
+    if present then return string.sub(text, 1, present.start - 1) .. entry .. string.sub(text, present["end"]) end
+    return M.with_child(text, output, entry, last_of(output.children))
+end
+
 -- A section for an output the configuration does not mention yet.
 function M.with_output(text: string, name: string, x: number, y: number): string
     local tail = if #text == 0 or string.sub(text, -1) == "\n" then "" else "\n"

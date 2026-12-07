@@ -15,7 +15,7 @@
 -- Elsewhere (Hyprland, Umbriel, Stroma) where each output is comes from
 -- wlr-output-management (@genoma/displays), followed as it changes, and no
 -- niri sections are read. What is asked for there (a position, variable
--- refresh, the primary, the scale) is kept in Bioma's configuration
+-- refresh, the refresh rate, the primary, the scale) is kept in Bioma's configuration
 -- (`monitors.<compositor>`) and written whole as Bioma's own file for that
 -- compositor (`bioma-monitors.lua` through scripts/hypr-include,
 -- `bioma-monitors.toml` through scripts/umbriel-include or
@@ -207,6 +207,34 @@ function M.games_rule(): boolean
     return false
 end
 
+-- The refresh rates an output can run at its present size, highest first,
+-- in Hz: one a whole number of Hz, the one nearest it standing for the
+-- rest (59.94 and 60 are one choice).
+local function rates_of(modes: { any }, width: number, height: number, hz: (any) -> number): { number }
+    local by: { [number]: number } = {}
+    for _, m in modes or {} do
+        if m.width == width and m.height == height then
+            local v = hz(m)
+            local whole = math.round(v)
+            local had = by[whole]
+            if v > 0 and (had == nil or math.abs(v - whole) < math.abs(had - whole)) then by[whole] = v end
+        end
+    end
+    local out = {}
+    for _, v in by do table.insert(out, v) end
+    table.sort(out, function(a, b) return a > b end)
+    return out
+end
+
+-- Whether the refresh rate can be chosen here: Stroma does not change a
+-- monitor's mode yet (it refuses every wlr-output-management change).
+function M.rate_offered(): boolean return running ~= "stroma" end
+function M.rates(name: string): { number }
+    if not M.rate_offered() then return {} end
+    local o = M.output_of(name)
+    return if o and o.on and o.rates then o.rates else {}
+end
+
 -- ---- Writing ----------------------------------------------------------------
 --
 -- Bioma writes niri's output sections itself, through `niri validate`.
@@ -250,7 +278,7 @@ local function monitors_body(): string
             if o and o.mode_width then
                 table.insert(out, "hl.monitor({")
                 table.insert(out, string.format("    output = %q,", name))
-                table.insert(out, string.format("    mode = \"%dx%d@%s\",", o.mode_width, o.mode_height, number_text(o.refresh or 60)))
+                table.insert(out, string.format("    mode = \"%dx%d@%s\",", o.mode_width, o.mode_height, number_text(want.refresh or o.refresh or 60)))
                 table.insert(out, string.format("    position = \"%dx%d\",", math.round(want.x or o.x or 0), math.round(want.y or o.y or 0)))
                 table.insert(out, "    scale = " .. number_text(want.scale or o.scale or 1) .. ",")
                 table.insert(out, "    vrr = " .. (vrr[want.vrr or "off"] or 0) .. ",")
@@ -296,6 +324,10 @@ local function monitors_body(): string
     for _, name in names do
         local want = w.outputs[name]
         table.insert(out, "[output." .. name .. "]")
+        local o = M.output_of(name)
+        if want.refresh and o and o.mode_width then
+            table.insert(out, string.format("mode = \"%dx%d@%s\"", o.mode_width, o.mode_height, number_text(want.refresh)))
+        end
         if want.x ~= nil and want.y ~= nil then table.insert(out, string.format("position = [%d, %d]", math.round(want.x), math.round(want.y))) end
         if want.scale then table.insert(out, "scale = " .. number_text(want.scale)) end
         if want.vrr then table.insert(out, "vrr = \"" .. (vrr[want.vrr] or "disabled") .. "\"") end
@@ -495,6 +527,29 @@ function M.set_vrr(name: string, mode: string)
     end)
 end
 
+-- One output's refresh rate, in Hz, at the size it runs at.
+function M.set_rate(name: string, hz: number)
+    local me = M.output_of(name)
+    if not M.rate_offered() or not me or not me.on or math.abs((me.refresh or 0) - hz) < 0.005 then return end
+    if not on_niri then
+        wish(function(w: any)
+            local o = table.clone(w.outputs[name] or {})
+            o.refresh = math.round(hz * 1000) / 1000
+            w.outputs[name] = o
+        end)
+        return
+    end
+    local mode = string.format("%dx%d@%.3f", me.mode_width, me.mode_height, hz)
+    apply(function(text: string, output: any): string
+        if output.name ~= name then return text end
+        if #output.sections == 0 then
+            local added = kdl.with_output(text, output.name, output.x, output.y)
+            return kdl.with_mode(added, last_output(added), mode)
+        end
+        return rewrite(text, output, function(t: string, section: any) return kdl.with_mode(t, section, mode) end)
+    end)
+end
+
 -- The scales offered, and the one an output runs at among them when it is
 -- another (niri's own choice, written by hand).
 local SCALES = { 1, 1.25, 1.5, 1.75, 2 }
@@ -668,6 +723,7 @@ local function refresh()
                             mode_width = if mode then mode.width else o.logical.width,
                             mode_height = if mode then mode.height else o.logical.height,
                             refresh = if mode then mode.refresh_rate / 1000 else 0,
+                            rates = if mode then rates_of(o.modes, mode.width, mode.height, function(m: any) return m.refresh_rate / 1000 end) else {},
                             vrr_supported = o.vrr_supported == true,
                         })
                     end
@@ -717,6 +773,7 @@ local function from_displays()
                 mode_width = d.mode.width,
                 mode_height = d.mode.height,
                 refresh = d.mode.refresh,
+                rates = rates_of(d.modes, d.mode.width, d.mode.height, function(m: any) return m.refresh end),
                 vrr_supported = d.adaptive_sync ~= nil,
             })
         elseif preferred then

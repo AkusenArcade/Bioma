@@ -235,6 +235,17 @@ function M.register()
             require("services/monitors").set_scale(name, v)
             return value
         end,
+        rate = function(name: string, hz: string): string
+            local v = tonumber(hz)
+            if not v then return "a refresh rate is in Hz" end
+            require("services/monitors").set_rate(name, v)
+            return hz
+        end,
+        rates = function(name: string): string
+            local out = {}
+            for _, v in require("services/monitors").rates(name) do table.insert(out, string.format("%.3f", v)) end
+            return table.concat(out, " ")
+        end,
         games = function(on: string): string
             require("services/monitors").set_games(on == "true")
             return if on == "true" then "on" else "off"
