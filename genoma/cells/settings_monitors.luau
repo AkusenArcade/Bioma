@@ -446,9 +446,6 @@ function M.new(t: { [string]: any }): any
         text = string.gsub(text, "0+$", "")
         return (string.gsub(text, "%.$", ""))
     end
-    local function meta_label(text: string): any
-        return technical(text, function() return m().font_meta end, theme.text, typography.weight_label)
-    end
     local function quiet(text: string | () -> string, color: any?, present: (() -> boolean)?, small: boolean?): any
         return g.text {
             present = present,
@@ -566,7 +563,7 @@ function M.new(t: { [string]: any }): any
         direction = "row",
         align = "center",
         gap = function() return 10 * f() end,
-        quiet("Not on this monitor", nil, function() return not monitors.hdr_supported(chosen()) end),
+        quiet(monitors.hdr_note, nil, function() return not monitors.hdr_supported(chosen()) end),
         g.box {
             present = function() return monitors.hdr_supported(chosen()) and monitors.hdr(chosen()) end,
             direction = "row",
@@ -605,7 +602,8 @@ function M.new(t: { [string]: any }): any
     }
 
     -- REFRESH: the rates at the size the monitor runs at; the one it runs
-    -- at, said, where there is no choice.
+    -- at, said, where there is no choice. The unit is in the label, so the
+    -- rates end on the right edge as every control does.
     local function rate_key(v: number): string return string.format("%.3f", v) end
     local function current_rate(): string
         local o = chosen_output()
@@ -645,7 +643,6 @@ function M.new(t: { [string]: any }): any
             size = function() return m().font_meta end,
             tabular = true,
         },
-        meta_label("HZ"),
     }
 
     -- VARIABLE REFRESH: on demand waits for a window rule that asks for it,
@@ -700,7 +697,7 @@ function M.new(t: { [string]: any }): any
             gap = row_gap,
             pair(cell("ROLE", half, role), cell("SCALE", half, scale)),
             pair(cell("ROTATION", half, rotation), cell("HDR", half, hdr)),
-            cell("REFRESH", p.inner, refresh),
+            cell("REFRESH (HZ)", p.inner, refresh),
             cell("VARIABLE REFRESH", p.inner, variable),
         },
         quiet("Switched off: switch it on to set it", nil, function() return not power_lit() end),

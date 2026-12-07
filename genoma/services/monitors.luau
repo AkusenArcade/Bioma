@@ -59,6 +59,15 @@ if running == "hyprland" or running == "umbriel" then
 end
 function M.hdr_supported(name: string): boolean return hdr_capable.value[name] == true end
 function M.hdr(name: string): boolean return ((wished().outputs or {})[name] or {}).hdr == true end
+-- Why a monitor offers no HDR switch: the monitor, where the compositor can
+-- turn it on; else the compositor, which cannot yet (Stroma's is its
+-- phase 4), however able the monitor.
+function M.hdr_note(): string
+    if running == "hyprland" or running == "umbriel" then return "Not on this monitor" end
+    if running == "stroma" then return "Stroma has no HDR yet" end
+    if running == "niri" then return "niri has no HDR" end
+    return "No HDR here"
+end
 -- The white of what is not HDR on an HDR monitor, the desktop itself, in
 -- nits: the reference 203 (ITU-R BT.2408) until chosen, as monitors differ
 -- in how bright they are without HDR.
