@@ -23,6 +23,11 @@
       "name": "Bioma Cell",
       "comment": "Cell body, rim contour lit from above, like a contracted cell.",
       "inks": { "fill": "cell", "outline": "@rim", "line": "rim", "halo": "background", "ink": "rim", "accent": "primary" }
+    },
+    "bioma-cell-secondary": {
+      "name": "Bioma Cell Secondary",
+      "comment": "Bioma Cell lit by the secondary: its contour stands out on the wallpaper; the primary is only the node.",
+      "inks": { "fill": "cell", "outline": "@rim_secondary", "line": "rim_secondary", "halo": "background", "ink": "rim_secondary", "accent": "primary" }
     }
   },
 
