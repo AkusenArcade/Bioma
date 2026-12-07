@@ -502,11 +502,12 @@ function M.hot_corners(monitor: string?): { string }
     end
     return chosen.corners or from_stroma(now.corners)
 end
--- Whether this monitor has its own (and not every monitor's).
-function M.hot_corners_own(monitor: string): boolean
-    if (hot_chosen().monitors or {})[monitor] then return true end
-    local now = live.value.hot_corners or {}
-    return (now.monitors or {})[monitor] ~= nil
+-- Whether every monitor has the same corners: no monitor has its own. One
+-- answer for the whole desktop, not one per monitor.
+function M.hot_corners_same(): boolean
+    local chosen = hot_chosen()
+    if chosen.monitors ~= nil then return next(chosen.monitors) == nil end
+    return next((live.value.hot_corners or {}).monitors or {}) == nil
 end
 function M.hot_corners_chosen(): boolean
     local chosen = hot_chosen()
@@ -648,6 +649,19 @@ function M.set_hot_corners(monitor: string?, list: { string }?)
     else
         all.corners = if list then g.array(list) else nil
     end
+    config.set(hot_key(), all)
+    write_soon()
+end
+-- Every monitor the same corners (each monitor's own dropped), or each of
+-- `outputs` its own, starting from the corners it has now.
+function M.set_hot_corners_same(same: boolean, outputs: { string })
+    if not M.has_hot_corners_by_monitor() then return end
+    local all = table.clone(g.untracked(hot_chosen))
+    local mine = {}
+    if not same then
+        for _, n in outputs do mine[n] = g.array(table.clone(g.untracked(function() return M.hot_corners(n) end))) end
+    end
+    all.monitors = mine
     config.set(hot_key(), all)
     write_soon()
 end

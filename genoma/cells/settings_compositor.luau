@@ -169,11 +169,23 @@ function M.new(t: { [string]: any }): any
     })
 
     -- The four corners, standing where they are: Umbriel's on every
-    -- monitor at once, Stroma's on every monitor or on one (`corners_of`,
-    -- "" for every monitor).
+    -- monitor at once; Stroma's the same on every monitor or, with "same on
+    -- every monitor" off (one switch for the desktop), each monitor its own
+    -- (`corners_of`, the monitor shown).
     local by_monitor = settings.has_hot_corners_by_monitor()
     local corners_of = g.signal("")
-    local function scope(): string? return if corners_of.value ~= "" then corners_of.value else nil end
+    local function same(): boolean return not by_monitor or settings.hot_corners_same() end
+    local function names(): { string }
+        local out = {}
+        for _, o in monitors.outputs() do table.insert(out, o.name) end
+        return out
+    end
+    local function scope(): string?
+        if same() then return nil end
+        local all = names()
+        if table.find(all, corners_of.value) then return corners_of.value end
+        return all[1]
+    end
     local function hot(corner: string): boolean
         if by_monitor then return table.find(settings.hot_corners(scope()), corner) ~= nil end
         return on("corner_" .. corner)
@@ -213,31 +225,28 @@ function M.new(t: { [string]: any }): any
     local hot_corners = section("HOT CORNERS", nil, {
         g.box {
             present = function() return by_monitor end,
+            p.row("SAME ON EVERY MONITOR", switch.new {
+                on = same,
+                factor = f,
+                dimmed = busy,
+                on_toggle = function(to: boolean) settings.set_hot_corners_same(to, g.untracked(names)) end,
+            }),
+        },
+        g.box {
+            present = function() return not same() end,
             segmented.new {
                 metrics = m,
                 font_size = function() return m().font_meta end,
                 button_height = function() return 26 * f() end,
                 button_padding = function() return 10 * f() end,
                 options = function()
-                    local out = { { key = "", label = "Every monitor" } }
-                    for _, o in monitors.outputs() do table.insert(out, { key = o.name, label = o.name }) end
+                    local out = {}
+                    for _, n in names() do table.insert(out, { key = n, label = n }) end
                     return out
                 end,
-                current = function() return corners_of.value end,
+                current = function() return scope() or "" end,
                 on_choose = function(key: string) corners_of.value = key end,
             },
-        },
-        g.box {
-            present = function() return by_monitor and corners_of.value ~= "" end,
-            p.row("SAME AS EVERY MONITOR", switch.new {
-                on = function() return not settings.hot_corners_own(corners_of.value) end,
-                factor = f,
-                dimmed = busy,
-                on_toggle = function(same: boolean)
-                    local which = g.untracked(function() return corners_of.value end)
-                    settings.set_hot_corners(which, if same then nil else table.clone(g.untracked(function() return settings.hot_corners(nil) end)))
-                end,
-            }),
         },
         g.box {
             width = p.inner,
@@ -258,7 +267,7 @@ function M.new(t: { [string]: any }): any
             end
             local list = if #names == 1 then names[1] else table.concat(names, ", ", 1, #names - 1) .. " or " .. names[#names]
             return "Pushing the pointer into the " .. list .. " corner of " .. screen .. " opens the overview. "
-                .. (if by_monitor and not scope() then "A monitor below or beside another may want its own: the pointer crosses its corners on the way. " else "")
+                .. (if by_monitor and not scope() then "A monitor below or beside another may want its own (\"same on every monitor\" off): the pointer crosses its corners on the way. " else "")
                 .. corners_written()
         end),
     }, function() return settings.supports("corner_top_left") or by_monitor end)
