@@ -316,6 +316,7 @@ local function monitors_body(): string
             table.insert(out, string.format("name = \"%s\"", name))
             if want.x ~= nil and want.y ~= nil then table.insert(out, string.format("position = [%d, %d]", math.round(want.x), math.round(want.y))) end
             if want.vrr then table.insert(out, "vrr = \"" .. (vrr[want.vrr] or "off") .. "\"") end
+            if want.scale then table.insert(out, "scale = " .. number_text(want.scale)) end
             local o = M.output_of(name)
             if want.refresh and o and o.mode_width then
                 table.insert(out, string.format("mode = \"%dx%d@%s\"", o.mode_width, o.mode_height, number_text(want.refresh)))
