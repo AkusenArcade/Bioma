@@ -12,14 +12,20 @@
 -- hand left them. Two monitors may not overlap, so a drop that overlaps
 -- goes back.
 --
--- Below the area, the chosen monitor: its name, whether it is on, whether
--- it is the one niri focuses at startup (niri's only notion of a primary
--- output) and its scale, chosen among the usual ones (and the one it runs
--- at, when that is another); on a second line its variable refresh, offered
--- only where niri says the monitor can. On demand waits for a window rule
--- that asks for it, and the line says so while none does; GAMES puts
--- Bioma's own rule for games in place, or takes it back. A monitor
--- switched off stays in the drawing as an outline, and is not dragged.
+-- Below the area, the chosen monitor in a well of its own, as every
+-- settings page has them: its name and its power at the head, then its
+-- settings in rows, labels on the left, controls ending on one right edge.
+-- ROLE (the one focused at startup, niri's only notion of a primary) and
+-- SCALE, chosen among the usual ones (and the one it runs at, when that is
+-- another); ROTATION, how far it is turned clockwise (the transform that
+-- turns the picture back; a mirrored one stays mirrored) and HDR where it
+-- can be told; then the REFRESH rates at its size and its VARIABLE
+-- REFRESH, offered only where the monitor can. On demand waits for a
+-- window rule that asks for it, and the row says so while none does;
+-- GAMES puts Bioma's own rule for games in place, or takes it back. The
+-- well is as tall whichever monitor is chosen, so the drawing keeps its
+-- size. A monitor switched off stays in the drawing as an outline, and is
+-- not dragged.
 local g = require("@genoma")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
@@ -31,6 +37,7 @@ local timing = require("core/timing")
 local switch = require("components/switch")
 local monitors = require("services/monitors")
 local place = require("cells/settings_place")
+local page = require("components/page")
 
 local M = {}
 
@@ -40,13 +47,15 @@ local CLEAR = "#00000000"
 function M.new(t: { [string]: any }): any
     local function m(): any return t.metrics() end
     local function f(): number return m().factor end
-    local function line_height(): number return 44 * f() end
-    -- The refresh rates take a line of their own, where there is a choice.
-    local rated: () -> boolean = function() return false end
-    local function footer_lines(): number return if rated() then 3 else 2 end
-    local function footer_height(): number return footer_lines() * line_height() end
-    -- Between the area and the controls under it: they belong to the
-    -- chosen monitor, not to the drawing.
+    local p = page.new(t)
+    -- The chosen monitor's well, always as tall: the drawing above keeps
+    -- its size whichever monitor is chosen, and whether it is on.
+    local function row_height(): number return 28 * f() end
+    local function row_gap(): number return m().gap_row end
+    local function rows_height(): number return row_height() * 4 + row_gap() * 3 end
+    local function footer_height(): number return p.inset() * 2 + p.header() + m().gap_row + rows_height() end
+    -- Between the area and the well under it: the well is the chosen
+    -- monitor's, not the drawing's.
     local function footer_gap(): number return 14 * f() end
     local function margin(): number return 36 * f() end
     local function snap_distance(): number return 12 * f() end
@@ -339,17 +348,31 @@ function M.new(t: { [string]: any }): any
                     if not lit() then return theme.text_faint() end
                     return if is_chosen() then theme.text() else theme.text_muted()
                 end, function() return if is_chosen() then typography.weight_title else typography.weight_label end),
+                -- The mode on two lines, so a monitor standing on its side
+                -- still says it whole: its size, then its rate and its turn.
                 g.text {
                     text = function()
                         local x = o()
-                        return x.mode_width .. " × " .. x.mode_height .. " · " .. math.round(x.refresh) .. " Hz"
+                        return x.mode_width .. " × " .. x.mode_height
                     end,
                     color = function() return if lit() then theme.text_muted() else theme.text_faint() end,
                     font = typography.technical,
                     size = function() return m().font_meta end,
-                    tracking = typography.label_tracking,
                     tabular = true,
-                    max_width = function() return w() - 16 * f() end,
+                    max_width = function() return w() - 8 * f() end,
+                },
+                g.text {
+                    text = function()
+                        local x = o()
+                        local turn = string.gsub(x.transform or "normal", "^flipped%-?", "")
+                        local turned = if turn ~= "normal" and turn ~= "" then " · " .. turn .. "°" else ""
+                        return math.round(x.refresh) .. " Hz" .. turned
+                    end,
+                    color = function() return if lit() then theme.text_muted() else theme.text_faint() end,
+                    font = typography.technical,
+                    size = function() return m().font_meta end,
+                    tabular = true,
+                    max_width = function() return w() - 8 * f() end,
                 },
             },
         }
@@ -398,7 +421,7 @@ function M.new(t: { [string]: any }): any
         g.text {
             overlay = true,
             present = function() return #all() == 0 end,
-            text = "Asking niri…",
+            text = "Asking the compositor…",
             color = theme.text_faint,
             font = typography.expressive,
             size = function() return m().font_secondary end,
@@ -406,6 +429,12 @@ function M.new(t: { [string]: any }): any
     }
 
     -- ---- The chosen one ------------------------------------------------------
+    --
+    -- One well, as every settings page has them: the monitor's name and its
+    -- power at the head, then its settings in rows whose labels are on the
+    -- left and whose controls end on the well's right edge (Akusen,
+    -- 2026-12-07: they were all out of line). Two columns where the
+    -- controls are short, the whole width where they are long.
 
     local function power_lit(): boolean local o = chosen_output() return o ~= nil and o.on end
     local function role_fixed(): boolean return monitors.busy() or not power_lit() end
@@ -420,88 +449,101 @@ function M.new(t: { [string]: any }): any
     local function meta_label(text: string): any
         return technical(text, function() return m().font_meta end, theme.text, typography.weight_label)
     end
-
-    local first = g.box {
-        width = area_width,
-        height = line_height,
-        direction = "row",
-        align = "center",
-        gap = function() return 14 * f() end,
-        padding_left = function() return 4 * f() end,
-        padding_right = function() return 4 * f() end,
-        technical(chosen, function() return m().font_label end, theme.text, typography.weight_label),
-        -- What went wrong, in the one place that says anything here.
-        g.text {
-            text = function() return if refusal.value ~= "" then refusal.value else monitors.error() end,
-            color = theme.alert,
+    local function quiet(text: string | () -> string, color: any?, present: (() -> boolean)?, small: boolean?): any
+        return g.text {
+            present = present,
+            text = text,
+            color = color or theme.text_faint,
             font = typography.expressive,
-            size = function() return m().font_meta end,
-            max_width = function() return area_width() * 0.3 end,
-        },
-        g.box { grow = 1 },
-        switch.new {
-            on = power_lit,
-            factor = f,
-            settling = monitors.busy,
-            dimmed = function() return power_lit() and monitors.count() <= 1 end,
-            on_toggle = function(value: boolean)
-                if not g.untracked(chosen_output) or g.untracked(monitors.busy) then return end
-                refusal.value = if monitors.power(g.untracked(chosen), value) then "" else "The last monitor stays on"
-            end,
-        },
-        segmented.new {
+            size = function() return if small then m().font_meta else m().font_secondary end,
+        }
+    end
+    local function choices(options: () -> { any }, current: () -> string, on_choose: (string) -> ()): any
+        return segmented.new {
             metrics = m,
             font_size = function() return m().font_meta end,
             button_height = function() return 26 * f() end,
-            options = function()
-                return {
-                    { key = "primary", label = "Primary", dimmed = role_fixed() },
-                    { key = "secondary", label = "Secondary", dimmed = role_fixed() },
-                }
-            end,
-            current = function() local o = chosen_output() return if o and o.primary then "primary" else "secondary" end,
-            on_choose = function(key: string)
-                if g.untracked(role_fixed) then return end
-                local o = g.untracked(chosen_output)
-                if not o then return end
-                if key == "primary" then monitors.make_primary(o.name)
-                elseif o.primary then monitors.make_primary("") end
-            end,
-        },
-        g.box {
-            present = power_lit,
+            options = options,
+            current = current,
+            on_choose = on_choose,
+        }
+    end
+
+    -- A row: its label on the left, its control at its right edge.
+    local function column_gap(): number return 28 * f() end
+    local function half(): number return (p.inner() - column_gap()) / 2 end
+    local function cell(label: string, width: () -> number, control: any): any
+        return g.box {
+            width = width,
+            height = row_height,
             direction = "row",
             align = "center",
-            gap = function() return 8 * f() end,
-            meta_label("SCALE"),
-            segmented.new {
-                metrics = m,
-                font_size = function() return m().font_meta end,
-                button_height = function() return 26 * f() end,
-                options = function()
-                    local fixed = monitors.busy()
-                    local out = {}
-                    for _, v in monitors.scales(chosen()) do
-                        table.insert(out, { key = scale_text(v), label = scale_text(v), dimmed = fixed })
-                    end
-                    return out
-                end,
-                current = function()
-                    local o = chosen_output()
-                    return if o and o.on then scale_text(o.scale) else ""
-                end,
-                on_choose = function(key: string)
-                    if g.untracked(monitors.busy) or key == g.untracked(function() return scale_text(chosen_output().scale) end) then return end
-                    local v = tonumber(key)
-                    if v then monitors.set_scale(g.untracked(chosen), v) end
-                end,
-            },
-        },
-    }
+            justify = "between",
+            gap = function() return 16 * f() end,
+            p.label(label),
+            control,
+        }
+    end
+    local function pair(left: any, right: any): any
+        return g.box { width = p.inner, direction = "row", gap = column_gap, left, right }
+    end
 
-    -- ---- Variable refresh ---------------------------------------------------
+    -- ROLE: the one focused at startup (niri's primary).
+    local role = choices(function()
+        return {
+            { key = "primary", label = "Primary", dimmed = role_fixed() },
+            { key = "secondary", label = "Secondary", dimmed = role_fixed() },
+        }
+    end, function() local o = chosen_output() return if o and o.primary then "primary" else "secondary" end, function(key: string)
+        if g.untracked(role_fixed) then return end
+        local o = g.untracked(chosen_output)
+        if not o then return end
+        if key == "primary" then monitors.make_primary(o.name)
+        elseif o.primary then monitors.make_primary("") end
+    end)
 
-    -- The white being set by hand, and whose: the configuration's otherwise.
+    local scale = choices(function()
+        local fixed = monitors.busy()
+        local out = {}
+        for _, v in monitors.scales(chosen()) do
+            table.insert(out, { key = scale_text(v), label = scale_text(v), dimmed = fixed })
+        end
+        return out
+    end, function()
+        local o = chosen_output()
+        return if o and o.on then scale_text(o.scale) else ""
+    end, function(key: string)
+        if g.untracked(monitors.busy) or key == g.untracked(function() return scale_text(chosen_output().scale) end) then return end
+        local v = tonumber(key)
+        if v then monitors.set_scale(g.untracked(chosen), v) end
+    end)
+
+    -- ROTATION: how far the monitor is turned clockwise to stand as it
+    -- does (the transform that turns the picture back). A mirrored one
+    -- stays mirrored.
+    local function turn_of(transform: string): string return (string.gsub(transform, "^flipped%-?", "")) end
+    local function turn_key(): string
+        local t = turn_of(monitors.transform(chosen()))
+        return if t == "" then "normal" else t
+    end
+    local rotation = choices(function()
+        local fixed = monitors.busy()
+        local out = {}
+        for _, t in monitors.TURNS do
+            table.insert(out, { key = t, label = (if t == "normal" then "0" else t) .. "°", dimmed = fixed })
+        end
+        return out
+    end, turn_key, function(key: string)
+        if g.untracked(monitors.busy) or key == g.untracked(turn_key) then return end
+        local name = g.untracked(chosen)
+        local flipped = string.find(g.untracked(function() return monitors.transform(name) end), "^flipped") ~= nil
+        local t = if flipped then (if key == "normal" then "flipped" else "flipped-" .. key) else key
+        monitors.set_transform(name, t)
+    end)
+
+    -- HDR: on a monitor whose EDID says it can and a compositor that can be
+    -- told (Hyprland, Umbriel; services/monitors.luau). On, how bright the
+    -- desktop's white is, in nits, written once the hand rests.
     local held_white = g.signal(nil :: any)
     local white_rest: any = nil
     local function white(): number
@@ -520,9 +562,51 @@ function M.new(t: { [string]: any }): any
             held_white.value = nil
         end)
     end
+    local hdr = g.box {
+        direction = "row",
+        align = "center",
+        gap = function() return 10 * f() end,
+        quiet("Not on this monitor", nil, function() return not monitors.hdr_supported(chosen()) end),
+        g.box {
+            present = function() return monitors.hdr_supported(chosen()) and monitors.hdr(chosen()) end,
+            direction = "row",
+            align = "center",
+            gap = function() return 6 * f() end,
+            slider.new {
+                width = function() return 84 * f() end,
+                factor = f,
+                dimmed = function() return false end,
+                value = function() return (white() - monitors.white_from) / (monitors.white_to - monitors.white_from) end,
+                on_move = move_white,
+            },
+            g.box {
+                width = function() return 46 * f() end,
+                justify = "end",
+                g.text {
+                    text = function() return math.round(white()) .. " nit" end,
+                    color = theme.text,
+                    font = typography.technical,
+                    size = function() return m().font_meta end,
+                    tabular = true,
+                },
+            },
+        },
+        g.box {
+            present = function() return monitors.hdr_supported(chosen()) end,
+            switch.new {
+            on = function() return monitors.hdr(chosen()) end,
+            factor = f,
+            settling = monitors.busy,
+            on_toggle = function(value: boolean)
+                if not g.untracked(monitors.busy) then monitors.set_hdr(g.untracked(chosen), value) end
+            end,
+            },
+        },
+    }
 
+    -- REFRESH: the rates at the size the monitor runs at; the one it runs
+    -- at, said, where there is no choice.
     local function rate_key(v: number): string return string.format("%.3f", v) end
-    -- The offered rate nearest the one the monitor runs at.
     local function current_rate(): string
         local o = chosen_output()
         if not o or not o.on then return "" end
@@ -533,75 +617,53 @@ function M.new(t: { [string]: any }): any
         end
         return if best then rate_key(best) else ""
     end
-
-    -- The refresh rates at the size the monitor runs at, where there is a
-    -- choice.
-    rated = function() return power_lit() and #monitors.rates(chosen()) > 1 end
-    local rates_line = g.box {
-        present = rated,
-        width = area_width,
-        height = line_height,
+    local function rated(): boolean return power_lit() and #monitors.rates(chosen()) > 1 end
+    local refresh = g.box {
         direction = "row",
         align = "center",
         gap = function() return 8 * f() end,
-        padding_left = function() return 4 * f() end,
-        padding_right = function() return 4 * f() end,
-        meta_label("REFRESH"),
-        segmented.new {
-            metrics = m,
-            font_size = function() return m().font_meta end,
-            button_height = function() return 26 * f() end,
-            options = function()
+        g.box {
+            present = rated,
+            choices(function()
                 local fixed = monitors.busy()
                 local out = {}
                 for _, v in monitors.rates(chosen()) do
                     table.insert(out, { key = rate_key(v), label = tostring(math.round(v)), dimmed = fixed })
                 end
                 return out
-            end,
-            current = current_rate,
-            on_choose = function(key: string)
+            end, current_rate, function(key: string)
                 if g.untracked(monitors.busy) or key == g.untracked(current_rate) then return end
                 local v = tonumber(key)
                 if v then monitors.set_rate(g.untracked(chosen), v) end
-            end,
+            end),
+        },
+        g.text {
+            present = function() return power_lit() and not rated() end,
+            text = function() local o = chosen_output() return if o then tostring(math.round(o.refresh or 0)) else "" end,
+            color = theme.text,
+            font = typography.technical,
+            size = function() return m().font_meta end,
+            tabular = true,
         },
         meta_label("HZ"),
     }
 
-    local second = g.box {
-        present = power_lit,
-        width = area_width,
-        height = line_height,
+    -- VARIABLE REFRESH: on demand waits for a window rule that asks for it,
+    -- and the row says so while none does; GAMES puts Bioma's own rule for
+    -- games in place, or takes it back.
+    local function demanding(): boolean return vrr_offered() and vrr_mode() == "demand" end
+    local variable = g.box {
         direction = "row",
         align = "center",
-        gap = function() return 14 * f() end,
-        padding_left = function() return 4 * f() end,
-        padding_right = function() return 4 * f() end,
-        -- The name of a setting is the machine's voice; the sentence
-        -- saying it is not offered is the human one.
-        g.text {
-            present = function() return not vrr_offered() end,
-            text = "No variable refresh on this monitor",
-            color = theme.text_faint,
-            font = typography.expressive,
-            size = function() return m().font_secondary end,
-        },
-        g.text {
-            present = function() return vrr_offered() and vrr_mode() == "demand" and not monitors.vrr_rule() end,
-            text = "No window rule asks for it yet",
-            color = theme.alert,
-            font = typography.expressive,
-            size = function() return m().font_meta end,
-            max_width = function() return area_width() * 0.3 end,
-        },
-        g.box { grow = 1 },
+        gap = function() return 10 * f() end,
+        quiet("No variable refresh on this monitor", nil, function() return power_lit() and not vrr_offered() end),
+        quiet("No rule asks for it yet", theme.alert, function() return demanding() and not monitors.vrr_rule() end, true),
         g.box {
-            present = function() return vrr_offered() and vrr_mode() == "demand" and monitors.games_offered() end,
+            present = function() return demanding() and monitors.games_offered() end,
             direction = "row",
             align = "center",
             gap = function() return 8 * f() end,
-            meta_label("GAMES"),
+            p.label("GAMES"),
             switch.new {
                 on = monitors.games_rule,
                 factor = f,
@@ -611,75 +673,62 @@ function M.new(t: { [string]: any }): any
                 end,
             },
         },
-        -- HDR comes before the variable refresh, whose own choices would read
-        -- as HDR's. On a monitor whose EDID says it can and a compositor that
-        -- can be told (Hyprland, Umbriel; services/monitors.luau).
-        g.box {
-            present = function() return monitors.hdr_supported(chosen()) end,
-            direction = "row",
-            align = "center",
-            gap = function() return 8 * f() end,
-            meta_label("HDR"),
-            switch.new {
-                on = function() return monitors.hdr(chosen()) end,
-                factor = f,
-                settling = monitors.busy,
-                on_toggle = function(value: boolean)
-                    if not g.untracked(monitors.busy) then monitors.set_hdr(g.untracked(chosen), value) end
-                end,
-            },
-            -- On, how bright the desktop's white is, in nits: written once
-            -- the hand rests.
-            g.box {
-                present = function() return monitors.hdr(chosen()) end,
-                direction = "row",
-                align = "center",
-                gap = function() return 6 * f() end,
-                slider.new {
-                    width = function() return 90 * f() end,
-                    factor = f,
-                    dimmed = function() return false end,
-                    value = function() return (white() - monitors.white_from) / (monitors.white_to - monitors.white_from) end,
-                    on_move = move_white,
-                },
-                g.box {
-                    width = function() return 44 * f() end,
-                    g.text {
-                        text = function() return math.round(white()) .. " nit" end,
-                        color = theme.text_muted,
-                        font = typography.technical,
-                        size = function() return m().font_meta end,
-                        tabular = true,
-                    },
-                },
-            },
-        },
         g.box {
             present = vrr_offered,
-            direction = "row",
-            align = "center",
-            gap = function() return 8 * f() end,
-            meta_label("VARIABLE REFRESH"),
-            segmented.new {
-                metrics = m,
-                font_size = function() return m().font_meta end,
-                button_height = function() return 26 * f() end,
-                options = function()
-                    local fixed = monitors.busy()
-                    return {
-                        { key = "off", label = "Off", dimmed = fixed },
-                        { key = "demand", label = "On demand", dimmed = fixed },
-                        { key = "on", label = "Always", dimmed = fixed },
-                    }
-                end,
-                current = vrr_mode,
-                on_choose = function(key: string)
-                    if g.untracked(monitors.busy) or key == g.untracked(vrr_mode) then return end
-                    monitors.set_vrr(g.untracked(chosen), key)
-                end,
-            },
+            choices(function()
+                local fixed = monitors.busy()
+                return {
+                    { key = "off", label = "Off", dimmed = fixed },
+                    { key = "demand", label = "On demand", dimmed = fixed },
+                    { key = "on", label = "Always", dimmed = fixed },
+                }
+            end, vrr_mode, function(key: string)
+                if g.untracked(monitors.busy) or key == g.untracked(vrr_mode) then return end
+                monitors.set_vrr(g.untracked(chosen), key)
+            end),
         },
     }
+
+    local rows = g.box {
+        width = p.inner,
+        height = rows_height,
+        direction = "column",
+        gap = row_gap,
+        g.box {
+            present = power_lit,
+            direction = "column",
+            gap = row_gap,
+            pair(cell("ROLE", half, role), cell("SCALE", half, scale)),
+            pair(cell("ROTATION", half, rotation), cell("HDR", half, hdr)),
+            cell("REFRESH", p.inner, refresh),
+            cell("VARIABLE REFRESH", p.inner, variable),
+        },
+        quiet("Switched off: switch it on to set it", nil, function() return not power_lit() end),
+    }
+
+    local well = p.section(chosen, g.box {
+        direction = "row",
+        align = "center",
+        gap = function() return 14 * f() end,
+        -- What went wrong, in the one place that says anything here.
+        g.text {
+            text = function() return if refusal.value ~= "" then refusal.value else monitors.error() end,
+            color = theme.alert,
+            font = typography.expressive,
+            size = function() return m().font_meta end,
+            max_width = function() return p.inner() * 0.5 end,
+        },
+        switch.new {
+            on = power_lit,
+            factor = f,
+            settling = monitors.busy,
+            dimmed = function() return power_lit() and monitors.count() <= 1 end,
+            on_toggle = function(value: boolean)
+                if not g.untracked(chosen_output) or g.untracked(monitors.busy) then return end
+                refusal.value = if monitors.power(g.untracked(chosen), value) then "" else "The last monitor stays on"
+            end,
+        },
+    }, { rows })
 
     return g.box {
         width = area_width,
@@ -687,7 +736,7 @@ function M.new(t: { [string]: any }): any
         direction = "column",
         gap = footer_gap,
         area,
-        g.box { width = area_width, height = footer_height, direction = "column", first, rates_line, second },
+        well,
     }
 end
 

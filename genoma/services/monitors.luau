@@ -230,6 +230,28 @@ end
 -- monitors (Stroma since it reads `[[monitor]] mode`; an older one lists
 -- one mode alone, so there is nothing to choose).
 function M.rate_offered(): boolean return true end
+-- A transform as niri, Umbriel and Stroma name it ("normal", "90",
+-- "flipped-90" …), from any of the ways it is reported ("Normal", "_90",
+-- "Flipped90", "flipped-90").
+local function transform_name(t: any): string
+    local s = string.lower(tostring(t or "normal"))
+    s = string.gsub(s, "^_", "")
+    s = string.gsub(s, "^flipped[_-]?(%d+)$", "flipped-%1")
+    return if s == "" then "normal" else s
+end
+M.transform_name = transform_name
+
+-- The four turns a monitor stands at, in the names written, and Hyprland's
+-- numbers for every transform.
+M.TURNS = { "normal", "90", "180", "270" }
+local HYPRLAND_TRANSFORM = { normal = 0, ["90"] = 1, ["180"] = 2, ["270"] = 3, flipped = 4, ["flipped-90"] = 5, ["flipped-180"] = 6, ["flipped-270"] = 7 }
+
+-- How a monitor stands: its transform.
+function M.transform(name: string): string
+    local o = M.output_of(name)
+    return if o and o.on then o.transform or "normal" else "normal"
+end
+
 function M.rates(name: string): { number }
     if not M.rate_offered() then return {} end
     local o = M.output_of(name)
@@ -282,6 +304,8 @@ local function monitors_body(): string
                 table.insert(out, string.format("    mode = \"%dx%d@%s\",", o.mode_width, o.mode_height, number_text(want.refresh or o.refresh or 60)))
                 table.insert(out, string.format("    position = \"%dx%d\",", math.round(want.x or o.x or 0), math.round(want.y or o.y or 0)))
                 table.insert(out, "    scale = " .. number_text(want.scale or o.scale or 1) .. ",")
+                local turned = want.transform or o.transform
+                if turned and turned ~= "normal" then table.insert(out, "    transform = " .. (HYPRLAND_TRANSFORM[turned] or 0) .. ",") end
                 table.insert(out, "    vrr = " .. (vrr[want.vrr or "off"] or 0) .. ",")
                 if any_hdr then
                     table.insert(out, "    sdr_eotf = \"gamma22\",")
@@ -317,6 +341,7 @@ local function monitors_body(): string
             if want.x ~= nil and want.y ~= nil then table.insert(out, string.format("position = [%d, %d]", math.round(want.x), math.round(want.y))) end
             if want.vrr then table.insert(out, "vrr = \"" .. (vrr[want.vrr] or "off") .. "\"") end
             if want.scale then table.insert(out, "scale = " .. number_text(want.scale)) end
+            if want.transform then table.insert(out, "transform = \"" .. want.transform .. "\"") end
             local o = M.output_of(name)
             if want.refresh and o and o.mode_width then
                 table.insert(out, string.format("mode = \"%dx%d@%s\"", o.mode_width, o.mode_height, number_text(want.refresh)))
@@ -336,6 +361,7 @@ local function monitors_body(): string
         end
         if want.x ~= nil and want.y ~= nil then table.insert(out, string.format("position = [%d, %d]", math.round(want.x), math.round(want.y))) end
         if want.scale then table.insert(out, "scale = " .. number_text(want.scale)) end
+        if want.transform then table.insert(out, "transform = \"" .. want.transform .. "\"") end
         if want.vrr then table.insert(out, "vrr = \"" .. (vrr[want.vrr] or "disabled") .. "\"") end
         if want.white then table.insert(out, "sdr_white = " .. want.white) end
         if want.hdr ~= nil then table.insert(out, "hdr = \"" .. (if want.hdr then "on" else "off") .. "\"") end
@@ -619,6 +645,55 @@ function M.set_scale(name: string, scale: number)
     end)
 end
 
+-- How one output stands (`transform`: "normal", "90" … as niri names
+-- them). A quarter turn swaps its logical width and height, so the monitors
+-- beyond its right edge and below its bottom one move by as much, as for a
+-- scale: what touched it still touches it, and nothing comes to overlap it.
+function M.set_transform(name: string, transform: string)
+    local me = M.output_of(name)
+    transform = transform_name(transform)
+    if not me or not me.on or (me.transform or "normal") == transform then return end
+    local quarter = function(t: string): boolean return string.find(t, "90") ~= nil or string.find(t, "270") ~= nil end
+    local swapped = quarter(me.transform or "normal") ~= quarter(transform)
+    local nw, nh = if swapped then me.height else me.width, if swapped then me.width else me.height
+    local dw, dh = nw - me.width, nh - me.height
+    local right, bottom = me.x + me.width, me.y + me.height
+    local moved: { [string]: { x: number, y: number } } = {}
+    for _, o in g.untracked(M.outputs) do
+        if o.name ~= name then
+            local x = if o.x >= right - 1 then o.x + dw else o.x
+            local y = if o.y >= bottom - 1 then o.y + dh else o.y
+            if x ~= o.x or y ~= o.y then moved[o.name] = { x = math.round(x), y = math.round(y) } end
+        end
+    end
+    if not on_niri then
+        wish(function(w: any)
+            local o = table.clone(w.outputs[name] or {})
+            o.transform = transform
+            w.outputs[name] = o
+            for other, p in moved do
+                local entry = table.clone(w.outputs[other] or {})
+                entry.x, entry.y = p.x, p.y
+                w.outputs[other] = entry
+            end
+        end)
+        return
+    end
+    apply(function(text: string, output: any): string
+        if output.name == name then
+            if #output.sections == 0 then
+                local added = kdl.with_output(text, output.name, output.x, output.y)
+                return kdl.with_transform(added, last_output(added), transform)
+            end
+            return rewrite(text, output, function(t: string, section: any) return kdl.with_transform(t, section, transform) end)
+        end
+        local wanted = moved[output.name]
+        if not wanted then return text end
+        if #output.sections == 0 then return kdl.with_output(text, output.name, wanted.x, wanted.y) end
+        return rewrite(text, output, function(t: string, section: any) return kdl.with_position(t, section, wanted.x, wanted.y) end)
+    end)
+end
+
 -- How bright the desktop's white is on an HDR monitor.
 function M.set_white(name: string, nits: number)
     if on_niri or not g.untracked(function() return M.hdr(name) end) then return end
@@ -726,6 +801,7 @@ local function refresh()
                             width = o.logical.width,
                             height = o.logical.height,
                             scale = o.logical.scale,
+                            transform = transform_name(o.logical.transform),
                             mode_width = if mode then mode.width else o.logical.width,
                             mode_height = if mode then mode.height else o.logical.height,
                             refresh = if mode then mode.refresh_rate / 1000 else 0,
@@ -750,7 +826,7 @@ end
 -- its scale.
 local function logical(d: any): (number, number)
     local w, h = d.mode.width, d.mode.height
-    local t = d.transform or "normal"
+    local t = transform_name(d.transform)
     if string.find(t, "90") or string.find(t, "270") then w, h = h, w end
     local scale = if (d.scale or 0) > 0 then d.scale else 1
     return w / scale, h / scale
@@ -776,6 +852,7 @@ local function from_displays()
                 width = w,
                 height = h,
                 scale = d.scale,
+                transform = transform_name(d.transform),
                 mode_width = d.mode.width,
                 mode_height = d.mode.height,
                 refresh = d.mode.refresh,

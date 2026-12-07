@@ -764,6 +764,25 @@ function M.with_scale(text: string, output: any, scale: number): string
     return M.with_child(text, output, entry, last_of(output.children))
 end
 
+-- How the output stands (`transform "90"`), replaced where it is written,
+-- added when it is not; "normal" takes it away.
+function M.with_transform(text: string, output: any, transform: string): string
+    local present = nil
+    for _, child in output.children do if child.name == "transform" then present = child break end end
+    if transform == "normal" then
+        if not present then return text end
+        -- The whole line, so no blank one is left.
+        local from = present.start
+        while from > 1 and string.sub(text, from - 1, from - 1) == " " do from -= 1 end
+        local to = present["end"]
+        if string.sub(text, to, to) == "\n" then to += 1 end
+        return string.sub(text, 1, from - 1) .. string.sub(text, to)
+    end
+    local entry = "transform " .. M.quote(transform)
+    if present then return string.sub(text, 1, present.start - 1) .. entry .. string.sub(text, present["end"]) end
+    return M.with_child(text, output, entry, last_of(output.children))
+end
+
 -- The mode (`"2560x1440@143.912"`), replaced where it is written, added
 -- when it is not.
 function M.with_mode(text: string, output: any, mode: string): string
