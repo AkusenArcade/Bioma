@@ -171,25 +171,62 @@ local function apply_icons(id: string)
     g.process { command = { paths.script("looks"), "icons", live } }
 end
 
+-- The running compositor's cursor include for a live theme name and size,
+-- and where the include script writes it; nil on a compositor Bioma does
+-- not write for.
+local function cursor_include(live: string, px: number): (string?, string?)
+    local quoted = '"' .. string.gsub(live, '["\\]', "") .. '"'
+    local said = "Written by Bioma's theme cell (DESKTOP). Choosing a cursor there rewrites it."
+    local dir = g.env("XDG_CONFIG_HOME")
+    if not dir or dir == "" then dir = (g.env("HOME") or "") .. "/.config" end
+    if on == "niri" then
+        return "// " .. said .. "\n" .. "cursor {\n    xcursor-theme " .. quoted .. "\n    xcursor-size " .. px .. "\n}", dir .. "/niri/bioma-cursor.kdl"
+    elseif on == "hyprland" then
+        local size = '"' .. px .. '"'
+        return "-- " .. said .. "\n"
+            .. 'hl.env("XCURSOR_THEME", ' .. quoted .. ")\nhl.env(\"XCURSOR_SIZE\", " .. size .. ")\n"
+            .. 'hl.env("HYPRCURSOR_THEME", ' .. quoted .. ")\nhl.env(\"HYPRCURSOR_SIZE\", " .. size .. ")\n",
+            dir .. "/hypr/bioma-cursor.lua"
+    elseif on == "umbriel" or on == "stroma" then
+        local folder = dir .. "/" .. on
+        local stroma_config = g.env("STROMA_CONFIG")
+        if on == "stroma" and stroma_config and stroma_config ~= "" then
+            folder = string.match(stroma_config, "^(.*)/[^/]*$") or folder
+        end
+        return "# " .. said .. "\n\n[input.cursor]\ntheme = " .. quoted .. "\nsize = " .. px .. "\n", folder .. "/bioma-cursor.toml"
+    end
+    return nil, nil
+end
+
+local function write_cursor_include(live: string, px: number)
+    local body = cursor_include(live, px)
+    if not body then return end
+    write_cursor(body)
+    -- Hyprland's include is for the sessions to come; the one running
+    -- takes it at once.
+    if on == "hyprland" then g.process { command = { "hyprctl", "setcursor", live, tostring(px) } } end
+end
+
 local function apply_cursor(id: string, px: number)
     local live = live_name(g.untracked(M.cursors), id, g.untracked(cursor_live))
     remember({ cursor = id, live = live, size = px })
     refused.value = ""
     g.process { command = { paths.script("looks"), "cursor", live, tostring(px) } }
-    local quoted = '"' .. string.gsub(live, '["\\]', "") .. '"'
-    local said = "Written by Bioma's theme cell (DESKTOP). Choosing a cursor there rewrites it."
-    if on == "niri" then
-        write_cursor("// " .. said .. "\n" .. "cursor {\n    xcursor-theme " .. quoted .. "\n    xcursor-size " .. px .. "\n}")
-    elseif on == "hyprland" then
-        -- For the sessions to come; the one running takes it at once.
-        local size = '"' .. px .. '"'
-        write_cursor("-- " .. said .. "\n"
-            .. 'hl.env("XCURSOR_THEME", ' .. quoted .. ")\nhl.env(\"XCURSOR_SIZE\", " .. size .. ")\n"
-            .. 'hl.env("HYPRCURSOR_THEME", ' .. quoted .. ")\nhl.env(\"HYPRCURSOR_SIZE\", " .. size .. ")\n")
-        g.process { command = { "hyprctl", "setcursor", live, tostring(px) } }
-    elseif on == "umbriel" or on == "stroma" then
-        write_cursor("# " .. said .. "\n\n[input.cursor]\ntheme = " .. quoted .. "\nsize = " .. px .. "\n")
-    end
+    write_cursor_include(live, px)
+end
+
+-- The cursor on the desktop given to the compositor Bioma runs on, where
+-- its include does not say it already: one the cursor never changed on
+-- since (a session of another compositor, its include missing or of an
+-- older slot) shows the toolkits' cursor, not its own (Stroma, 2026-12-07).
+local function own_cursor_include()
+    local theme_id = g.untracked(M.cursor_theme)
+    if theme_id == "" then return end
+    local live, px = g.untracked(cursor_live), g.untracked(M.cursor_size)
+    local body, path = cursor_include(live, px)
+    if not body or not path then return end
+    local there = g.file({ path = path, watch = false }).text or ""
+    if there ~= body then write_cursor_include(live, px) end
 end
 
 function M.set_icons(id: string)
@@ -411,6 +448,7 @@ function M.start()
     -- Once the shell has settled, and again whenever the palette rests.
     g.after(timing.seconds.settle, function()
         settled = true
+        own_cursor_include()
         build_cursors(g.untracked(function() return cursor_request.value end))
         build_icons(g.untracked(function() return icon_request.value end))
         adopt()
