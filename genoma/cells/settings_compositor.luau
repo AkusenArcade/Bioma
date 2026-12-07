@@ -2,8 +2,8 @@
 -- Settings → Hyprland, Umbriel or Stroma: the page that stands where NIRI does when
 -- another compositor runs (cells/settings_niri.luau is niri's), with what
 -- that compositor can be told from here (services/compositor_settings.luau):
--- the gaps, the border, the focus following the pointer, Umbriel's hot
--- corners, num lock, the mouse and the touchpad, the layouts (everywhere, by
+-- the gaps, the border, the focus following the pointer, the hot corners
+-- (Stroma's by monitor), num lock, the mouse and the touchpad, the layouts (everywhere, by
 -- monitor and by workspace), the window opacity and the window rules.
 -- What the compositor running cannot be told (Stroma has no border, mouse
 -- or touchpad settings yet) is not shown.
@@ -168,22 +168,77 @@ function M.new(t: { [string]: any }): any
         end),
     })
 
-    -- Umbriel's four corners, standing where they are.
+    -- The four corners, standing where they are: Umbriel's on every
+    -- monitor at once, Stroma's on every monitor or on one (`corners_of`,
+    -- "" for every monitor).
+    local by_monitor = settings.has_hot_corners_by_monitor()
+    local corners_of = g.signal("")
+    local function scope(): string? return if corners_of.value ~= "" then corners_of.value else nil end
+    local function hot(corner: string): boolean
+        if by_monitor then return table.find(settings.hot_corners(scope()), corner) ~= nil end
+        return on("corner_" .. corner)
+    end
+    local function flip(corner: string)
+        if not by_monitor then
+            local id = "corner_" .. corner
+            settings.set(id, not g.untracked(function() return on(id) end))
+            return
+        end
+        local where = g.untracked(scope)
+        local list = table.clone(g.untracked(function() return settings.hot_corners(where) end))
+        local at = table.find(list, corner)
+        if at then table.remove(list, at) else table.insert(list, corner) end
+        settings.set_hot_corners(where, list)
+    end
     local function corner_chip(corner: string): any
-        local id = "corner_" .. corner
         return choice_mod.new {
             id = "corner-" .. corner,
             label = CORNER_LABELS[corner],
-            kind = function() return if on(id) then "primary" else "plain" end,
+            kind = function() return if hot(corner) then "primary" else "plain" end,
             metrics = m,
             dimmed = busy,
-            on_click = function() settings.set(id, not g.untracked(function() return on(id) end)) end,
+            on_click = function() flip(corner) end,
         }
     end
     local function corner_column(top: string, bottom: string, align: string): any
         return g.box { direction = "column", align = align, gap = function() return 6 * f() end, corner_chip(top), corner_chip(bottom) }
     end
+    local function corners_written(): string
+        if by_monitor then
+            return if settings.hot_corners_chosen() then "Written in " .. settings.file .. "."
+                else "As " .. settings.title .. "'s own files say; a change here goes in " .. settings.file .. "."
+        end
+        return written("corner_top_left", "corner_top_right", "corner_bottom_left", "corner_bottom_right")
+    end
     local hot_corners = section("HOT CORNERS", nil, {
+        g.box {
+            present = function() return by_monitor end,
+            segmented.new {
+                metrics = m,
+                font_size = function() return m().font_meta end,
+                button_height = function() return 26 * f() end,
+                button_padding = function() return 10 * f() end,
+                options = function()
+                    local out = { { key = "", label = "Every monitor" } }
+                    for _, o in monitors.outputs() do table.insert(out, { key = o.name, label = o.name }) end
+                    return out
+                end,
+                current = function() return corners_of.value end,
+                on_choose = function(key: string) corners_of.value = key end,
+            },
+        },
+        g.box {
+            present = function() return by_monitor and corners_of.value ~= "" end,
+            p.row("SAME AS EVERY MONITOR", switch.new {
+                on = function() return not settings.hot_corners_own(corners_of.value) end,
+                factor = f,
+                dimmed = busy,
+                on_toggle = function(same: boolean)
+                    local which = g.untracked(function() return corners_of.value end)
+                    settings.set_hot_corners(which, if same then nil else table.clone(g.untracked(function() return settings.hot_corners(nil) end)))
+                end,
+            }),
+        },
         g.box {
             width = p.inner,
             direction = "row",
@@ -194,13 +249,19 @@ function M.new(t: { [string]: any }): any
         line(function()
             local names = {}
             for _, c in settings.corners do
-                if on("corner_" .. c) then table.insert(names, string.lower(CORNER_LABELS[c])) end
+                if hot(c) then table.insert(names, string.lower(CORNER_LABELS[c])) end
             end
-            if #names == 0 then return "No corner opens the overview; its key still does. " .. written("corner_top_left", "corner_top_right", "corner_bottom_left", "corner_bottom_right") end
+            local screen = if scope() then scope() :: string else "a screen"
+            if #names == 0 then
+                return (if scope() then "No corner of " .. screen .. " opens the overview" else "No corner opens the overview")
+                    .. "; its key still does. " .. corners_written()
+            end
             local list = if #names == 1 then names[1] else table.concat(names, ", ", 1, #names - 1) .. " or " .. names[#names]
-            return "Pushing the pointer into the " .. list .. " corner of a screen opens the overview. " .. written("corner_top_left", "corner_top_right", "corner_bottom_left", "corner_bottom_right")
+            return "Pushing the pointer into the " .. list .. " corner of " .. screen .. " opens the overview. "
+                .. (if by_monitor and not scope() then "A monitor below or beside another may want its own: the pointer crosses its corners on the way. " else "")
+                .. corners_written()
         end),
-    }, function() return settings.supports("corner_top_left") end)
+    }, function() return settings.supports("corner_top_left") or by_monitor end)
 
     local numlock = section("NUM LOCK AT START", toggle("numlock"), {
         line(function()

@@ -136,6 +136,12 @@ for _, c in M.corners do
         umbriel = { key = "hot_corners." .. c .. ".enabled", extra = { ["hot_corners." .. c .. ".action"] = "overview-open" } },
     }
 end
+-- Stroma's, each monitor its own (`[hot-corners]`): read whole, written by
+-- `hot_corner_lines`, never as a key of its own.
+SETTINGS.hot_corners = {
+    kind = "table", default = { corners = { "top-left" }, monitors = {} },
+    stroma = { key = "hot-corners", own = true },
+}
 
 function M.supports(id: string): boolean
     local s = SETTINGS[id]
@@ -468,6 +474,68 @@ local function stroma_rooms_and_rules(): { string }
     return out
 end
 
+-- ---- Hot corners by monitor (Stroma) ----------------------------------------------
+--
+-- `compositor.stroma.hot_corners`, { corners = { "top_left", … }?, monitors =
+-- { ["HDMI-A-1"] = { … } } }: the corners on every monitor, and a monitor's
+-- own over them (an empty list, none). Each part left out stays what
+-- Stroma's own files say: they win over Bioma's, key by key.
+
+function M.has_hot_corners_by_monitor(): boolean return M.supports("hot_corners") end
+local function hot_key(): string return key_of("hot_corners") end
+local function hot_chosen(): any return config.get(hot_key(), {}) end
+local function from_stroma(list: any): { string }
+    local out = {}
+    for _, c in list or {} do table.insert(out, (string.gsub(c, "-", "_"))) end
+    return out
+end
+-- The corners hot on this monitor (nil: on every monitor), as Bioma names
+-- them: what is chosen here, else what Stroma runs with.
+function M.hot_corners(monitor: string?): { string }
+    local chosen = hot_chosen()
+    local now = live.value.hot_corners or SETTINGS.hot_corners.default
+    if monitor then
+        local own = (chosen.monitors or {})[monitor]
+        if own then return own end
+        local running = (now.monitors or {})[monitor]
+        if running then return from_stroma(running) end
+    end
+    return chosen.corners or from_stroma(now.corners)
+end
+-- Whether this monitor has its own (and not every monitor's).
+function M.hot_corners_own(monitor: string): boolean
+    if (hot_chosen().monitors or {})[monitor] then return true end
+    local now = live.value.hot_corners or {}
+    return (now.monitors or {})[monitor] ~= nil
+end
+function M.hot_corners_chosen(): boolean
+    local chosen = hot_chosen()
+    return chosen.corners ~= nil or next(chosen.monitors or {}) ~= nil
+end
+local function stroma_corners(list: { string }): string
+    local out = {}
+    for _, c in M.corners do
+        if table.find(list, c) then table.insert(out, toml_value((string.gsub(c, "_", "-")))) end
+    end
+    return "[" .. table.concat(out, ", ") .. "]"
+end
+local function hot_corner_lines(): { string }
+    local chosen = hot_chosen()
+    local names = {}
+    for n in chosen.monitors or {} do table.insert(names, n) end
+    table.sort(names)
+    if chosen.corners == nil and #names == 0 then return {} end
+    local out = { "[hot-corners]" }
+    if chosen.corners then table.insert(out, "corners = " .. stroma_corners(chosen.corners)) end
+    if #names > 0 then
+        local parts = {}
+        for _, n in names do table.insert(parts, toml_value(n) .. " = " .. stroma_corners(chosen.monitors[n])) end
+        table.insert(out, "monitors = { " .. table.concat(parts, ", ") .. " }")
+    end
+    table.insert(out, "")
+    return out
+end
+
 -- The whole file, from every choice made.
 local function body(): string?
     local head = "Written by Bioma's settings cell (" .. M.label .. "). Changing a setting there rewrites it."
@@ -490,7 +558,7 @@ local function body(): string?
         for id, s in SETTINGS do
             local v = config.get(key_of(id), nil)
             local how = s[name]
-            if v ~= nil and how and how.key then
+            if v ~= nil and how and how.key and not how.own then
                 put(how.key, if how.to then how.to(v) else v)
                 for k, extra in how.extra or {} do put(k, extra) end
             end
@@ -518,6 +586,7 @@ local function body(): string?
             table.insert(out, "")
         end
         if name == "stroma" then
+            for _, l in hot_corner_lines() do table.insert(out, l) end
             for _, l in stroma_rooms_and_rules() do table.insert(out, l) end
         else
             for _, l in umbriel_workspaces() do table.insert(out, l) end
@@ -567,6 +636,21 @@ function M.set(id: string, value: any)
     write_soon()
 end
 
+-- `monitor` nil: every monitor's. `list` nil on a monitor: the same as every
+-- monitor's again.
+function M.set_hot_corners(monitor: string?, list: { string }?)
+    if not M.has_hot_corners_by_monitor() then return end
+    local all = table.clone(g.untracked(hot_chosen))
+    if monitor then
+        local mine = table.clone(all.monitors or {})
+        mine[monitor] = if list then g.array(list) else nil
+        all.monitors = mine
+    else
+        all.corners = if list then g.array(list) else nil
+    end
+    config.set(hot_key(), all)
+    write_soon()
+end
 -- One layout, or nil to leave it to what is wider.
 function M.set_layout(of: string, which: string, layout: string?)
     if not M.has_layouts() then return end
