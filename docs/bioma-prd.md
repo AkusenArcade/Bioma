@@ -991,6 +991,17 @@ screenshots, OCR and recording. The Utility cell reads both.
   when asked. Uninstalling still restores greetd's previous configuration.
 - **Spec.** `docs/design/SETUP.md`.
 
+### 9.15 What's new (after an update)
+
+- **What.** The settings cell in another form again: the releases since the
+  one last shown in place of categories, each one's notes on the page, CLOSE
+  at the foot. It opens by itself once after the shell starts on a new
+  version, never on a first start, and by IPC afterwards.
+- **Notes.** `CHANGELOG.md`, one section per release, shipped with the shell;
+  its first section is the running version, and each GitHub release is a copy
+  of its section. `news.seen` in the override is the last version shown.
+- **Spec.** `docs/design/NEWS.md`.
+
 ---
 
 ## 10. Build order

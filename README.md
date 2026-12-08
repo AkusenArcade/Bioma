@@ -322,7 +322,8 @@ The first start walks through a setup in the same panel: a starting layout,
 the look, Bioma's keys and autostart in niri's configuration, the login
 screen, and what is still missing on the machine. Nothing outside Bioma's own
 files changes until a step is answered, and SETUP on the Structure page runs
-it again.
+it again. After every update the same panel says once what the new version
+brings, from `CHANGELOG.md`.
 
 <p align="center">
   <img src="docs/media/settings-structure-tissue.webp" width="400" alt="Settings, Structure: the saved layouts, the tissues on each membrane and the floating ones, and the cells of the tissue picked">

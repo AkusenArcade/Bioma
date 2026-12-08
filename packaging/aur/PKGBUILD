@@ -145,6 +145,9 @@ package() {
     cp -r --no-preserve=ownership \
         assets config genoma scripts \
         "$share/"
+    # The release notes: the shell shows the new ones after an update, and
+    # their first section is the version it runs (genoma/services/news.luau).
+    install -Dm644 CHANGELOG.md "$share/CHANGELOG.md"
 
     # The spectrum tool is architecture-dependent, so it lives in /usr/lib;
     # the shell looks for it where a build in the repository puts it.

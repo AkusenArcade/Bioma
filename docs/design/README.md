@@ -28,6 +28,7 @@ This package is English throughout.
 | `CELLS.md` | the cells, twenty-one sections: states, behaviour, measurements, decisions |
 | `ORGANISMS.md` | read-only surfaces on the desktop, under the windows — approved and built |
 | `SETUP.md` | the first run: the settings cell as a walk-through, and the three shipped presets — built |
+| `NEWS.md` | after an update: the settings cell holding the new releases' notes, from `CHANGELOG.md` — built |
 | `IMPLEMENTATION.md` | the traps — things that look like design detail and are technical constraints |
 | `tokens.css` | the design tokens as custom properties, ready to translate into QML singletons |
 | `icons/` | 84 SVG glyphs, 24×24, `currentColor`, plus their own README |

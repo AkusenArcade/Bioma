@@ -30,6 +30,7 @@ local thread_mod = require("components/thread")
 local scroller_mod = require("components/scroller")
 local choice_mod = require("components/choice")
 local setup = require("services/setup")
+local news = require("services/news")
 
 -- The compositor's own page is NIRI on niri, and on Hyprland, Umbriel and
 -- Stroma the smaller page that says what they can be told from here;
@@ -120,14 +121,27 @@ return {
         -- page ends in BACK and NEXT. A wizard with a window of its own
         -- would be the one part of the shell not speaking its language.
         local function in_setup(): boolean return setup.active() and setup.output() == cell.output end
-        local function entries(): { any } return if in_setup() then setup.steps() else CATEGORIES end
-        local function current(): string return if in_setup() then setup.step() else chosen.value end
+        -- After an update, the same again for what the new version brings
+        -- (services/news.luau): the releases are the capsules, each one's
+        -- notes the page, and the page ends in CLOSE. The setup comes first.
+        local function in_news(): boolean
+            return news.active() and news.output() == cell.output and not in_setup() and #news.steps() > 0
+        end
+        local function entries(): { any }
+            if in_setup() then return setup.steps() end
+            return if in_news() then news.steps() else CATEGORIES
+        end
+        local function current(): string
+            if in_setup() then return setup.step() end
+            return if in_news() then news.step() else chosen.value
+        end
         -- Closed under the setup (Escape, a press outside): later. Only a
         -- close counts: a cell built closed (a reload, reopening it next)
         -- is not one.
         local was_open = false
         g.watch(function() return cell.open.value end, function(open: boolean)
             if not open and was_open and not cell.aside and g.untracked(in_setup) then setup.closed() end
+            if not open and was_open and not cell.aside and g.untracked(in_news) then news.closed() end
             was_open = open
         end)
         -- A new choice draws the thread out again from its origin, at the
@@ -142,27 +156,34 @@ return {
         end)
         local function choose(key: string)
             local setting_up = g.untracked(in_setup)
+            local reading = g.untracked(in_news)
             if g.untracked(current) == key then return end
-            if not setting_up then place.value = key end
+            if not setting_up and not reading then place.value = key end
             g.batch(function()
                 redrawing.value = true
                 rechosen.value = true
-                if setting_up then setup.go(key) else chosen.value = key end
+                if setting_up then setup.go(key) elseif reading then news.go(key) else chosen.value = key end
             end)
             g.after(0, function() redrawing.value = false end)
         end
         -- Asked from outside: the page is turned before the cell opens.
         g.watch(function() return asked.value end, function(key: string)
-            if key ~= "" and not g.untracked(in_setup) then chosen.value = key end
+            if key ~= "" and not g.untracked(in_setup) and not g.untracked(in_news) then chosen.value = key end
         end)
-        -- The setup's BACK and NEXT draw the thread out again as a press does.
-        g.watch(setup.step, function()
-            if not g.untracked(in_setup) then return end
+        -- The setup's BACK and NEXT draw the thread out again as a press does,
+        -- and so does a release chosen from outside (`news go`).
+        local function redraw()
             g.batch(function()
                 redrawing.value = true
                 rechosen.value = true
             end)
             g.after(0, function() redrawing.value = false end)
+        end
+        g.watch(setup.step, function()
+            if g.untracked(in_setup) then redraw() end
+        end)
+        g.watch(news.step, function()
+            if g.untracked(in_news) then redraw() end
         end)
         local function chosen_index(): number
             for i, c in entries() do
@@ -189,25 +210,32 @@ return {
         -- A page that types (a field, a search) hands its keys handler here
         -- through `keyed`; the open page's has the keys.
         local page_keys: { [string]: any } = {}
-        -- A setup step's page is `cells/setup_<key>`, keyed `setup:<key>`.
+        -- A setup step's page is `cells/setup_<key>`, keyed `setup:<key>`;
+        -- a release's is `cells/news_release`, keyed `news:<version>`.
         local function page_of(key: string): any
             if pages[key] == nil then
                 local step = string.match(key, "^setup:(.+)$")
-                local path = if step then "cells/setup_" .. step else PAGES[key]
+                local path = if step then "cells/setup_" .. step
+                    elseif string.sub(key, 1, 5) == "news:" then "cells/news_release"
+                    else PAGES[key]
                 pages[key] = if path then require(path) else false
             end
             return pages[key] or nil
         end
-        local function page_key(): string return if in_setup() then "setup:" .. setup.step() else chosen.value end
+        local function page_key(): string
+            if in_setup() then return "setup:" .. setup.step() end
+            return if in_news() then "news:" .. news.step() else chosen.value
+        end
 
         -- The page scrolls inside the fixed height when it is taller: its
         -- height is the layout's, told through on_size.
         local content_height = g.signal(0)
         local skip_hovered = g.signal(false)
-        -- In the setup the page ends in its way through.
+        local all_hovered = g.signal(false)
+        -- In the setup the page ends in its way through, in the news in CLOSE.
         local function footer_height(): number return 26 * f() end
         local function page_area(): number
-            return inner_height() - (if in_setup() then footer_height() + padding() else 0)
+            return inner_height() - (if in_setup() or in_news() then footer_height() + padding() else 0)
         end
         local scroll = scroller_mod.new {
             viewport = page_area,
@@ -282,7 +310,11 @@ return {
                             -- page leaving as the setup starts would measure
                             -- itself again on its way out.
                             local stepping = string.sub(key, 1, 6) == "setup:"
-                            local function list(): { any } return if stepping then setup.steps() else CATEGORIES end
+                            local reading = string.sub(key, 1, 5) == "news:"
+                            local function list(): { any }
+                                if stepping then return setup.steps() end
+                                return if reading then news.steps() else CATEGORIES
+                            end
                             local function width(): number
                                 local widest = 0
                                 for _, c in list() do widest = math.max(widest, c.width) end
@@ -291,7 +323,7 @@ return {
                             local function height(): number
                                 local column = #list() * pitch() - (pitch() - capsule_height())
                                 return math.max(620 * f(), column) - padding() * 2
-                                    - (if stepping then footer_height() + padding() else 0)
+                                    - (if stepping or reading then footer_height() + padding() else 0)
                             end
                             return page.new {
                                 metrics = m,
@@ -299,6 +331,7 @@ return {
                                 height = height,
                                 keyed = function(handler: any) page_keys[key] = handler end,
                                 output = cell.output,
+                                key = key,
                             }
                         end,
                     },
@@ -393,6 +426,35 @@ return {
                             end,
                         },
                     },
+                },
+                -- The news' foot: every release on GitHub at the start, CLOSE
+                -- at the end. The capsules are the way through.
+                g.box {
+                    overlay = true,
+                    attach = "corner",
+                    present = in_news,
+                    offset_y = function() return inner_height() - footer_height() end,
+                    width = inner_width,
+                    height = footer_height,
+                    direction = "row",
+                    align = "center",
+                    justify = "between",
+                    g.box {
+                        role = "button",
+                        name = "Every release",
+                        height = footer_height,
+                        align = "center",
+                        on_hover = function(on: boolean) all_hovered.value = on end,
+                        on_click = news.all,
+                        g.text {
+                            text = "EVERY RELEASE",
+                            color = function() return if all_hovered.value then theme.primary() else theme.text() end,
+                            font = typography.technical,
+                            size = function() return m().font_meta end,
+                            tracking = typography.label_tracking,
+                        },
+                    },
+                    choice_mod.new { metrics = m, label = "CLOSE", kind = "primary", on_click = news.finish },
                 },
             }
         end

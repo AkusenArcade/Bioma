@@ -426,6 +426,15 @@ The first-run walk-through (docs/design/SETUP.md), written by the shell.
 It opens by itself only when the shell starts with no override file at all, so
 an existing configuration never sees it.
 
+### news
+
+What a new version brings, shown once after an update (docs/design/NEWS.md),
+written by the shell.
+
+| Key | Meaning |
+|---|---|
+| `seen` | the last version whose notes were shown (`1.0.0-beta.86`). When the shell starts on another, the settings cell opens on the releases since this one, from `CHANGELOG.md`. Afterwards: `scripts/ipc news open` |
+
 ### weather
 
 Where the weather organism reads the weather for, and the place whose sky the

@@ -386,6 +386,42 @@ g.ipc("setup", {
     end,
 })
 
+-- What a new version brings (services/news.luau): shown again on a screen,
+-- moved to a release, closed, its state read.
+g.ipc("news", {
+    open = function(output: string?): string
+        local news = require("services/news")
+        local screen = meant(output)
+        news.open(screen)
+        return "open on " .. (screen or "the primary screen") .. ", " .. g.untracked(news.step)
+    end,
+    go = function(version: string): string
+        local news = require("services/news")
+        for _, s in g.untracked(news.steps) do
+            if s.key == version then
+                news.go(version)
+                return version
+            end
+        end
+        return 'not shown: "' .. tostring(version) .. '"'
+    end,
+    close = function(): string
+        require("services/news").finish()
+        return "closed"
+    end,
+    state = function(): string
+        local news = require("services/news")
+        local config = require("core/config")
+        local keys = {}
+        for _, s in g.untracked(news.steps) do table.insert(keys, s.key) end
+        return g.to_json({
+            active = g.untracked(news.active), output = g.untracked(news.output), step = g.untracked(news.step),
+            shown = g.array(keys), running = g.untracked(news.running),
+            seen = g.untracked(function() return config.get("news.seen", "") end),
+        })
+    end,
+})
+
 -- BIOMA_GENOMA_CHECK=<service>: that service's state as it changes, with
 -- no interface (services/check.luau).
 local check = g.env("BIOMA_GENOMA_CHECK")
