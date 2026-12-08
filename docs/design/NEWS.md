@@ -27,8 +27,10 @@ own would appear from nowhere, and a notification would hold three lines of what
 - **A first start shows nothing.** An account with no override file, or with the setup pending,
   has the setup to say what Bioma is; it takes the running version as seen.
 - **The setup comes first.** While the setup is shown, the news waits for the next start.
-- Afterwards it is opened on purpose: `scripts/ipc news open [output]` shows the newest
-  releases. `news go <version>`, `news close` and `news state` exist for keys and tests.
+- Afterwards it is opened on purpose: **READ** on Settings → About turns the panel there into
+  the news, the newest releases, and its CLOSE becomes **BACK**, which returns to About.
+  `scripts/ipc news open [output]` opens it from outside; `news go <version>`, `news close` and
+  `news state` exist for keys and tests.
 
 ## Shape
 

@@ -54,11 +54,13 @@ local CATEGORIES = {
     { key = "apps", label = "APPS", glyph = "launcher", hint = "browser, terminal, files", width = 560 },
     { key = "modes", label = "MODES", glyph = "performance", hint = "focus, performance", width = 560 },
     { key = "actions", label = "ACTIONS", glyph = "actions", hint = "the ring at the pointer", width = 600 },
+    { key = "about", label = "ABOUT", glyph = "mark", hint = "version, what's new", width = 560 },
 }
 if OWN then table.insert(CATEGORIES, 7, OWN) end
 
 -- The pages written on Genoma so far, by category.
 local PAGES = {
+    about = "cells/settings_about",
     actions = "cells/settings_actions",
     appearance = "cells/settings_appearance",
     apps = "cells/settings_apps",
@@ -454,7 +456,12 @@ return {
                             tracking = typography.label_tracking,
                         },
                     },
-                    choice_mod.new { metrics = m, label = "CLOSE", kind = "primary", on_click = news.finish },
+                    choice_mod.new {
+                        metrics = m,
+                        label = function() return if news.back() then "BACK" else "CLOSE" end,
+                        kind = "primary",
+                        on_click = news.finish,
+                    },
                 },
             }
         end

@@ -955,6 +955,11 @@ screenshots, OCR and recording. The Utility cell reads both.
     of them at once into `mimeapps.list` (the terminal into
     `xdg-terminals.list`); and "Other…" for one type alone. Mod+T is Bioma's
     own key on the three compositors and opens the default terminal
+  - about (added 2026-12-08), last: the logotype; the version and its date,
+    where it runs from (the package, or a checkout and its commit), the
+    runtime and the compositor, with COPY for all of it in one line; READ,
+    which turns the panel into the release notes (§9.15) and BACK returns from
+    them; the repository, its releases and its issues, and the licence
 - **Visibility.** Invoked, optionally also an always-visible icon.
 - **Notes.** This is the second largest piece after the launcher. Both of the
   expensive parts exist in Prisma: `MonitorManager.qml` (drag-and-drop, magnetic

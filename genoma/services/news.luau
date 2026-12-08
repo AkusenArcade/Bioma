@@ -94,8 +94,11 @@ local active = g.state("news.active", false)
 local output = g.state("news.output", "")
 local step = g.state("news.step", "")
 local shown = g.state("news.shown", "[]")
+-- Opened from the About page: CLOSE is BACK, and goes back to it.
+local back = g.state("news.back", false)
 
 function M.active(): boolean return active.value end
+function M.back(): boolean return back.value end
 function M.output(): string return output.value end
 function M.step(): string return step.value end
 
@@ -125,8 +128,9 @@ local function primary_output(): string
 end
 
 -- The settings cell of that output, holding these releases (the newest
--- ones, unless said).
-function M.open(on: string?, versions: { string }?)
+-- ones, unless said). `returning`: asked from inside the settings cell
+-- (the About page), so the end goes back to it rather than closing it.
+function M.open(on: string?, versions: { string }?, returning: boolean?)
     local list = versions
     if not list or #list == 0 then
         list = {}
@@ -141,6 +145,7 @@ function M.open(on: string?, versions: { string }?)
         shown.value = g.to_json(g.array(list))
         step.value = list[1]
         output.value = screen
+        back.value = returning == true
         active.value = true
     end)
     local c = focus.cell_for("settings", screen)
@@ -152,8 +157,12 @@ function M.closed()
     active.value = false
 end
 
--- CLOSE.
+-- CLOSE, or BACK to the page it was asked from.
 function M.finish()
+    if g.untracked(function() return back.value end) then
+        active.value = false
+        return
+    end
     local c = focus.open_cell()
     if c and c.domain == "settings" then focus.dismiss() end
     active.value = false

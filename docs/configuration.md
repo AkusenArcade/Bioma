@@ -433,7 +433,7 @@ written by the shell.
 
 | Key | Meaning |
 |---|---|
-| `seen` | the last version whose notes were shown (`1.0.0-beta.86`). When the shell starts on another, the settings cell opens on the releases since this one, from `CHANGELOG.md`. Afterwards: `scripts/ipc news open` |
+| `seen` | the last version whose notes were shown (`1.0.0-beta.86`). When the shell starts on another, the settings cell opens on the releases since this one, from `CHANGELOG.md`. Afterwards: READ on Settings → About, or `scripts/ipc news open` |
 
 ### weather
 
