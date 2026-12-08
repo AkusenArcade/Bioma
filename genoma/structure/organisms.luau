@@ -28,6 +28,7 @@ local compositor = require("services/compositor")
 local arranging = require("structure/arranging")
 local depth = require("structure/depth")
 local focus = require("structure/focus")
+local arrival = require("structure/arrival")
 
 local M = {}
 
@@ -458,9 +459,21 @@ function M.organism(a: { [string]: any }): (any, any)
             end)
         end
     end)
-    -- Born growing: absent for its first turn.
+    -- Born growing: absent for its first turn. While the shell arrives
+    -- (structure/arrival.luau) it waits for its turn among the cells, by
+    -- where it stands, and grows then.
     local born = g.signal(lifted)
-    if not lifted then g.after(0, function() born.value = true end) end
+    if not lifted and arrival.arriving() then
+        arrival.wait {
+            output = a.output or "",
+            x = function() local x = rest() return x end,
+            y = function() local _, y = rest() return y end,
+            placed = present,
+            greet = function() born.value = true end,
+        }
+    elseif not lifted then
+        g.after(0, function() born.value = true end)
+    end
     local function shown(): boolean return born.value and present() end
     local function width(): number return if shown() then target_width() else 0 end
     local function height(): number return if shown() then target_height() else 0 end

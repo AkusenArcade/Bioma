@@ -38,6 +38,7 @@ local performance = require("core/performance")
 local wallpaper = require("services/wallpaper")
 local monitors = require("services/monitors")
 local depth = require("structure/depth")
+local arrival = require("structure/arrival")
 local mycelium = require("components/mycelium")
 
 local M = {}
@@ -149,7 +150,12 @@ function M.node(output: string, size: { width: number, height: number }, backdro
             -- drawn, and one not drawn is never decoded.
             opacity = function() return if gen().shown.value then 1 else 0.004 end,
             transition = { opacity = "wallpaper" },
-            on_ready = function() g.untracked(gen).ready() end,
+            -- The first picture there is the shell's cue to arrive
+            -- (structure/arrival.luau).
+            on_ready = function()
+                g.untracked(gen).ready()
+                if not backdrop then arrival.wallpaper_drawn() end
+            end,
         }
     end
 

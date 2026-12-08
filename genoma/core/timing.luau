@@ -72,10 +72,12 @@ local fixed = {
     -- How long a press is held still before it is a long one (Genoma reads
     -- the timing of this name): a finger's way to what the other buttons do.
     long_press = 500,
-    -- How long the arriving shell waits for its wallpaper: drawn, or on
-    -- Stroma faded in from black far enough for the shell to follow
-    -- (its crate::arrival: 1.4 s, the rest from 70%).
-    arrival_wait = 300, arrival_wait_stroma = 1300,
+    -- How long after its wallpaper is drawn the arriving shell begins: a
+    -- moment, or on Stroma until the wallpaper has faded in from black and
+    -- the shell's surfaces are mostly let through (its crate::arrival:
+    -- 1.4 s, the rest from 70% of it over 0.6 s). And how long it waits for
+    -- a wallpaper that does not come (Stroma's own wait).
+    arrival_wait = 300, arrival_wait_stroma = 1400, arrival_give_up = 3000,
 }
 
 -- When the greeter's welcome begins to darken, from the moment the
