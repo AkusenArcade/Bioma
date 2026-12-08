@@ -48,6 +48,58 @@ function M.answer(answer: string)
     if not ok then print("Bioma: a permission's answer: " .. tostring(e)) end
 end
 
+-- ---- Allowed for good -------------------------------------------------------
+--
+-- ALWAYS is kept by Stroma, by path, in $XDG_STATE_HOME/stroma/allowed.toml
+-- (`capture = [...]`, `input = [...]`): the STROMA settings page lists it,
+-- and a line taken out asks again the next time that program runs.
+local state_home = g.env("XDG_STATE_HOME") or ((g.env("HOME") or "") .. "/.local/state")
+local allowed_file = g.file { path = state_home .. "/stroma/allowed.toml", watch = true }
+
+local function read_allowed(text: string): { [string]: { string } }
+    local out: { [string]: { string } } = { capture = {}, input = {} }
+    for _, power in { "capture", "input" } do
+        local list = string.match(text, "\n%s*" .. power .. "%s*=%s*(%b[])") or string.match(text, "^%s*" .. power .. "%s*=%s*(%b[])")
+        if list then
+            -- Paths as TOML quotes them; one holding a quote is not expected.
+            for path in string.gmatch(list, '"([^"]*)"') do
+                table.insert(out[power], path)
+            end
+        end
+    end
+    return out
+end
+local allowed = g.computed(function(): { [string]: { string } } return read_allowed(allowed_file.text or "") end)
+
+-- { { power, path, program } }, capture first.
+function M.allowed(): { any }
+    local out = {}
+    for _, power in { "capture", "input" } do
+        for _, path in allowed.value[power] do
+            table.insert(out, { power = power, path = path, program = string.match(path, "([^/]+)$") or path })
+        end
+    end
+    return out
+end
+
+-- That program asks again next time: its line taken out, the file written
+-- as Stroma writes it.
+function M.forget(power: string, path: string)
+    local now = g.untracked(function() return allowed.value end)
+    local function quoted(list: { string }): string
+        local items = {}
+        for _, p in list do
+            if not (list == now[power] and p == path) then
+                table.insert(items, '"' .. p .. '"')
+            end
+        end
+        return "[" .. table.concat(items, ", ") .. "]"
+    end
+    local text = "# Programs allowed for good from Stroma's question (ALWAYS), by path.\n# Take a line out to be asked again.\n"
+        .. "capture = " .. quoted(now.capture) .. "\ninput = " .. quoted(now.input) .. "\n"
+    allowed_file:write(text)
+end
+
 -- Summoned where the keyboard is, taken away from the same screen.
 -- Required by the shell at start.
 function M.start()

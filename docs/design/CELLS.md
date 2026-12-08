@@ -1327,7 +1327,8 @@ more questions waiting, a muted line says how many. Then DENY and ALWAYS (plain)
 
 **Behaviour**
 - Enter allows once: until the program ends. ALWAYS allows it for good, by its path, in Stroma's
-  `allowed.toml`; a line taken out there asks again.
+  `allowed.toml`. Settings → Stroma → PERMISSIONS lists what was allowed for good, each with its
+  own FORGET; a program forgotten asks again the next time it runs.
 - Closing it is "no": Escape, a press outside or DENY, and the program is told at once (a capture
   fails; its input is dropped). It is not asked again while it runs.
 - While it waits the program waits too: its capture is held, and what it typed or moved is kept

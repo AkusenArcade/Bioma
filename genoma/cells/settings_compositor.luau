@@ -4,7 +4,8 @@
 -- that compositor can be told from here (services/compositor_settings.luau):
 -- the gaps, the border, the focus following the pointer, the hot corners
 -- (Stroma's by monitor), num lock, the mouse and the touchpad, the layouts (everywhere, by
--- monitor and by workspace), the window opacity and the window rules.
+-- monitor and by workspace), the window opacity and the window rules; on
+-- Stroma, the programs allowed for good to capture or type (PERMISSIONS).
 -- What the compositor running cannot be told (Stroma has no border, mouse
 -- or touchpad settings yet) is not shown.
 --
@@ -902,8 +903,41 @@ function M.new(t: { [string]: any }): any
         line(function() return "The rules of your own in " .. settings.main .. " are left to it." end, theme.text_muted),
     }, settings.has_rules)
 
+    -- Stroma's questions (services/permissions.luau): what was allowed for
+    -- good, each taken back by its own FORGET.
+    local permissions = require("services/permissions")
+    local POWERS = { capture = "CAPTURE", input = "INPUT" }
+    local allowed = section("PERMISSIONS", nil, {
+        line(function()
+            return "A program asks before it copies what the screen shows or types and moves the pointer; "
+                .. "Bioma and what it starts never ask. ALWAYS keeps it here, and a program forgotten asks again the next time it runs."
+        end),
+        g.each {
+            direction = "column",
+            gap = function() return m().gap_row end,
+            items = permissions.allowed,
+            key = function(a: any) return a.power .. ":" .. a.path end,
+            row = function(a: () -> any)
+                return p.fact {
+                    label = function() return POWERS[a().power] or string.upper(a().power) end,
+                    detail = function() return a().path end,
+                    state = function() return "calm" end,
+                    trailing = p.remove(function()
+                        local now = g.untracked(a)
+                        permissions.forget(now.power, now.path)
+                    end, nil, "FORGET?"),
+                    trailing_width = 30,
+                }
+            end,
+        },
+        g.box {
+            present = function() return #permissions.allowed() == 0 end,
+            line(function() return "No program is allowed for good." end, theme.text_muted),
+        },
+    }, function() return settings.name == "stroma" end)
+
     settings.look()
-    return p.column { error_line, gaps, border, follows, layout, hot_corners, numlock, mouse, touchpad, opacity, workspaces, rules }
+    return p.column { error_line, gaps, border, follows, layout, hot_corners, numlock, mouse, touchpad, opacity, workspaces, rules, allowed }
 end
 
 return M
