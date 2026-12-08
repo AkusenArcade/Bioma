@@ -26,8 +26,11 @@
 # from one slot to the other, which is what makes the new colours appear.
 #
 # Rendering is librsvg (rsvg-convert): one sheet per size holding every drawing
-# and every frame, then ImageMagick turns it into premultiplied BGRA, the order
-# an XCursor image is stored in.
+# and every frame, then ImageMagick turns it into straight BGRA, the order an
+# XCursor image is stored in, and the alpha is multiplied in here. Not with
+# ImageMagick's `-alpha associate`: 7.1.2-37 with OpenCL (CachyOS, an Intel and
+# an NVIDIA laptop, 2026-12-08) made every pixel opaque with it, and the
+# pointer came with a black square round it.
 import hashlib
 import json
 import math
@@ -53,7 +56,7 @@ ROLES = ("background", "text", "primary", "cell", "rim", "line")
 
 # Bumped when the rendering changes in a way the drawings do not show, so the
 # themes on disk are rebuilt.
-RENDERER = 1
+RENDERER = 2
 
 
 # ---- Drawing --------------------------------------------------------------------
@@ -221,6 +224,23 @@ def sweeps(frames, timing):
 # ---- Raster -------------------------------------------------------------------------
 
 
+def premultiplied(raw):
+    """Straight BGRA with its colour multiplied by its alpha, as XCursor wants
+    it; a pixel with no alpha left black."""
+    out = bytearray(raw)
+    for i, a in enumerate(out[3::4]):
+        if a == 255:
+            continue
+        o = i * 4
+        if a == 0:
+            out[o:o + 3] = b"\0\0\0"
+        else:
+            out[o] = (out[o] * a + 127) // 255
+            out[o + 1] = (out[o + 1] * a + 127) // 255
+            out[o + 2] = (out[o + 2] * a + 127) // 255
+    return bytes(out)
+
+
 def render_sheet(painter, tiles, size, workdir):
     """Every tile at `size` pixels, as premultiplied BGRA rows, in one call to
     librsvg."""
@@ -238,10 +258,15 @@ def render_sheet(painter, tiles, size, workdir):
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(svg)
     png = subprocess.run(["rsvg-convert", path], capture_output=True, check=True).stdout
-    raw = subprocess.run(["magick", "png:-", "-alpha", "associate", "-depth", "8", "BGRA:-"],
+    raw = subprocess.run(["magick", "png:-", "-depth", "8", "BGRA:-"],
                          input=png, capture_output=True, check=True).stdout
     if len(raw) != width * height * 4:
         raise RuntimeError(f"the {size} px sheet came back {len(raw)} bytes, not {width * height * 4}")
+    # Every tile has room round its drawing: a sheet with no clear pixel lost
+    # its alpha on the way, and a theme built from it would draw squares.
+    if 0 not in raw[3::4]:
+        raise RuntimeError(f"the {size} px sheet came back without transparency")
+    raw = premultiplied(raw)
     stride = width * 4
     images = []
     for i in range(len(tiles)):
