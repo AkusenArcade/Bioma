@@ -1300,3 +1300,42 @@ mode and could not say the going itself.
 | panel | 340 px | a well, inset 14 |
 | dwell | 0 | gone with the mode; the OSD says so |
 
+---
+
+## 22 · Permission
+
+*Summoned by the compositor · never placed · the authentication cell's shape.*
+
+*Built 2026-12-08, at Akusen's request, for Stroma.* A program asks Stroma before it copies what the
+screen shows (`capture`: grim, a recorder through wlr-screencopy) or types and moves the pointer as
+a device would (`input`: wtype, wayvnc, lan-mouse), and this is what Bioma asks with
+(`services/permissions.luau`, Stroma's question read through Genoma's `compositor.permissions`).
+Bioma and everything it starts never ask: its screenshots and recordings are its own. The
+clipboard does not ask either (his choice): managers read it all the time.
+
+As the authentication cell (§19), nobody places it and no key calls it: the oldest open question
+summons it into the middle of the screen the keyboard is on, wearing PERMISSION with the glyph of
+what is asked (`capture`, or `keyboard` for input), and Stroma is told it is shown, so it does not
+draw its own. When the question ends — answered, or its program gone — it goes; the next one, if
+any, takes its place.
+
+**Expanded** — what it would do, in the dark circle a third party's icon sits in (no such program
+has an icon of its own), then the question in IBM Plex Serif 15 — "grim asks to copy what the
+screen shows." — and under it what the program runs, in Orbitron 11 faint, cut in its middle. With
+more questions waiting, a muted line says how many. Then DENY and ALWAYS (plain) and ALLOW ONCE
+(primary).
+
+**Behaviour**
+- Enter allows once: until the program ends. ALWAYS allows it for good, by its path, in Stroma's
+  `allowed.toml`; a line taken out there asks again.
+- Closing it is "no": Escape, a press outside or DENY, and the program is told at once (a capture
+  fails; its input is dropped). It is not asked again while it runs.
+- While it waits the program waits too: its capture is held, and what it typed or moved is kept
+  and goes in once allowed.
+- Without Bioma (or with a Genoma from before `compositor.permissions`), Stroma asks with a dialog
+  of its own after a second.
+
+| Measure | Value | Note |
+|---|---|---|
+| panel | 380 px | glyph circle 36 px; question IBM Plex Serif 15; path Orbitron 11 faint |
+| buttons | Choice | DENY and ALWAYS plain, ALLOW ONCE primary |

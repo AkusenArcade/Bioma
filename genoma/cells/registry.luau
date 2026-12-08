@@ -18,8 +18,9 @@ end
 -- The cells written on Genoma so far, every one of which answers to its
 -- name; and those that are the engine's own, never offered to a keybind.
 M.ported = { "window_title", "workspaces", "vitals", "clock", "media", "theme", "utility", "audio", "connectivity", "system", "dock", "tray", "download", "privacy", "timer", "keyboard", "drives", "performance", "clipboard", "emoji", "actions", "notifications", "settings", "launcher" } :: { string }
--- The polkit cell comes when polkit asks for a password, never by a key.
-M.internal = { probe = true, polkit = true }
+-- The polkit cell comes when polkit asks for a password, the permission
+-- cell when a program asks the compositor (Stroma), never by a key.
+M.internal = { probe = true, polkit = true, permission = true }
 
 -- Placed nowhere and never in the middle: a cell that comes to the point
 -- the hand is at (Registry.comesToPointer). The quick actions are a ring
@@ -181,7 +182,7 @@ M.visibilities = {
     launcher = { "always", "invoked" }, settings = { "always", "invoked" },
     tray = { "conditional", "always" }, clipboard = { "always", "conditional" },
     keyboard = { "always", "conditional" }, privacy = { "conditional" }, timer = { "conditional" },
-    download = { "conditional" }, drives = { "conditional" }, polkit = { "invoked" },
+    download = { "conditional" }, drives = { "conditional" }, polkit = { "invoked" }, permission = { "invoked" },
     emoji = { "always", "invoked" }, actions = { "invoked" }, performance = { "conditional", "always" },
 } :: { [string]: { string } }
 

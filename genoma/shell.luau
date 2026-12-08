@@ -249,6 +249,9 @@ table.insert(surfaces, g.surface {
 -- The session's authentication agent, there before anything asks: it
 -- summons the polkit cell into a host.
 require("services/polkit").start()
+-- A program's question to the compositor (Stroma) summons the permission
+-- cell the same way.
+require("services/permissions").start()
 
 -- While a cell is open, a press on any other monitor closes it.
 table.insert(surfaces, g.surface {

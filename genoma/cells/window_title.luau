@@ -57,7 +57,10 @@ return {
         local function cell_name(): string
             local subject = focus.open_cell()
             if not subject then return "" end
-            local header = subject.spec.header_title and subject.spec.header_title() or ""
+            -- A title or a function giving one, as structure/cell.luau takes it
+            -- (the authentication and permission cells say theirs outright).
+            local t = subject.spec.header_title
+            local header = if type(t) == "function" then t() elseif type(t) == "string" then t else ""
             return if header ~= "" then header else string.upper(subject.domain)
         end
 
