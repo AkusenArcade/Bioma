@@ -5,6 +5,24 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.87 — 2026-12-08
+
+**Update:** `yay -Syu`, or `yay -S genoma bioma-shell`. This release needs Genoma 0.1.29, as beta.86 did.
+
+### New
+- **What's new, after every update.** Once the shell restarts on a new version, the settings cell opens by itself on the releases since the one you last saw, each one's notes on its page; Escape or CLOSE, and it does not come back for that version. A first start shows the setup instead. The notes ship with the package as `CHANGELOG.md`.
+- **Settings → About:** the version and its date, where Bioma runs from (the package, or a checkout and its commit), Genoma's version and the compositor, with **COPY** for all of it in one line for a bug report. **READ** shows the release notes in the same panel, and BACK returns to the page. Links to the repository, the releases and the issues.
+- **Settings → Monitors → Rotation:** 0, 90, 180 or 270 degrees, written for niri (`transform`), Hyprland (its monitor rule) and Umbriel. The monitors to the right and below move by as much as a quarter turn changes the size, and the drawing shows a turned monitor standing.
+- **Cursor theme Bioma Cell Primary:** Bioma Cell with its contour, thread and detail in the primary and a node in the rim colour, so the pointer stands out on the wallpaper.
+
+### Fixed
+- **Monitors page:** the chosen monitor's settings are one aligned well, as on every other settings page (labels on the left, controls ending on one edge). The refresh unit is in its label (REFRESH (HZ)), and where there is no HDR switch the row says whether the compositor or the monitor lacks it.
+- **The cursor reaches every compositor.** The compositor's cursor include was written only when the cursor changed, so a compositor started for the first time after a change kept the toolkits' cursor or an older one. Once the shell settles it now checks the running compositor's include and writes it when it is out of date.
+- The note organism continues a list item on the indented line under it, as GitHub does.
+
+### Groundwork
+- More for a compositor still in development (not yet public): monitor scale, the windows' glass tinted by the theme. Nothing changes on niri, Hyprland or Umbriel.
+
 ## 1.0.0-beta.86 — 2026-12-07
 
 **Update:** `yay -Syu`, or `yay -S genoma bioma-shell`. This release needs Genoma 0.1.29, as beta.85 did.
