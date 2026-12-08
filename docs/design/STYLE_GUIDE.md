@@ -34,6 +34,13 @@ live value. The design is drawn, and judged, with them off.
 connects it to its origin, by animating width and height. No panels appearing from nowhere, no
 scaling of content.
 
+The shell's own arrival keeps the rule (2026-12-08, `structure/arrival.luau`): when the shell starts,
+the cells do not appear in one cut. Once the wallpaper is there (on Stroma, after its fade from
+black), each cell grows into place from the middle of where it stands, from 82% to its size while
+it fades in, its content after it, one after another `arrival_stagger` apart: on each monitor from
+the top down and from left to right. A tissue's band comes with its first cell. A reload is not an
+arrival, and a cell that comes later comes as it always does.
+
 **6. Two voices.** Orbitron for machine measurements, IBM Plex Serif for human language. A piece of
 text always belongs to one of the two; if it is unclear which, it is probably badly written.
 

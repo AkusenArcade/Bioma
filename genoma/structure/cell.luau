@@ -85,6 +85,7 @@ local colour = require("core/colour")
 local registry = require("cells/registry")
 local visibility = require("structure/visibility")
 local focus = require("structure/focus")
+local arrival_mod = require("structure/arrival")
 local performance = require("core/performance")
 local timing = require("core/timing")
 local focus_mode = require("core/focus_mode")
@@ -625,6 +626,12 @@ function M.new(kind: any, ctx: { [string]: any })
     -- "" at rest; "start", "growing", "leaving".
     local arrival = g.signal("")
     local arrived = false
+    -- The shell arriving (structure/arrival.luau): a cell built then waits,
+    -- unseen and a little smaller, and grows into place in its turn, as one
+    -- that arrives does; it leaves as it always did.
+    local greeted = g.signal(not arrival_mod.arriving())
+    local greeting = g.signal(false)
+    function c.greeted(): boolean return greeted.value end
     function c.arrive()
         arrived = true
         arrival.value = "start"
@@ -632,7 +639,7 @@ function M.new(kind: any, ctx: { [string]: any })
 
     local function emergence(): number
         local a = arrival.value
-        return if a == "start" or a == "leaving" then 0.82 else 1
+        return if a == "start" or a == "leaving" or not greeted.value then 0.82 else 1
     end
     -- How long it takes to go once it starts: its arrival backwards, after
     -- its content, for one that grew into place.
@@ -675,6 +682,8 @@ function M.new(kind: any, ctx: { [string]: any })
         local function height(): number return ph() * emergence() end
         local function shaping(): string
             local a = arrival.value
+            if not greeted.value then return "instant" end
+            if greeting.value then return "open_flat" end
             if a == "start" then return "instant" end
             if a == "growing" then return if spec.lands then timing.motion("land", "open_flat") else "open_flat" end
             if a == "leaving" then return "depart" end
@@ -689,7 +698,7 @@ function M.new(kind: any, ctx: { [string]: any })
         end
         local function growing(): boolean
             local a = arrival.value
-            return a == "start" or a == "growing"
+            return a == "start" or a == "growing" or not greeted.value or greeting.value
         end
         -- Going, a cell that grew into place lets its content go first, as
         -- it let it come last.
@@ -743,6 +752,22 @@ function M.new(kind: any, ctx: { [string]: any })
         -- Still on screen, fading or withdrawing included.
         function c.drawn(): boolean return present.value end
 
+        if not g.untracked(function() return greeted.value end) then
+            arrival_mod.wait {
+                output = c.output or "",
+                x = place.screen_x or place.x,
+                y = place.screen_y or place.y,
+                placed = place.placed,
+                greet = function()
+                    g.batch(function()
+                        greeted.value = true
+                        greeting.value = true
+                    end)
+                    g.after(timing.seconds.open, function() greeting.value = false end)
+                end,
+            }
+        end
+
         local node: { [any]: any } = {
             name = c.domain,
             role = if interactive then "button" else "group",
@@ -754,7 +779,10 @@ function M.new(kind: any, ctx: { [string]: any })
             height = height,
             radius = function() return if spec.radius then spec.radius() else place.radius() end,
             present = function() return present.value end,
-            opacity = function() return if place.placed() or staying.value then 1 else 0 end,
+            opacity = function()
+                if not greeted.value then return 0 end
+                return if place.placed() or staying.value then 1 else 0
+            end,
             blur = performance.blurred,
             fill = function()
                 local base = if lit() then theme.lift(theme.cell(), 0.05) else theme.cell()

@@ -44,6 +44,8 @@ local moved = {
     -- Between one cluster of the organic launcher leaving the field and the
     -- next, the most relevant first.
     cluster_stagger = 70,
+    -- The shell arriving (structure/arrival.luau): one cell after the next.
+    arrival_stagger = 70,
     -- Focus mode (core/focus_mode.luau): the membranes folding over their
     -- edge and the organisms receding, and how long that takes before the
     -- cells on the folded membranes go quiet.
@@ -70,6 +72,10 @@ local fixed = {
     -- How long a press is held still before it is a long one (Genoma reads
     -- the timing of this name): a finger's way to what the other buttons do.
     long_press = 500,
+    -- How long the arriving shell waits for its wallpaper: drawn, or on
+    -- Stroma faded in from black far enough for the shell to follow
+    -- (its crate::arrival: 1.4 s, the rest from 70%).
+    arrival_wait = 300, arrival_wait_stroma = 1300,
 }
 
 -- When the greeter's welcome begins to darken, from the moment the

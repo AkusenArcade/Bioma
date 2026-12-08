@@ -13,6 +13,7 @@ local theme = require("core/theme")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
 local registry = require("cells/registry")
+local arrival = require("structure/arrival")
 local cell_mod = require("structure/cell")
 
 local M = {}
@@ -239,6 +240,10 @@ function M.new(ctx: { [string]: any })
                 return along
             end,
             width = function(): number return t.grant_for(c) end,
+            -- Where it stands on its surface: the order the shell's arrival
+            -- greets the cells in (structure/arrival.luau).
+            screen_x = function(): number return position.x() + place.x() end,
+            screen_y = function(): number return position.y() + place.y() end,
             placed = function(): boolean return t.placed(c) end,
             radius = t.cell_radius,
             origin = ctx.anchor_side,
@@ -264,6 +269,14 @@ function M.new(ctx: { [string]: any })
         return false
     end
 
+    -- A cell of it has arrived: the shell's arrival is over for it.
+    local function greeted(): boolean
+        for _, c in t.cells() do
+            if not c.greeted or c.greeted() then return true end
+        end
+        return #t.cells() == 0
+    end
+
     function t.node(position: { [string]: any }): any
         -- A tissue on a membrane reflows, and that movement is the design
         -- moment the PRD calls it. A floating one does not: what it holds
@@ -285,12 +298,15 @@ function M.new(ctx: { [string]: any })
             -- Only on a membrane. A floating tissue holds nothing but its
             -- cells and has no band to show: its fill was a second layer
             -- between a cell and the blurred desktop (Akusen, 2026-09-29).
+            -- Arriving (structure/arrival.luau), it comes with its first cell.
             fill = function()
                 if ctx.floating then return "#00000000" end
+                if not greeted() then return "#00000000" end
                 return if t.visible() then colour.alpha(theme.elevated(), ctx.fill_opacity()) else "#00000000"
             end,
             transition = {
                 offset_x = moving, offset_y = moving, width = moving, height = moving,
+                fill = function() return if arrival.arriving() then "fade" else "instant" end,
             },
         }
         table.insert(band, g.each {
