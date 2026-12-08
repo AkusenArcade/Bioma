@@ -56,6 +56,10 @@
 --                      for: the notification's body under the pointer
 --                      neither closes other cells nor catches presses
 --                      (Cell.claimsFocus); the default is true
+--   passes_presses     true for a cell that stays open while the hand works
+--                      on what is under it: it catches no press outside
+--                      itself, here or on another monitor (the share cell,
+--                      over Stroma's overview where the source is chosen)
 --   outline()          a colour drawn round the pill, nil for none: a
 --                      critical notification's urgency (Cell.outline)
 --   alarm()            0 to 1, how far past its threshold what it watches
@@ -782,7 +786,10 @@ function M.new(kind: any, ctx: { [string]: any })
             on_long_press = if spec.on_middle then function() spec.on_middle() end else nil,
             -- While it is open it has the attention: a press on anything but
             -- itself and what it opened closes it, and so does Escape.
-            catch = function() return (c.open.value and claims()) or focus.is(c) end,
+            catch = function()
+                if spec.passes_presses then return false end
+                return (c.open.value and claims()) or focus.is(c)
+            end,
             on_outside = function() focus.dismiss() end,
             on_key = function(name: string, text: string?, mods: any) focus.key(name, text, mods) end,
             -- The left button presses; the middle one is the cell's to give a

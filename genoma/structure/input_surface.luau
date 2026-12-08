@@ -13,8 +13,11 @@ local focus = require("structure/focus")
 local M = {}
 
 function M.node(output: string, size: { width: number, height: number }): any
+    -- Not while the cell open lets presses through to what is under it.
     local function catching(): boolean
-        return focus.any_open() and focus.output() ~= output
+        if not focus.any_open() or focus.output() == output then return false end
+        local open = focus.open_cell()
+        return not (open and open.spec and open.spec.passes_presses)
     end
     return g.box {
         width = size.width,

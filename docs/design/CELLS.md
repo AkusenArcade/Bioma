@@ -1334,9 +1334,43 @@ more questions waiting, a muted line says how many. Then DENY and ALWAYS (plain)
 - While it waits the program waits too: its capture is held, and what it typed or moved is kept
   and goes in once allowed.
 - Without Bioma (or with a Genoma from before `compositor.permissions`), Stroma asks with a dialog
-  of its own after a second.
+  of its own after a second. Another shell can take Bioma's place: named in Stroma's
+  `[permissions] shell`, it reads the same questions on Stroma's event stream and answers them.
+- **Stroma only.** niri, Hyprland and Umbriel cannot have it: niri and Umbriel ask nothing (any
+  program captures and types), and Hyprland's own `permission` rules ask with Hyprland's own dialog,
+  which no other program can answer. There the cell never comes.
 
 | Measure | Value | Note |
 |---|---|---|
 | panel | 380 px | glyph circle 36 px; question IBM Plex Serif 15; path Orbitron 11 faint |
 | buttons | Choice | DENY and ALWAYS plain, ALLOW ONCE primary |
+
+---
+
+## 23 · Share
+
+*Summoned by the compositor · never placed · over Stroma's overview.*
+
+*Built 2026-12-08, at Akusen's request, for Stroma.* A program asks to share a screen or a window
+(OBS, a browser's call, a remote desktop that shares too), and the source is chosen in Stroma's
+overview: a press on a window shares it, on a room's plate the room, anywhere else on a screen
+that screen — what is seen is what is shared, live. This cell says who asks and what it takes
+while that happens (`services/share.luau`, Stroma's `picking` through Genoma's
+`compositor.picking`); Stroma is told it is shown, and the overview's own field goes.
+
+**Expanded** — the program's icon from its desktop entry in the dark circle (the `screen` glyph,
+muted, when it has none), "OBS Studio asks to share a window or a screen." in IBM Plex Serif 15,
+how to choose it in the secondary size, muted, and CANCEL.
+
+**Behaviour**
+- It lets presses through (`passes_presses`, `structure/cell.luau`): it catches nothing outside
+  itself, here or on another monitor, because the choice is a press in the overview under it.
+- Choosing ends it. CANCEL, or Escape in the overview, shares nothing; the program is told so.
+- Without Bioma, Stroma's overview says it itself in its field.
+- **Stroma only.** On niri the portal's picker is GNOME's, on Hyprland its own Qt picker, on
+  Umbriel its portal's: none tells another program what is being chosen.
+
+| Measure | Value | Note |
+|---|---|---|
+| panel | 380 px | icon circle 36 px; question IBM Plex Serif 15; how muted, secondary size |
+| buttons | Choice | CANCEL plain |
