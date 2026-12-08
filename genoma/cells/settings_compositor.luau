@@ -273,6 +273,15 @@ function M.new(t: { [string]: any }): any
         end),
     }, function() return settings.supports("corner_top_left") or by_monitor end)
 
+    local restore = section("RESTORE THE SESSION", toggle("restore"), {
+        line(function()
+            return (if on("restore")
+                then "The programs whose windows were open when the session ended start again, each window back in its room, at its size, as wide. "
+                else "Each session starts with only what starts with it. ")
+                .. written("restore")
+        end),
+    }, function() return settings.supports("restore") end)
+
     local numlock = section("NUM LOCK AT START", toggle("numlock"), {
         line(function()
             return (if on("numlock")
@@ -937,7 +946,7 @@ function M.new(t: { [string]: any }): any
     }, function() return settings.name == "stroma" end)
 
     settings.look()
-    return p.column { error_line, gaps, border, follows, layout, hot_corners, numlock, mouse, touchpad, opacity, workspaces, rules, allowed }
+    return p.column { error_line, gaps, border, follows, layout, hot_corners, restore, numlock, mouse, touchpad, opacity, workspaces, rules, allowed }
 end
 
 return M
