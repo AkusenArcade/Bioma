@@ -5,6 +5,13 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.88 — 2026-12-08
+
+**Update:** `yay -Syu`, or `yay -S bioma-shell`. This release needs Genoma 0.1.29, as beta.87 did.
+
+### Fixed
+- **Bioma's cursors drawn in a black square.** With ImageMagick 7.1.2-37 where OpenCL is available (CachyOS's build, on Intel and NVIDIA graphics), `-alpha associate` made every pixel of the cursor themes opaque, and the pointer showed the whole of its picture on black. ImageMagick now only reads the drawings out; the alpha is multiplied in by Bioma itself. A drawing that comes back with no transparent pixel stops the build, so a broken theme is never installed. The themes already on disk are rebuilt at the first start after the update.
+
 ## 1.0.0-beta.87 — 2026-12-08
 
 **Update:** `yay -Syu`, or `yay -S genoma bioma-shell`. This release needs Genoma 0.1.29, as beta.86 did.
