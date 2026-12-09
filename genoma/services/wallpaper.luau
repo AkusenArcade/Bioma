@@ -270,6 +270,11 @@ end)
 -- a thumbnail from then on and drew as a hole (Akusen, 2026-11-16). Whatever
 -- an earlier session left that way is removed when the folder is made
 -- ready, once a session.
+--
+-- Each converter is the module's, not the caller's (`g.lasting`): asked
+-- for from the theme cell's carousel, it was the drawing's, stopped when
+-- the carousel drew again, its end never heard, and no thumbnail more was
+-- made that session (found 2026-12-09, measuring B3).
 local queue: { string } = {}
 local converting = ""
 local failures = 0
@@ -279,7 +284,7 @@ local pump: () -> ()
 local function prepare()
     if ready or preparing then return end
     preparing = true
-    g.process {
+    g.lasting(function() return g.process {
         command = { "sh", "-c",
             'mkdir -p "$1" && find "$1" -maxdepth 1 -type f \\( -size 0 -o -name "*.part" \\) -delete',
             "prepare", M.cache_folder },
@@ -289,7 +294,7 @@ local function prepare()
             if code ~= 0 then failures = 3 end
             pump()
         end,
-    }
+    } end)
 end
 function pump()
     if converting ~= "" or #queue == 0 or failures > 2 then return end
@@ -300,9 +305,12 @@ function pump()
     local image = table.remove(queue, 1)
     converting = image
     local target = M.cache_folder .. "/" .. fingerprint(image) .. ".jpg"
-    g.process {
+    -- A JPEG read at no less than twice the thumbnail, as its decoder can,
+    -- not whole: a 12096 × 8048 photograph took ImageMagick past 1.2 GB,
+    -- 124 MB so, the thumbnail the same (Akusen, 2026-12-09: B3).
+    g.lasting(function() return g.process {
         command = { "sh", "-c",
-            'magick "$1" -auto-orient -strip -thumbnail "640x640>" -quality 82 "jpg:$2.part" && mv -f "$2.part" "$2"'
+            'magick -define jpeg:size=1280x1280 "$1" -auto-orient -strip -thumbnail "640x640>" -quality 82 "jpg:$2.part" && mv -f "$2.part" "$2"'
                 .. ' || { rm -f "$2.part"; exit 1; }',
             "thumbnail", image, target },
         on_exit = function(code: number)
@@ -315,12 +323,26 @@ function pump()
             converting = ""
             pump()
         end,
-    }
+    } end)
 end
 local function request(path: string)
     if failures > 2 or converting == path or table.find(queue, path) then return end
     table.insert(queue, path)
     pump()
+end
+
+-- Where the thumbnail of `path` is, or will be once made.
+function M.thumbnail_path(path: string): string
+    return M.cache_folder .. "/" .. fingerprint(path) .. ".jpg"
+end
+
+-- The thumbnail of `path` when it has been made, else nothing; asks for
+-- nothing and reads nothing that would track.
+function M.made_thumbnail(path: string): string?
+    if path == "" or not config.get("wallpaper.thumbnails", true) then return nil end
+    local name = fingerprint(path) .. ".jpg"
+    if g.untracked(function() return cached.value[name] end) then return M.cache_folder .. "/" .. name end
+    return nil
 end
 
 -- The thumbnail where there is one, the image itself where not: the

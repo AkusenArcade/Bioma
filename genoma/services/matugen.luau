@@ -111,7 +111,11 @@ function M.generate(image: string)
     if pending then pending:stop() end
     pending = g.after(timing.seconds.theme, function()
         pending = nil
-        run(image)
+        -- Its thumbnail where it has one: matugen decodes the picture whole,
+        -- 665 MB for a 12096 × 8048 photograph, and its colours from the
+        -- thumbnail are the same within a step or two (Akusen, 2026-12-09:
+        -- B3, the theme cell retinting on hover).
+        run(wallpaper.made_thumbnail(image) or image)
     end)
 end
 
@@ -133,7 +137,7 @@ function M.start()
         -- At start too, as Quickshell's does when its wallpaper loads.
         local asked = was == nil or now.image ~= was.image or now.variant ~= was.variant or now.scheme ~= was.scheme
         local made = g.untracked(function() return theme.generated_image.value end)
-        local stale = made ~= "" and made ~= now.image
+        local stale = made ~= "" and made ~= now.image and made ~= wallpaper.thumbnail_path(now.image)
         if asked or stale then M.generate(now.image) end
     end)
 end
