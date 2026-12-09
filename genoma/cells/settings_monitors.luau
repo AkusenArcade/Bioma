@@ -52,7 +52,7 @@ function M.new(t: { [string]: any }): any
     -- its size whichever monitor is chosen, and whether it is on.
     local function row_height(): number return 28 * f() end
     local function row_gap(): number return m().gap_row end
-    local function rows_height(): number return row_height() * 4 + row_gap() * 3 end
+    local function rows_height(): number return row_height() * 5 + row_gap() * 4 end
     local function footer_height(): number return p.inset() * 2 + p.header() + m().gap_row + rows_height() end
     -- Between the area and the well under it: the well is the chosen
     -- monitor's, not the drawing's.
@@ -559,13 +559,18 @@ function M.new(t: { [string]: any }): any
             held_white.value = nil
         end)
     end
+    local HDR_LABELS = { off = "Off", on = "On", auto = "Auto", fullscreen = "Fullscreen" }
     local hdr = g.box {
         direction = "row",
         align = "center",
         gap = function() return 10 * f() end,
         quiet(monitors.hdr_note, nil, function() return not monitors.hdr_supported(chosen()) end),
+        -- Hyprland's auto is one setting for the whole desktop.
+        quiet(monitors.hdr_auto_note, nil, function()
+            return monitors.hdr_supported(chosen()) and monitors.hdr(chosen()) == "auto" and monitors.hdr_auto_note() ~= ""
+        end, true),
         g.box {
-            present = function() return monitors.hdr_supported(chosen()) and monitors.hdr(chosen()) end,
+            present = function() return monitors.hdr_supported(chosen()) and monitors.hdr(chosen()) ~= "off" end,
             direction = "row",
             align = "center",
             gap = function() return 6 * f() end,
@@ -590,14 +595,17 @@ function M.new(t: { [string]: any }): any
         },
         g.box {
             present = function() return monitors.hdr_supported(chosen()) end,
-            switch.new {
-            on = function() return monitors.hdr(chosen()) end,
-            factor = f,
-            settling = monitors.busy,
-            on_toggle = function(value: boolean)
-                if not g.untracked(monitors.busy) then monitors.set_hdr(g.untracked(chosen), value) end
-            end,
-            },
+            choices(function()
+                local fixed = monitors.busy()
+                local out = {}
+                for _, mode in monitors.hdr_modes() do
+                    table.insert(out, { key = mode, label = HDR_LABELS[mode] or mode, dimmed = fixed })
+                end
+                return out
+            end, function() return monitors.hdr(chosen()) end, function(key: string)
+                if g.untracked(monitors.busy) or key == g.untracked(function() return monitors.hdr(chosen()) end) then return end
+                monitors.set_hdr(g.untracked(chosen), key)
+            end),
         },
     }
 
@@ -695,8 +703,9 @@ function M.new(t: { [string]: any }): any
             present = power_lit,
             direction = "column",
             gap = row_gap,
-            pair(cell("ROLE", half, role), cell("SCALE", half, scale)),
-            pair(cell("ROTATION", half, rotation), cell("HDR", half, hdr)),
+            pair(cell("ROLE", half, role), cell("ROTATION", half, rotation)),
+            cell("SCALE", p.inner, scale),
+            cell("HDR", p.inner, hdr),
             cell("REFRESH (HZ)", p.inner, refresh),
             cell("VARIABLE REFRESH", p.inner, variable),
         },

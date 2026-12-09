@@ -58,13 +58,40 @@ if running == "hyprland" or running == "umbriel" or running == "stroma" then
     end)
 end
 function M.hdr_supported(name: string): boolean return hdr_capable.value[name] == true end
-function M.hdr(name: string): boolean return ((wished().outputs or {})[name] or {}).hdr == true end
+-- HDR is a mode, as the compositors that can be told have it: off; on (always
+-- HDR); auto (HDR while a fullscreen app shows HDR); fullscreen (HDR while
+-- anything is fullscreen). It was a boolean once, and an override written
+-- then still says so: true is on, false or nothing is off.
+local HDR_MODES = { "off", "on", "auto", "fullscreen" }
+local function hdr_mode(value: any): string
+    if value == true then return "on" end
+    if type(value) == "string" and table.find(HDR_MODES, value) then
+        -- Hyprland has no per-monitor fullscreen mode; auto is its nearest.
+        if running == "hyprland" and value == "fullscreen" then return "auto" end
+        return value
+    end
+    return "off"
+end
+-- The modes the running compositor offers. Hyprland's auto is its global
+-- `cm_auto_hdr` (a fullscreen HDR app switches the monitor), and it has no
+-- fullscreen mode of its own.
+function M.hdr_modes(): { string }
+    if running == "hyprland" then return { "off", "on", "auto" } end
+    return table.clone(HDR_MODES)
+end
+function M.hdr(name: string): string return hdr_mode(((wished().outputs or {})[name] or {}).hdr) end
 -- Why a monitor offers no HDR switch: the monitor, where the compositor can
 -- turn it on; else the compositor, which cannot, however able the monitor.
 function M.hdr_note(): string
     if running == "hyprland" or running == "umbriel" or running == "stroma" then return "Not on this monitor" end
     if running == "niri" then return "niri has no HDR" end
     return "No HDR here"
+end
+-- What auto means where it is not the monitor's own: on Hyprland it is a
+-- global option, so choosing it for one monitor chooses it for every one.
+function M.hdr_auto_note(): string
+    if running == "hyprland" then return "On Hyprland AUTO applies to every HDR monitor" end
+    return ""
 end
 -- The white of what is not HDR on an HDR monitor, the desktop itself, in
 -- nits: the reference 203 (ITU-R BT.2408) until chosen, as monitors differ
@@ -297,11 +324,23 @@ local function monitors_body(): string
         -- what is drawn for them, are gamma 2.2. Said of every monitor at once:
         -- how the desktop is read is one setting for all, and a monitor that
         -- is not HDR must be written back with the same curve, or it darkens.
-        local any_hdr = false
+        -- on and auto both may become HDR, so both need it; off never does.
+        local any_hdr, any_auto, any_said = false, false, false
         for _, name in names do
-            if w.outputs[name].hdr and M.output_of(name) then any_hdr = true end
+            if M.output_of(name) then
+                local mode = hdr_mode(w.outputs[name].hdr)
+                if mode ~= "off" then any_hdr = true end
+                if mode == "auto" then any_auto = true end
+                if w.outputs[name].hdr ~= nil then any_said = true end
+            end
         end
-        if any_hdr then table.insert(out, "hl.config({ render = { cm_sdr_eotf = \"gamma22force\" } })\n") end
+        -- auto is Hyprland's global `cm_auto_hdr`: written whenever HDR has
+        -- been asked of any monitor, 0 included, so that off is really off
+        -- (Hyprland's own default is 1); untouched while none has been.
+        local render = {}
+        if any_hdr then table.insert(render, "cm_sdr_eotf = \"gamma22force\"") end
+        if any_said then table.insert(render, "cm_auto_hdr = " .. (if any_auto then 1 else 0)) end
+        if #render > 0 then table.insert(out, "hl.config({ render = { " .. table.concat(render, ", ") .. " } })\n") end
         for _, name in names do
             local o = M.output_of(name)
             local want = w.outputs[name]
@@ -323,11 +362,12 @@ local function monitors_body(): string
                     -- that is not HDR they change nothing, and are there
                     -- because Hyprland 0.57.2 does not compare sdr_eotf: a
                     -- rule where it alone changed is taken for the same.
-                    table.insert(out, "    sdr_max_luminance = " .. (if want.hdr then want.white or WHITE else WHITE) .. ",")
+                    table.insert(out, "    sdr_max_luminance = " .. (if hdr_mode(want.hdr) ~= "off" then want.white or WHITE else WHITE) .. ",")
                     table.insert(out, "    sdr_min_luminance = 0.005,")
                 end
                 -- HDR10 needs ten bits; off, Hyprland picks the colours itself.
-                if want.hdr then
+                -- Only on is HDR for good; auto is the compositor's to switch.
+                if hdr_mode(want.hdr) == "on" then
                     table.insert(out, "    cm = \"hdr\",")
                     table.insert(out, "    bitdepth = 10,")
                 end
@@ -353,7 +393,7 @@ local function monitors_body(): string
             if want.refresh and o and o.mode_width then
                 table.insert(out, string.format("mode = \"%dx%d@%s\"", o.mode_width, o.mode_height, number_text(want.refresh)))
             end
-            if want.hdr ~= nil then table.insert(out, "hdr = \"" .. (if want.hdr then "on" else "off") .. "\"") end
+            if want.hdr ~= nil then table.insert(out, "hdr = \"" .. hdr_mode(want.hdr) .. "\"") end
             if want.white then table.insert(out, "sdr-white = " .. want.white) end
             table.insert(out, "")
         end
@@ -373,7 +413,7 @@ local function monitors_body(): string
         if want.transform then table.insert(out, "transform = \"" .. want.transform .. "\"") end
         if want.vrr then table.insert(out, "vrr = \"" .. (vrr[want.vrr] or "disabled") .. "\"") end
         if want.white then table.insert(out, "sdr_white = " .. want.white) end
-        if want.hdr ~= nil then table.insert(out, "hdr = \"" .. (if want.hdr then "on" else "off") .. "\"") end
+        if want.hdr ~= nil then table.insert(out, "hdr = \"" .. hdr_mode(want.hdr) .. "\"") end
         table.insert(out, "focus_at_startup = " .. tostring(w.primary == name))
         table.insert(out, "")
     end
@@ -705,7 +745,7 @@ end
 
 -- How bright the desktop's white is on an HDR monitor.
 function M.set_white(name: string, nits: number)
-    if on_niri or not g.untracked(function() return M.hdr(name) end) then return end
+    if on_niri or g.untracked(function() return M.hdr(name) end) == "off" then return end
     local v = math.clamp(math.round(nits), M.white_from, M.white_to)
     if v == g.untracked(function() return M.white(name) end) then return end
     wish(function(w: any)
@@ -715,13 +755,14 @@ function M.set_white(name: string, nits: number)
     end)
 end
 
--- HDR on or off, for one monitor that can show it (Hyprland, Umbriel,
--- Stroma).
-function M.set_hdr(name: string, on: boolean)
+-- HDR's mode, for one monitor that can show it (Hyprland, Umbriel, Stroma):
+-- one of M.hdr_modes().
+function M.set_hdr(name: string, mode: string)
     if on_niri or not g.untracked(function() return M.hdr_supported(name) end) then return end
+    if not table.find(M.hdr_modes(), mode) then return end
     wish(function(w: any)
         local o = table.clone(w.outputs[name] or {})
-        o.hdr = on
+        o.hdr = mode
         w.outputs[name] = o
     end)
 end
