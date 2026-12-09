@@ -38,7 +38,7 @@ local on_niri = running == "niri"
 local function wished(): any return config.get("monitors." .. running, {}) end
 
 -- Which monitors can show HDR, as their EDID says (scripts/hdr), asked
--- again when the screens change. Only Hyprland and Umbriel are told to
+-- again when the screens change. Hyprland, Umbriel and Stroma are told to
 -- turn it on: niri has no HDR.
 local hdr_capable = g.signal({} :: { [string]: boolean })
 local function read_hdr()
@@ -52,7 +52,7 @@ local function read_hdr()
         on_exit = function() hdr_capable.value = out end,
     }
 end
-if running == "hyprland" or running == "umbriel" then
+if running == "hyprland" or running == "umbriel" or running == "stroma" then
     g.lasting(function()
         g.watch(function() return #g.outputs() end, function() read_hdr() end)
     end)
@@ -60,11 +60,9 @@ end
 function M.hdr_supported(name: string): boolean return hdr_capable.value[name] == true end
 function M.hdr(name: string): boolean return ((wished().outputs or {})[name] or {}).hdr == true end
 -- Why a monitor offers no HDR switch: the monitor, where the compositor can
--- turn it on; else the compositor, which cannot yet (Stroma's is its
--- phase 4), however able the monitor.
+-- turn it on; else the compositor, which cannot, however able the monitor.
 function M.hdr_note(): string
-    if running == "hyprland" or running == "umbriel" then return "Not on this monitor" end
-    if running == "stroma" then return "Stroma has no HDR yet" end
+    if running == "hyprland" or running == "umbriel" or running == "stroma" then return "Not on this monitor" end
     if running == "niri" then return "niri has no HDR" end
     return "No HDR here"
 end
@@ -355,6 +353,8 @@ local function monitors_body(): string
             if want.refresh and o and o.mode_width then
                 table.insert(out, string.format("mode = \"%dx%d@%s\"", o.mode_width, o.mode_height, number_text(want.refresh)))
             end
+            if want.hdr ~= nil then table.insert(out, "hdr = \"" .. (if want.hdr then "on" else "off") .. "\"") end
+            if want.white then table.insert(out, "sdr-white = " .. want.white) end
             table.insert(out, "")
         end
         return table.concat(out, "\n")
@@ -715,7 +715,8 @@ function M.set_white(name: string, nits: number)
     end)
 end
 
--- HDR on or off, for one monitor that can show it (Hyprland, Umbriel).
+-- HDR on or off, for one monitor that can show it (Hyprland, Umbriel,
+-- Stroma).
 function M.set_hdr(name: string, on: boolean)
     if on_niri or not g.untracked(function() return M.hdr_supported(name) end) then return end
     wish(function(w: any)
