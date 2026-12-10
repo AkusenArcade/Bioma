@@ -17,9 +17,12 @@ local M = {}
 
 -- ---- Devices and streams -----------------------------------------------------
 --
--- PipeWire allows volumes above 100 %, and refusing to show that would make
--- the indicator lie about the state of the system; 150 % is the ceiling.
-M.max_volume = 1.5
+-- How loud Bioma goes: 100 %, or with `audio.limit` off PipeWire's
+-- amplification, up to 150 %. Only what Bioma sets is held there: a volume
+-- another program takes above 100 % is shown as it is, or the indicator
+-- would lie about the state of the system.
+function M.limited(): boolean return config.get("audio.limit", true) ~= false end
+function M.max_volume(): number return if M.limited() then 1 else 1.5 end
 
 local nodes = g.computed(function(): { any } return pipewire.nodes end)
 
@@ -53,7 +56,7 @@ function M.volume_percent(): number return math.floor(M.volume() * 100 + 0.5) en
 function M.input_volume(): number local n = source.value return if n then n.volume else 0 end
 function M.input_muted(): boolean local n = source.value return n ~= nil and n.muted end
 
-local function clamp(v: number): number return math.clamp(v, 0, M.max_volume) end
+local function clamp(v: number): number return math.clamp(v, 0, g.untracked(M.max_volume)) end
 
 function M.set_volume(value: number)
     local n = g.untracked(M.sink)

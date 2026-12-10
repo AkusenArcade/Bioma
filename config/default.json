@@ -79,6 +79,7 @@
   },
 
   "audio": {
+    "limit": true,
     "monitor_signal": true,
     "step": 0.05
   },

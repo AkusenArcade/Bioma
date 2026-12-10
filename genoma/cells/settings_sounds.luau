@@ -1,6 +1,7 @@
 --!strict
 -- Settings → Sounds (cells/settings/SettingsSounds.qml at 11bb81e): one
--- switch for each kind of event, and one volume for all of them.
+-- switch for each kind of event, and one volume for all of them; and how
+-- far Bioma raises the system's own volume (Akusen, 2026-12-10).
 --
 -- Laid out as the Session page is, in wells with a line in IBM Plex Serif saying
 -- what the current choice does. A sound switched on plays once, and the
@@ -15,6 +16,7 @@ local config = require("core/config")
 local paths = require("core/paths")
 local theme = require("core/theme")
 local timing = require("core/timing")
+local audio = require("services/audio")
 local switch = require("components/switch")
 local slider = require("components/slider")
 local page = require("components/page")
@@ -86,6 +88,18 @@ function M.new(t: { [string]: any }): any
                 return "The effects play at " .. math.round(v * 100) .. "% of the system volume."
             end),
         }),
+        section("SYSTEM VOLUME UP TO 100%", switch.new {
+            on = audio.limited,
+            factor = f,
+            on_toggle = function(value: boolean)
+                config.set("audio.limit", value)
+                -- Already above it, it comes down with the switch.
+                if value and g.untracked(audio.volume) > 1 then audio.set_volume(1) end
+            end,
+        }, { line(function()
+            return if audio.limited() then "The wheel and the volume keys stop at 100%. Other programs may go past it."
+                else "The wheel and the volume keys go on to 150%, amplified: past 100% the sound may distort."
+        end) }),
         event("LOGIN", "login", "login",
             function() return "A chord when the desktop first appears after logging in. Restarting the shell does not play it again." end,
             "The desktop appears in silence."),

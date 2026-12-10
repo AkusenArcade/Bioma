@@ -525,6 +525,7 @@ what a cell displays. A cell's own settings live in its `options`.
 
 | Key | Meaning |
 |---|---|
+| `audio.limit` | Whether Bioma stops at 100% of the volume: the wheel on the volume cell, the volume keys, `ipc audio`. On by default; off, they go on to 150%, PipeWire's amplification. A volume another program takes past 100% is left alone and shown as it is. Set from the settings cell's Sounds page. |
 | `audio.monitor_signal` | Whether the peak monitor on the default sink runs. It is the media cell's visibility condition, and it is the only continuous audio work in the shell. On a sink whose channels are AUX (a pro-audio interface), Quickshell's monitor reads nothing, so `sinestesia-bands --peak` runs in its place: one capture either way. |
 | `audio.step` | How far one notch of the wheel moves the volume cell, as a fraction of the travel. The wheel is that cell's main interaction, and a mouse with a coarse wheel and a touchpad want different answers. |
 | `niri.focus_ring` | The width of the focused window's ring, in logical pixels (2, a cell's rim). Rendered into niri's template, `bioma-theme.kdl`, which is included last and so wins over a width set in niri's own files; with the niri template switched off, the settings page writes the width into niri's files instead. Set from the settings cell's Niri page, whose other settings — gaps, focus following the pointer, workspaces, startup, window rules — are niri's own and are written into niri's files in place, never kept here. |
