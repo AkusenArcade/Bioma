@@ -62,7 +62,11 @@ return {
 
         -- Two choices, what and where from, remembered in the configuration
         -- so the last pair used is the one waiting.
-        local function what(): string return config.get("capture.what", "image") end
+        local function what(): string
+            local w = config.get("capture.what", "image")
+            -- The zoom was chosen on a compositor that has one.
+            return if w == "zoom" and not compositor.can_zoom() then "image" else w
+        end
         local function from(): string return config.get("capture.from", "screen") end
 
         -- `recent0` the last colour picked, `recent1` the one before.
@@ -118,7 +122,7 @@ return {
         end
 
         local opened = expansion.new(cell, {
-            what = what, from = from, supports = supports, act = act, recent_colour = recent_colour,
+            output = cell.output, what = what, from = from, supports = supports, act = act, recent_colour = recent_colour,
         })
 
         -- ---- Its parts --------------------------------------------------------------

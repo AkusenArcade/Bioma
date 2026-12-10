@@ -226,6 +226,24 @@ end)
 function M.window_gap(): number return figures.value.gap end
 function M.strut_for(edge: string): number return figures.value.struts[edge] or 0 end
 
+-- ---- The screen zoomed ----------------------------------------------------------
+--
+-- Stroma's own zoom, each output's apart. niri and Umbriel have none;
+-- Hyprland's (`cursor:zoom_factor`) is not driven yet.
+
+-- output -> how many times larger it is shown; nil without a zoom.
+local function zooms(): { [string]: number }?
+    -- pcall: a Genoma older than the zoom has no such field.
+    local ok, said = pcall(function() return c.zoom end)
+    return if ok then said else nil
+end
+function M.can_zoom(): boolean return zooms() ~= nil end
+function M.zoom(output: string): number
+    local all = zooms()
+    return if all then all[output] or 1 else 1
+end
+function M.zoom_to(times: number, output: string) pcall(function() c:zoom_to(times, output) end) end
+
 -- ---- Actions ------------------------------------------------------------------
 --
 -- Each on a connection of its own, so a refused action cannot take the

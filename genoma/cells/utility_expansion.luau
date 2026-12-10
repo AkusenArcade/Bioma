@@ -15,10 +15,16 @@ local colour = require("core/colour")
 local config = require("core/config")
 local typography = require("core/typography")
 local segmented = require("components/segmented")
+local slider = require("components/slider")
+local compositor = require("services/compositor")
 
 local M = {}
 
--- `t`: what(), from(), supports(what, place), act(what, place),
+-- The far end of the zoom's slider, times. Held as its logarithm, which is
+-- how a zoom looks even: from 1 to 2 as from 2 to 4.
+local ZOOM_MOST = 8
+
+-- `t`: output, what(), from(), supports(what, place), act(what, place),
 -- recent_colour(key), from the cell.
 function M.new(cell: any, t: { [string]: any }): { [string]: any }
     local function m(): { [string]: any } return cell.metrics() end
@@ -33,6 +39,8 @@ function M.new(cell: any, t: { [string]: any }): { [string]: any }
 
     local function for_text(): boolean return t.what() == "text" end
     local function for_colour(): boolean return t.what() == "colour" end
+    local function for_zoom(): boolean return t.what() == "zoom" end
+    local function row_width(): number return button_width() * 3 + button_gap() * 2 end
 
     -- One of the three places. Under Text the row reads OCR SCREEN · OCR
     -- REGION · DICTATION: text is never read from a window here, so that
@@ -127,6 +135,59 @@ function M.new(cell: any, t: { [string]: any }): { [string]: any }
         }
     end
 
+    -- The zoom takes the three places' row whole: how much larger its
+    -- screen is shown, around the pointer. Nothing is captured.
+    local function zoom(): number return compositor.zoom(t.output) end
+    local function zoom_label(text: any): any
+        return g.text {
+            text = text,
+            color = theme.text,
+            font = typography.technical,
+            size = function() return math.round(11 * f()) end,
+            weight = typography.weight_label,
+            tracking = 0.08,
+            tabular = true,
+        }
+    end
+    local function zoom_well(): any
+        local function inset(): number return 20 * f() end
+        local function inner(): number return row_width() - inset() * 2 end
+        return g.capsule {
+            present = for_zoom,
+            width = row_width,
+            height = button_height,
+            radius = function() return m().radius_panel end,
+            direction = "column",
+            align = "center",
+            justify = "center",
+            gap = function() return 14 * f() end,
+            fill = function() return colour.alpha(theme.lift(theme.background(), -0.01), 0.8) end,
+            rim_top = function() return theme.line() end,
+            rim_bottom = function() return theme.line() end,
+            g.box {
+                direction = "row",
+                justify = "between",
+                width = inner,
+                zoom_label("THIS SCREEN"),
+                zoom_label(function()
+                    local z = zoom()
+                    return if z < 1.01 then "OFF" else string.format("%.1f×", z)
+                end),
+            },
+            slider.new {
+                width = inner,
+                factor = f,
+                value = function() return math.log(zoom()) / math.log(ZOOM_MOST) end,
+                dimmed = function() return false end,
+                on_move = function(v: number)
+                    -- In steps of a twentieth: a drag asks no more often.
+                    local times = math.round(ZOOM_MOST ^ v * 20) / 20
+                    if math.abs(times - g.untracked(zoom)) > 0.01 then compositor.zoom_to(times, t.output) end
+                end,
+            },
+        }
+    end
+
     local function content(): any
         return g.box {
             direction = "column",
@@ -137,17 +198,21 @@ function M.new(cell: any, t: { [string]: any }): { [string]: any }
             segmented.new {
                 metrics = m,
                 options = function()
-                    return {
+                    local kinds = {
                         { key = "image", label = "Image" },
                         { key = "video", label = "Video" },
                         { key = "text", label = "Text" },
                         { key = "colour", label = "Colour" },
                     }
+                    if compositor.can_zoom() then table.insert(kinds, { key = "zoom", label = "Zoom" }) end
+                    return kinds
                 end,
                 current = t.what,
                 on_choose = function(key: string) config.set("capture.what", key) end,
             },
+            zoom_well(),
             g.box {
+                present = function() return not for_zoom() end,
                 direction = "row",
                 gap = button_gap,
                 source(1),
@@ -159,7 +224,7 @@ function M.new(cell: any, t: { [string]: any }): { [string]: any }
 
     return {
         panel = {
-            width = function() return button_width() * 3 + button_gap() * 2 + pad() * 2 end,
+            width = function() return row_width() + pad() * 2 end,
             height = function() return kinds_height() + row_gap() + button_height() + pad() * 2 end,
             content = content,
         },

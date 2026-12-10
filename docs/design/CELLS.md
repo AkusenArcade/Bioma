@@ -345,7 +345,7 @@ recording has a duration, and what has a duration needs a cell to say so.
 
 **At rest** — the icon alone. No number, no state colour.
 
-**Expanded** — what is captured on top (Image, Video, Text), where it is captured from below
+**Expanded** — what is captured on top (Image, Video, Text, Colour), where it is captured from below
 (Screen, Window, Region). Two independent choices, never a list of six. Under **Text** the row
 reads **OCR SCREEN · DICTATION · OCR REGION**: text is never recognised from a window, so the
 middle place is dictation's, with the same size and position and the `microphone` glyph.
@@ -353,6 +353,10 @@ Under **Colour** it reads **PICK · the last colour · the one before**: a colou
 point, which has no place to choose, so the places are the colours already taken — a 28 px disc of
 the colour itself where the icon would be, its hex as the label, `NONE` and an empty ring until
 there is one. A press on one copies it again.
+
+Under **Zoom**, where the compositor has one it can drive (Stroma), the three places give way to one
+well of their size: `THIS SCREEN` on the left, how many times larger it is shown on the right (`2.5×`,
+`OFF` at rest), and a slider under both, logarithmic from 1 to 8. Nothing is captured.
 
 **While recording** — the cell itself shows the elapsed time and a stop control, and is present
 even when its visibility is conditional. The dot pulses in the alert colour, because here the
