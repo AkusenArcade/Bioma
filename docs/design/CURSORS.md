@@ -102,6 +102,7 @@ pointer; the tees and angles get the resize arrow of their axis.
 | The palette settles; the colours and the loader's timing go to the builder | `services/Looks.qml` |
 | One SVG sheet per size, rendered by librsvg, premultiplied by ImageMagick | `scripts/cursors` |
 | XCursor files at 24, 32, 48, 64, 72 and 96 px; the aliases are symlinks | `$XDG_DATA_HOME/icons/bioma`, `bioma-cell`, `bioma-cell-primary` |
+| The drawings themselves as SVGs, for a compositor that draws the pointer at any size (KWin, Stroma under its zoom) | `cursors_scalable` in the same themes |
 | Nothing is rebuilt when the request and the drawings have not changed | the theme's `.stamp` |
 
 **Slots.** niri loads a cursor theme once per name. It reloads only when its `cursor` section

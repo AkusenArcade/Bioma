@@ -25,6 +25,11 @@
 # inherit everything from <id> — and after a build the shell moves the desktop
 # from one slot to the other, which is what makes the new colours appear.
 #
+# The drawings go beside the pictures too, as the SVGs KWin looks for
+# (cursors_scalable/<name>, with a metadata.json): a compositor that reads them
+# (KWin, Stroma) draws the pointer at any size, which is what keeps it sharp under
+# a screen zoom.
+#
 # Rendering is librsvg (rsvg-convert): one sheet per size holding every drawing
 # and every frame, then ImageMagick turns it into straight BGRA, the order an
 # XCursor image is stored in, and the alpha is multiplied in here. Not with
@@ -56,7 +61,7 @@ ROLES = ("background", "text", "primary", "cell", "rim", "line")
 
 # Bumped when the rendering changes in a way the drawings do not show, so the
 # themes on disk are rebuilt.
-RENDERER = 2
+RENDERER = 3
 
 
 # ---- Drawing --------------------------------------------------------------------
@@ -324,11 +329,34 @@ def write_theme(theme_id, theme, data, colours, timing, root):
         names = d["names"]
         with open(os.path.join(target, "cursors", names[0]), "wb") as handle:
             handle.write(xcursor(images))
+        write_drawing(painter, data, d, frames if animated else [0.0], delay, os.path.join(target, "cursors_scalable"))
         for alias in names[1:]:
-            os.symlink(names[0], os.path.join(target, "cursors", alias))
+            for folder in ("cursors", "cursors_scalable"):
+                os.symlink(names[0], os.path.join(target, folder, alias))
 
     with open(os.path.join(target, "index.theme"), "w", encoding="utf-8") as handle:
         handle.write(f"[Icon Theme]\nName={theme['name']}\nComment={theme['comment']}\n")
+
+
+def write_drawing(painter, data, drawing, frames, delay, root):
+    """The drawing as KWin's scalable cursors are: its SVG, or one per frame, and
+    the list of them with the hotspot, in the drawings' grid."""
+    folder = os.path.join(root, drawing["names"][0])
+    os.makedirs(folder)
+    grid = data["grid"]
+    hx, hy = hotspot(drawing)
+    listed = []
+    for i, sweep in enumerate(frames):
+        name = f"{drawing['id']}-{i + 1:02}.svg" if len(frames) > 1 else f"{drawing['id']}.svg"
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as handle:
+            handle.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{grid}" height="{grid}" '
+                         f'viewBox="0 0 {grid} {grid}">{painter.svg(drawing, "c", sweep)}</svg>')
+        entry = {"filename": name, "hotspot_x": round(hx, 3), "hotspot_y": round(hy, 3), "nominal_size": grid}
+        if len(frames) > 1:
+            entry["delay"] = delay
+        listed.append(entry)
+    with open(os.path.join(folder, "metadata.json"), "w", encoding="utf-8") as handle:
+        json.dump(listed, handle, indent=2)
 
 
 def slot(theme_id, theme, letter):
