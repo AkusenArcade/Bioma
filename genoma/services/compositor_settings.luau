@@ -89,6 +89,7 @@ local SETTINGS: { [string]: any } = {
         kind = "number", default = 0,
         hyprland = { read = "input:sensitivity", write = function(v: number) return { input = { sensitivity = v } } end },
         umbriel = { key = "input.mouse.sensitivity" },
+        stroma = { key = "input.mouse.accel-speed" },
     },
     mouse_flat = {
         kind = "bool", default = false,
@@ -96,31 +97,38 @@ local SETTINGS: { [string]: any } = {
             write = function(v: boolean) return { input = { accel_profile = if v then "flat" else "adaptive" } } end },
         umbriel = { key = "input.mouse.accel_profile", from = function(v: any) return v == "flat" end,
             to = function(v: boolean) return if v then "flat" else "adaptive" end },
+        stroma = { key = "input.mouse.accel-profile", from = function(v: any) return v == "flat" end,
+            to = function(v: boolean) return if v then "flat" else "adaptive" end },
     },
     mouse_natural = {
         kind = "bool", default = false,
         hyprland = { read = "input:natural_scroll", write = function(v: boolean) return { input = { natural_scroll = v } } end },
         umbriel = { key = "input.mouse.natural_scroll" },
+        stroma = { key = "input.mouse.natural-scroll" },
     },
     mouse_left = {
         kind = "bool", default = false,
         hyprland = { read = "input:left_handed", write = function(v: boolean) return { input = { left_handed = v } } end },
         umbriel = { key = "input.mouse.left_handed" },
+        stroma = { key = "input.mouse.left-handed" },
     },
     tap = {
         kind = "bool", default = true,
         hyprland = { read = "input:touchpad:tap_to_click", write = function(v: boolean) return { input = { touchpad = { tap_to_click = v } } } end },
         umbriel = { key = "input.touchpad.tap" },
+        stroma = { key = "input.touchpad.tap" },
     },
     touchpad_natural = {
         kind = "bool", default = false,
         hyprland = { read = "input:touchpad:natural_scroll", write = function(v: boolean) return { input = { touchpad = { natural_scroll = v } } } end },
         umbriel = { key = "input.touchpad.natural_scroll" },
+        stroma = { key = "input.touchpad.natural-scroll" },
     },
     typing = {
         kind = "bool", default = true,
         hyprland = { read = "input:touchpad:disable_while_typing", write = function(v: boolean) return { input = { touchpad = { disable_while_typing = v } } } end },
         umbriel = { key = "input.touchpad.disable_while_typing" },
+        stroma = { key = "input.touchpad.disable-while-typing" },
     },
     opacity_focused = {
         kind = "number", default = 1,
