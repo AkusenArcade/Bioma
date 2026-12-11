@@ -18,6 +18,7 @@ local theme = require("core/theme")
 local typography = require("core/typography")
 local page = require("components/page")
 local amount_mod = require("components/amount")
+local zones_mod = require("components/zones")
 local switch = require("components/switch")
 local choice_mod = require("components/choice")
 local segmented = require("components/segmented")
@@ -459,7 +460,138 @@ function M.new(t: { [string]: any }): any
         settings.add_rule(choice.app_id)
         open_rule.value = choice.app_id
     end
+    -- ---- Zones (Stroma) -------------------------------------------------
+    --
+    -- The workspace this page is over, divided by a preset or whole; how
+    -- it is divided now, saved by name.
+    local saving = g.signal(false)
+    local preset_text = g.signal("")
+    local preset_node, preset_field = field_mod.new {
+        text = preset_text,
+        width = function() return p.inner() - 120 * f() end,
+        font = typography.expressive,
+        size = function() return m().font_secondary end,
+        placeholder = "A name",
+        taking = function() return saving.value end,
+    }
+    local function here(): any return compositor.active_workspace_for_output(t.output) end
+    local function wanted_name(): string return string.match(preset_text.value, "^%s*(.-)%s*$") or "" end
+    local function save_preset()
+        local ws, wanted = g.untracked(here), g.untracked(wanted_name)
+        if not ws or settings.preset_problem(wanted) ~= "" then return end
+        settings.save_preset(ws.id, wanted)
+        saving.value = false
+    end
+    local function screen(): { w: number, h: number }
+        for _, o in monitors.outputs() do
+            if o.name == t.output then return { w = o.mode_width or 1920, h = o.mode_height or 1080 } end
+        end
+        return { w = 1920, h = 1080 }
+    end
+    local function card(item: () -> any): any
+        local preset = g.untracked(item)
+        local whole = preset.name == ""
+        local function chosen(): boolean
+            local ws = here()
+            return ws ~= nil and ws.preset == preset.name
+        end
+        local hovered = g.signal(false)
+        local function wide(): number return 118 * f() end
+        return g.capsule {
+            id = "preset-" .. preset.name,
+            role = "button",
+            name = if whole then "Whole" else preset.name,
+            width = wide,
+            padding = function() return 8 * f() end,
+            direction = "column",
+            align = "center",
+            gap = function() return 7 * f() end,
+            radius = function() return m().radius_well end,
+            fill = function() return if hovered.value then colour.alpha(theme.text(), 0.05) else CLEAR end,
+            rim_top = function() return if chosen() then theme.primary() else colour.alpha(theme.control_edge(), 0.7) end,
+            rim_bottom = function() return if chosen() then theme.primary() else colour.alpha(theme.control_edge(), 0.7) end,
+            on_hover = function(on_: boolean) hovered.value = on_ end,
+            on_click = function()
+                local ws = g.untracked(here)
+                if ws then settings.give_preset(ws.id, if whole then "none" else preset.name) end
+            end,
+            zones_mod.new {
+                parts = if whole then { { x = 0, y = 0, w = 1, h = 1, main = true } } else zones_mod.parts(preset, g.untracked(screen)),
+                width = function() return wide() - 16 * f() end,
+                height = function() return 52 * f() end,
+                gap = function() return 3 * f() end,
+                radius = function() return 4 * f() end,
+                lit = chosen,
+            },
+            g.text {
+                text = if whole then "WHOLE" else string.upper(preset.name),
+                color = function() return if chosen() then theme.primary() else theme.text() end,
+                font = typography.technical,
+                size = function() return m().font_meta end,
+                tracking = typography.label_tracking,
+                max_width = function() return wide() - 16 * f() end,
+            },
+        }
+    end
+    local zones = section("ZONES", nil, {
+        line(function()
+            local ws = here()
+            local which = if ws == nil then "" elseif ws.name ~= "" then ws.name else tostring(ws.idx)
+            return "How workspace " .. which .. " of " .. t.output .. " is divided. A line between two zones is dragged to give one more room."
+        end),
+        p.flow {
+            width = p.inner,
+            items = function()
+                local out = { { name = "", zones = {} } }
+                for _, preset in settings.presets() do table.insert(out, preset) end
+                return out
+            end,
+            -- Drawn again when what it says changes.
+            key = function(preset: any) return preset.name .. g.to_json(preset.zones) end,
+            chip = card,
+        },
+        g.box {
+            width = p.inner,
+            direction = "row",
+            align = "center",
+            justify = "between",
+            g.box { present = function() return saving.value end, preset_node },
+            g.box { present = function() return not saving.value end, p.label("AS IT IS NOW") },
+            choice_mod.new {
+                label = function() return if saving.value then "SAVE" else "SAVE AS" end,
+                kind = function() return if saving.value then "primary" else "plain" end,
+                metrics = m,
+                dimmed = function() return saving.value and settings.preset_problem(wanted_name()) ~= "" end,
+                on_click = function()
+                    if g.untracked(function() return saving.value end) then
+                        save_preset()
+                    else
+                        adding.value = false
+                        commit_name()
+                        preset_field.set("")
+                        saving.value = true
+                    end
+                end,
+            },
+        },
+        g.box {
+            present = function() return saving.value and wanted_name() ~= "" and settings.preset_problem(wanted_name()) ~= "" end,
+            line(function() return settings.preset_problem(wanted_name()) end, theme.alert),
+        },
+    }, settings.has_zones)
+
     t.keyed(function(key: string, typed: string?, mods: { [string]: any }): boolean
+        if g.untracked(function() return saving.value end) then
+            if key == "Escape" then
+                saving.value = false
+                return true
+            end
+            if key == "Return" or key == "KP_Enter" then
+                save_preset()
+                return true
+            end
+            return preset_field.key(key, typed, mods)
+        end
         if g.untracked(function() return naming.value end) ~= "" then
             if key == "Escape" then
                 naming.value = ""
@@ -496,6 +628,7 @@ function M.new(t: { [string]: any }): any
             local r, out = rule(), {}
             if r.opacity then table.insert(out, math.round(r.opacity * 100) .. "% opaque in focus") end
             if r.floating then table.insert(out, "floating") end
+            if r.rack then table.insert(out, "dialogs in a rack") end
             if r.width then table.insert(out, math.round(r.width * 100) .. "% wide") end
             if r.workspace then table.insert(out, "on " .. r.workspace) end
             return if #out > 0 then table.concat(out, " · ") else "nothing set yet"
@@ -591,6 +724,20 @@ function M.new(t: { [string]: any }): any
                         amount_of(function() local o = rule().opacity return if o then o * 100 else nil end,
                             function(v: number) set("opacity", v / 100) end, 10, 100, 5, "%", inner),
                         "opacity"),
+                },
+                g.box {
+                    present = function() return settings.rule_supports("rack") end,
+                    width = inner,
+                    direction = "row",
+                    align = "center",
+                    meta("DIALOGS IN A RACK", theme.text_muted),
+                    g.box { grow = 1 },
+                    switch.new {
+                        on = function() return rule().rack == true end,
+                        factor = f,
+                        dimmed = busy,
+                        on_toggle = function(value: boolean) set("rack", if value then true else nil) end,
+                    },
                 },
                 g.box {
                     width = inner,
@@ -897,7 +1044,7 @@ function M.new(t: { [string]: any }): any
     }, function() return settings.name == "stroma" end)
 
     settings.look()
-    return p.column { error_line, gaps, border, follows, layout, hot_corners, restore, numlock, mouse, touchpad, opacity, workspaces, rules, allowed }
+    return p.column { error_line, gaps, border, follows, layout, zones, hot_corners, restore, numlock, mouse, touchpad, opacity, workspaces, rules, allowed }
 end
 
 return M

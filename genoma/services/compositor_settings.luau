@@ -174,7 +174,7 @@ end
 -- to a named workspace, give its column's width or its opacity with the
 -- focus.
 function M.rule_supports(field: string): boolean
-    if name == "stroma" then return field == "floating" or field == "workspace" or field == "opacity" or field == "width" end
+    if name == "stroma" then return field == "floating" or field == "workspace" or field == "opacity" or field == "width" or field == "rack" end
     return true
 end
 
@@ -304,7 +304,7 @@ end
 -- it, else by Hyprland's number or, on Umbriel, its monitor and place, "DP-1:2".
 
 M.layouts = if name == "umbriel" then { "scrolling", "dwindle", "master", "stacking" }
-    elseif name == "stroma" then { "scrolling", "dwindle" }
+    elseif name == "stroma" then { "scrolling", "dwindle", "monocle" }
     else { "dwindle", "master", "scrolling", "monocle" }
 -- The file a person writes, which Bioma's are included from.
 M.main = if name == "umbriel" or name == "stroma" then "config.toml" else "hyprland.lua"
@@ -486,14 +486,67 @@ local function stroma_rooms_and_rules(): { string }
         -- every window's.
         if r.opacity then table.insert(parts, "opacity = " .. number_text(r.opacity)) end
         if r.width then table.insert(parts, "width = " .. number_text(r.width)) end
-        if #parts > 0 then
+        local function rule(extra: { string })
             table.insert(out, "[[rule]]")
             table.insert(out, "app-id = " .. toml_value("^" .. escaped(r.app) .. "$"))
-            for _, part in parts do table.insert(out, part) end
+            for _, part in extra do table.insert(out, part) end
             table.insert(out, "")
         end
+        if #parts > 0 then rule(parts) end
+        -- Its dialogs alone: a plugin's windows, a palette's.
+        if r.rack then rule({ 'kind = "dialog"', "rack = true" }) end
     end
     return out
+end
+
+-- ---- Zones (Stroma) -----------------------------------------------------------------
+--
+-- A workspace divided into zones by a preset (Stroma's `[presets.NAME]`,
+-- its own among them), given to one that is open; how one is divided now,
+-- saved by name. Nothing of it is Bioma's to keep: Stroma writes
+-- `presets.toml` itself.
+
+function M.has_zones(): boolean return name == "stroma" end
+local presets = g.signal({} :: { any })
+-- { name, split, zones }, by name.
+function M.presets(): { any } return presets.value end
+function M.refresh_presets()
+    if not M.has_zones() then return end
+    local text = ""
+    g.process {
+        command = { "stroma", "config", "get", "presets" },
+        on_line = function(line: string) text = string.match(line, "^presets\t(.*)$") or text end,
+        on_exit = function()
+            local ok, all = pcall(g.parse_json, text)
+            if not ok or type(all) ~= "table" then return end
+            local list = {}
+            for n, p in all do table.insert(list, { name = n, split = p.split, zones = p.zones or {} }) end
+            table.sort(list, function(a, b) return a.name < b.name end)
+            presets.value = list
+        end,
+    }
+end
+local function act(...: string)
+    local command = { "stroma", "msg", "action", ... }
+    g.lasting(function() return g.process { command = command } end)
+end
+-- The workspace takes the focus first: Stroma divides the one that has it.
+local function to(workspace: string, ...: string)
+    act("show-room", workspace)
+    act(...)
+end
+function M.give_preset(workspace: string, preset: string) to(workspace, "room-preset", preset) end
+-- Why a preset cannot be called so, or "".
+function M.preset_problem(wanted: string): string
+    if not string.match(wanted, "^[%w_-]+$") then return "A name has letters, figures, - and _." end
+    if wanted == "none" or wanted == "next" or wanted == "prev" then return "That word is one of Stroma's." end
+    return ""
+end
+function M.save_preset(workspace: string, wanted: string)
+    if M.preset_problem(wanted) ~= "" then return end
+    to(workspace, "save-preset", wanted)
+    -- Once Stroma has read it back.
+    g.after(1.2, M.refresh_presets)
 end
 
 -- ---- Hot corners by monitor (Stroma) ----------------------------------------------
@@ -800,6 +853,7 @@ function M.has_touchpad(): boolean return touchpad.value end
 local looked = false
 function M.look()
     M.refresh()
+    M.refresh_presets()
     if looked then return end
     looked = true
     local found = false

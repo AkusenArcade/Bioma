@@ -56,6 +56,8 @@ local function record(ws: any): any
         is_urgent = ws.urgent == true,
         vacant = ws.vacant == true,
         active_window_id = ws.active_window or "",
+        -- What divides it into zones: Stroma's.
+        preset = ws.preset or "",
     }
 end
 
