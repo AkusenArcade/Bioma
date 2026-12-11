@@ -15,7 +15,7 @@ local timing = require("core/timing")
 
 local M = {}
 
--- "volume" | "brightness" | "layout" | "performance" | "focus" | "" while
+-- "volume" | "brightness" | "layout" | "modifiers" | "performance" | "focus" | "" while
 -- nothing is said.
 local kind = g.signal("")
 local output = g.signal("")
@@ -90,6 +90,15 @@ function M.start()
         local was = was_focused
         was_focused = on
         if was ~= nil and was ~= on then M.say("focus") end
+    end)
+
+    -- Sticky keys: the modifiers kept, said as they change. One is let go
+    -- by the key it was for, which says nothing more.
+    local keyboard = require("services/keyboard")
+    g.watch(function(): string
+        return table.concat(keyboard.latched(), "+") .. ";" .. table.concat(keyboard.locked(), "+")
+    end, function(now: string)
+        if now ~= ";" then M.say("modifiers") end
     end)
 
     -- The keyboard reports a switch only after its first reading.

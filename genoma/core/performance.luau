@@ -44,6 +44,17 @@ end
 g.process { command = { "gsettings", "get", "org.gnome.desktop.interface", "enable-animations" }, on_line = heard }
 g.process { command = { "gsettings", "monitor", "org.gnome.desktop.interface", "enable-animations" }, on_line = heard }
 function M.reduced(): boolean return not animations.value end
+-- The same, said from here, where the programs hear it too; its newer
+-- name with it, where the desktop's schemas have it.
+function M.set_reduced(on: boolean)
+    animations.value = not on
+    g.lasting(function() return g.process { command = { "gsettings", "set", "org.gnome.desktop.interface", "enable-animations", if on then "false" else "true" } } end)
+    g.lasting(function() return g.process {
+        command = { "gsettings", "set", "org.gnome.desktop.a11y.interface", "reduced-motion", if on then "reduce" else "no-preference" },
+        -- A schema without the key says so, and that is all.
+        on_error_line = function() end,
+    } end)
+end
 
 function M.instant(): boolean return M.lever("transitions") or M.reduced() end
 function M.sparse(): boolean return M.lever("polling") end

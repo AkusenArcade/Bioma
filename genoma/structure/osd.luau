@@ -47,7 +47,7 @@ function M.node(output: string, size: { width: number, height: number }): any
     local dial_size, figure_width, slider_width = 56 * f, 62 * f, 168 * f
     local gap, side, glyph_size = 20 * f, 23 * f, 28 * f
 
-    local function plain(): boolean return kind.value == "layout" or kind.value == "performance" or kind.value == "focus" end
+    local function plain(): boolean return kind.value == "layout" or kind.value == "modifiers" or kind.value == "performance" or kind.value == "focus" end
     -- A mode being said, and whether it is on: its glyph is muted once off.
     local function mode_off(): boolean
         if kind.value == "performance" then return not performance.active() end
@@ -64,12 +64,31 @@ function M.node(output: string, size: { width: number, height: number }): any
         return if is_brightness() then math.round(brightness.brightness() * 100) else audio.volume_percent()
     end
 
+    -- What sticky keys keep, remembered while the display leaves: the key
+    -- they were for takes them.
+    local kept = g.signal({ latched = {} :: { string }, locked = {} :: { string } })
+    g.watch(function() return { latched = keyboard.latched(), locked = keyboard.locked() } end, function(now: any)
+        if #now.latched + #now.locked > 0 then kept.value = now end
+    end)
+    local function kept_code(): string
+        local names = {}
+        for _, n in kept.value.locked do table.insert(names, string.upper(n)) end
+        for _, n in kept.value.latched do table.insert(names, string.upper(n)) end
+        return table.concat(names, " + ")
+    end
+    local function kept_words(): string
+        if #kept.value.locked == 0 then return "for the next key" end
+        return if #kept.value.latched == 0 then "until tapped again" else string.upper(kept.value.locked[1]) .. " until tapped again"
+    end
+
     local function code(): string
+        if kind.value == "modifiers" then return kept_code() end
         if kind.value == "performance" then return if performance.active() then "ON" else "OFF" end
         if kind.value == "focus" then return if focus_mode.active() then "ON" else "OFF" end
         return keyboard.current_code()
     end
     local function name(): string
+        if kind.value == "modifiers" then return kept_words() end
         if kind.value == "performance" then
             local reason = performance.reason()
             return "Performance mode" .. (if performance.active() and reason ~= "by hand" then ", " .. reason else "")

@@ -15,10 +15,9 @@
 -- setting never touched here is left to them.
 local g = require("@genoma")
 local theme = require("core/theme")
-local timing = require("core/timing")
 local typography = require("core/typography")
 local page = require("components/page")
-local slider = require("components/slider")
+local amount_mod = require("components/amount")
 local switch = require("components/switch")
 local choice_mod = require("components/choice")
 local segmented = require("components/segmented")
@@ -60,58 +59,10 @@ function M.new(t: { [string]: any }): any
         return "As " .. settings.title .. "'s own files say; a change here goes in " .. settings.file .. "."
     end
 
-    -- A slider with its figure (settings_niri.luau's): written once the
-    -- hand rests.
     local function amount_of(value: () -> number?, set: (number) -> (), from: number, to: number, step: number, unit: string, width: (() -> number)?): any
-        local function w(): number return if width then width() else p.inner() end
-        local held = g.signal(nil :: number?)
-        local timer: any = nil
-        local function shown(): number?
-            local h = held.value
-            if h ~= nil then return h end
-            return value()
-        end
-        return g.box {
-            width = w,
-            height = function() return 28 * f() end,
-            direction = "row",
-            align = "center",
-            gap = function() return 12 * f() end,
-            slider.new {
-                width = function() return w() - 64 * f() - 12 * f() end,
-                factor = f,
-                dimmed = busy,
-                value = function() local v = shown() return if v then (v - from) / (to - from) else 0 end,
-                on_move = function(fraction: number)
-                    local v = math.round((from + fraction * (to - from)) / step) * step
-                    held.value = v
-                    if timer then timer:stop() end
-                    timer = g.after(timing.seconds.debounce, function()
-                        timer = nil
-                        set(v)
-                        g.after(1.2, function()
-                            if timer == nil and g.untracked(function() return held.value end) == v then held.value = nil end
-                        end)
-                    end)
-                end,
-            },
-            g.box {
-                width = function() return 64 * f() end,
-                justify = "end",
-                g.text {
-                    text = function()
-                        local v = shown()
-                        if v == nil then return "—" end
-                        local r = math.round(v * 10) / 10
-                        if r == 0 then r = 0 end -- not -0
-                        return tostring(r) .. unit
-                    end,
-                    color = theme.text,
-                    font = typography.technical,
-                    size = function() return m().font_secondary end,
-                    tabular = true,
-                },
-            },
+        return amount_mod.new {
+            value = value, set = set, from = from, to = to, step = step, unit = unit,
+            width = width or p.inner, metrics = m, dimmed = busy,
         }
     end
     local function amount(id: string, from: number, to: number, step: number, unit: string, scale: number?): any

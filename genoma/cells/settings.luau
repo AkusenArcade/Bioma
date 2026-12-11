@@ -51,6 +51,7 @@ local CATEGORIES = {
     { key = "keybinds", label = "KEYBINDS", glyph = "keyboard", hint = "shortcuts · " .. (KEYS_IN[running] or "none"), width = 560 },
     { key = "session", label = "SESSION", glyph = "lock", hint = "locking, power profile", width = 540 },
     { key = "sounds", label = "SOUNDS", glyph = "sounds", hint = "events, volume", width = 540 },
+    { key = "accessibility", label = "ACCESSIBILITY", glyph = "accessibility", hint = if running == "stroma" then "motion, keys, colours" else "motion", width = 560 },
     { key = "apps", label = "APPS", glyph = "launcher", hint = "browser, terminal, files", width = 560 },
     { key = "modes", label = "MODES", glyph = "performance", hint = "focus, performance", width = 560 },
     { key = "actions", label = "ACTIONS", glyph = "actions", hint = "the ring at the pointer", width = 600 },
@@ -61,6 +62,7 @@ if OWN then table.insert(CATEGORIES, 7, OWN) end
 -- The pages written on Genoma so far, by category.
 local PAGES = {
     about = "cells/settings_about",
+    accessibility = "cells/settings_accessibility",
     actions = "cells/settings_actions",
     appearance = "cells/settings_appearance",
     apps = "cells/settings_apps",
@@ -108,8 +110,6 @@ return {
         local function f(): number return m().factor end
         local function mark_size(): number return 20 * f() end
         local function capsule_width(): number return 240 * f() end
-        local function capsule_height(): number return 64 * f() end
-        local function pitch(): number return 76 * f() end
         local function glyph_size(): number return 26 * f() end
         local function padding(): number return 14 * f() end
 
@@ -133,6 +133,19 @@ return {
             if in_setup() then return setup.steps() end
             return if in_news() then news.steps() else CATEGORIES
         end
+        -- The column from its cell to the screen's far edge: where that is too
+        -- short for the capsules at their size they are drawn in, all alike.
+        local function room(): number
+            for _, o in g.outputs() do
+                if o.name == cell.output and o.height then
+                    local s = m()
+                    return o.height - s.margin_edge * 2 - s.tissue_padding * 2 - s.cell_height - s.gap
+                end
+            end
+            return math.huge
+        end
+        local function pitch(): number return math.min(76 * f(), (room() + 12 * f()) / #entries()) end
+        local function capsule_height(): number return pitch() - 12 * f() end
         local function current(): string
             if in_setup() then return setup.step() end
             return if in_news() then news.step() else chosen.value

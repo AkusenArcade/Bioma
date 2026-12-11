@@ -17,6 +17,11 @@ function M.loaded(): { string } return compositor.keyboard.layouts end
 function M.current(): string return compositor.keyboard.name or "" end
 function M.current_index(): number return compositor.keyboard.current or 0 end
 
+-- Sticky keys' modifiers kept for the next key, and until they are pressed
+-- again (Stroma's; a Genoma that does not tell them has none).
+function M.latched(): { string } return (compositor.keyboard :: any).latched or {} end
+function M.locked(): { string } return (compositor.keyboard :: any).locked or {} end
+
 -- A change of layout seen, not the first one read.
 local listeners: { () -> () } = {}
 function M.on_switched(f: () -> ()) table.insert(listeners, f) end

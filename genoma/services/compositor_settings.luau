@@ -130,6 +130,14 @@ local SETTINGS: { [string]: any } = {
         umbriel = { key = "input.touchpad.disable_while_typing" },
         stroma = { key = "input.touchpad.disable-while-typing" },
     },
+    -- Stroma's helps for eyes and hands (its `[accessibility]`), on the
+    -- ACCESSIBILITY page.
+    sticky_keys = { kind = "bool", default = false, stroma = { key = "accessibility.sticky-keys" } },
+    slow_keys = { kind = "number", default = 0, stroma = { key = "accessibility.slow-keys" } },
+    bounce_keys = { kind = "number", default = 0, stroma = { key = "accessibility.bounce-keys" } },
+    colour_filter = { kind = "text", default = "none", stroma = { key = "accessibility.colour-filter" } },
+    find_pointer = { kind = "bool", default = true, stroma = { key = "accessibility.find-pointer" } },
+    reduced_motion = { kind = "bool", default = false, stroma = { key = "accessibility.reduced-motion" } },
     opacity_focused = {
         kind = "number", default = 1,
         hyprland = { read = "decoration:active_opacity", write = function(v: number) return { decoration = { active_opacity = v } } end },
