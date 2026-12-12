@@ -2,7 +2,9 @@
 -- Settings → Niri (cells/settings/SettingsNiri.qml at 11bb81e): a few of
 -- niri's settings without opening niri's files (the gaps, the focus ring,
 -- the focus following the pointer, the named workspaces, what starts with
--- the session, and what the window rules say about each application).
+-- the session, and what the window rules say about each application),
+-- the user's services that start with it (SERVICES, cells/settings_startup.luau),
+-- and a search at the top that keeps the wells answering to what is typed.
 --
 -- One well per setting, a line in IBM Plex Serif saying what the current choice
 -- does and in which file it is written, rows that open on what they hold.
@@ -25,6 +27,8 @@ local field_mod = require("components/field")
 local niri_settings = require("services/niri_settings")
 local monitors = require("services/monitors")
 local compositor = require("services/compositor")
+local startup_mod = require("cells/settings_startup")
+local WORDS = require("cells/settings_words")
 
 local M = {}
 
@@ -114,7 +118,11 @@ end
 -- `t`: metrics(), width(), height(), keyed(handler).
 function M.new(t: { [string]: any }): any
     local p = page.new(t)
-    local f, line, section = p.factor, p.line, p.section
+    local f, line = p.factor, p.line
+    -- Each well found by the search by its label and what it is about.
+    local function section(label: string, trailing: any?, body: { any }, present: (() -> boolean)?): any
+        return p.section(label, trailing, body, present, WORDS[label])
+    end
     local function m(): any return t.metrics() end
     local function busy(): boolean return niri_settings.busy() end
     local function muted(text: () -> string): any return line(text, theme.text_muted) end
@@ -186,55 +194,7 @@ function M.new(t: { [string]: any }): any
         return p.tool(icon, TOOL_NAMES[icon] or icon, dimmed, on_click, busy)
     end
 
-    -- A row that opens on what it holds: its icon, its name, a summary, and
-    -- its tools at the end.
-    local function headline(a: { [string]: any }): any
-        local hovered = g.signal(false)
-        return g.capsule {
-            role = "button",
-            width = p.inner,
-            height = function() return 34 * f() end,
-            direction = "row",
-            align = "center",
-            gap = function() return 10 * f() end,
-            padding_left = function() return 10 * f() end,
-            padding_right = function() return 4 * f() end,
-            radius = function() return metrics_mod.radius_for(34 * f(), m()) end,
-            fill = function()
-                if a.open() then return colour.alpha(theme.primary(), 0.10) end
-                return if hovered.value and a.openable then colour.alpha(theme.text(), 0.05) else CLEAR
-            end,
-            rim_top = CLEAR,
-            rim_bottom = CLEAR,
-            on_hover = function(on: boolean) hovered.value = on end,
-            on_click = a.on_click,
-            g.icon { present = function() return a.icon and a.icon() ~= "" end, width = function() return 18 * f() end, height = function() return 18 * f() end, icon = function() return if a.icon then a.icon() else "" end },
-            g.text {
-                text = a.name,
-                color = function() return if a.faint and a.faint() then theme.text_faint() else theme.text() end,
-                font = typography.expressive,
-                size = function() return m().font_secondary end,
-                max_width = function() return p.inner() * 0.4 end,
-            },
-            g.text {
-                text = a.summary,
-                color = theme.text_muted,
-                font = typography.technical,
-                size = function() return m().font_meta end,
-                tracking = typography.label_tracking,
-                max_width = function() return p.inner() * 0.35 end,
-            },
-            g.box { grow = 1 },
-            g.box {
-                direction = "row",
-                align = "center",
-                gap = function() return 2 * f() end,
-                opacity = function() return if hovered.value or a.open() then 1 else theme.tool_rest end,
-                table.unpack(a.tools or {}),
-            },
-            a.trailing,
-        }
-    end
+    local headline = p.headline
 
     -- ---- Fields and the picker -----------------------------------------------------
 
@@ -378,7 +338,12 @@ function M.new(t: { [string]: any }): any
         start(which, "")
     end
 
-    t.keyed(function(name: string, typed: string?, mods: { [string]: any }): boolean
+    -- SERVICES (cells/settings_startup.luau; niri's AT STARTUP is its own,
+    -- below); its fields take the keys before the page's.
+    local starting = startup_mod.new(p, m, "niri")
+
+    p.keyed(function(name: string, typed: string?, mods: { [string]: any }): boolean
+        if starting.key(name, typed, mods) then return true end
         local which = g.untracked(function() return typing.value end)
         if which == "" then return false end
         if name == "Escape" then
@@ -975,7 +940,7 @@ function M.new(t: { [string]: any }): any
     })
 
     niri_settings.look_for_touchpad()
-    return p.column { error_line, gaps, ring, follows, centre, hot_corners, mouse, touchpad, opacity, workspaces, startup, rules }
+    return p.column { p.search_bar(), error_line, gaps, ring, follows, centre, hot_corners, mouse, touchpad, opacity, workspaces, startup, starting.services, rules }
 end
 
 return M

@@ -1,0 +1,233 @@
+#!/usr/bin/env bash
+# What starts with the session: the XDG autostart entries and the user's
+# systemd services (Settings → the compositor's page, STARTUP and SERVICES).
+#
+#     autostart list                  every line below, for services/autostart.luau
+#     autostart add FILE              an application's desktop entry starts too
+#     autostart add-command LINE      a command line of one's own starts too
+#     autostart on|off ID             an entry (its file name) on or off
+#     autostart remove ID             a person's own entry taken away
+#     autostart enable|disable UNIT   a user service started with the session or not
+#
+# Entries are the XDG way: ~/.config/autostart over $XDG_CONFIG_DIRS/autostart
+# (/etc/xdg), the same name in the first hiding the other. The session starts
+# them through xdg-desktop-autostart.target (systemd-xdg-autostart-generator),
+# which niri-session and Stroma's session target ask for: an entry with
+# Hidden=true or X-GNOME-Autostart-enabled=false is not started, nor one whose
+# OnlyShowIn / NotShowIn leave the desktop out, nor one whose TryExec is
+# missing. A system entry is turned off by a copy of it in the user's folder
+# with Hidden=true, marked X-Bioma-Hidden so turning it on again takes the copy
+# away. After every change the user manager reads the folders again
+# (daemon-reload), so the next session sees it even if the manager outlives
+# this one.
+#
+# Services are those a person can enable: a [Install] section (enabled or
+# disabled), not a template, not one a socket or D-Bus starts on demand, not
+# systemd's or D-Bus's own. Enabling one does not start it now, nor does
+# disabling stop it.
+set -u
+
+user_dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+scripts_dir="${XDG_DATA_HOME:-$HOME/.local/share}/bioma/startup"
+IFS=: read -r -a config_dirs <<< "${XDG_CONFIG_DIRS:-/etc/xdg}"
+IFS=: read -r -a desktops <<< "${XDG_CURRENT_DESKTOP:-}"
+
+# The value of KEY in the [Desktop Entry] group of FILE.
+key() {
+    awk -v k="$2" '
+        /^\[/ { group = ($0 == "[Desktop Entry]"); next }
+        group && index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }
+    ' "$1"
+}
+
+# FILE with KEY=VALUE in its [Desktop Entry] group, in place of any before.
+set_key() {
+    local tmp
+    tmp="$(mktemp "${1}.XXXXXX")" || return 1
+    awk -v k="$2" -v v="$3" '
+        /^\[/ {
+            if (group && !done) { print k "=" v; done = 1 }
+            group = ($0 == "[Desktop Entry]")
+            print
+            next
+        }
+        group && index($0, k "=") == 1 { if (!done) { print k "=" v; done = 1 }; next }
+        { print }
+        END { if (group && !done) print k "=" v }
+    ' "$1" > "$tmp" && mv "$tmp" "$1"
+}
+
+# FILE without KEY in its [Desktop Entry] group.
+drop_key() {
+    local tmp
+    tmp="$(mktemp "${1}.XXXXXX")" || return 1
+    awk -v k="$2" '
+        /^\[/ { group = ($0 == "[Desktop Entry]") }
+        group && index($0, k "=") == 1 { next }
+        { print }
+    ' "$1" > "$tmp" && mv "$tmp" "$1"
+}
+
+# Whether a list of desktops (OnlyShowIn's, NotShowIn's) names this one.
+names_here() {
+    local list="$1" d
+    for d in "${desktops[@]}"; do
+        [ -n "$d" ] && case ";$list;" in *";$d;"*) return 0 ;; esac
+    done
+    return 1
+}
+
+# The system file of an entry, the first folder's.
+system_file() {
+    local dir
+    for dir in "${config_dirs[@]}"; do
+        [ -f "$dir/autostart/$1" ] && { printf '%s\n' "$dir/autostart/$1"; return 0; }
+    done
+    return 1
+}
+
+reload() { systemctl --user daemon-reload >/dev/null 2>&1 || true; }
+
+clean() { printf '%s' "$1" | tr '\t\n' '  '; }
+
+list_entries() {
+    declare -A seen=()
+    local dir file id origin hidden enabled here only not try name
+    for dir in "$user_dir" "${config_dirs[@]/%//autostart}"; do
+        [ -d "$dir" ] || continue
+        for file in "$dir"/*.desktop; do
+            [ -f "$file" ] || continue
+            id="${file##*/}"
+            [ -n "${seen[$id]:-}" ] && continue
+            seen[$id]=1
+            if [ "$dir" = "$user_dir" ]; then
+                if system_file "$id" >/dev/null; then origin=override; else origin=user; fi
+            else
+                origin=system
+            fi
+            [ "$(key "$file" Type)" = "Application" ] || [ -z "$(key "$file" Type)" ] || continue
+            hidden="$(key "$file" Hidden)"
+            enabled=1
+            [ "$hidden" = "true" ] && enabled=0
+            [ "$(key "$file" X-GNOME-Autostart-enabled)" = "false" ] && enabled=0
+            here=1
+            only="$(key "$file" OnlyShowIn)"
+            not="$(key "$file" NotShowIn)"
+            [ -n "$only" ] && ! names_here "$only" && here=0
+            [ -n "$not" ] && names_here "$not" && here=0
+            [ "$(key "$file" X-systemd-skip)" = "true" ] && here=0
+            try="$(key "$file" TryExec)"
+            [ -n "$try" ] && ! command -v "$try" >/dev/null 2>&1 && here=0
+            # A copy that only hides a system entry is said as that entry,
+            # off.
+            name="$(key "$file" Name)"
+            printf 'app\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$origin" "$enabled" "$here" \
+                "$(clean "${name:-${id%.desktop}}")" "$(clean "$(key "$file" Icon)")" \
+                "$(clean "$(key "$file" Exec)")" "$(clean "$(key "$file" Comment)")"
+        done
+    done
+}
+
+list_services() {
+    local units=() unit state
+    while read -r unit state _; do
+        case "$state" in enabled|disabled) ;; *) continue ;; esac
+        case "$unit" in *@.service|systemd-*|dbus-*) continue ;; esac
+        units+=("$unit")
+    done < <(systemctl --user list-unit-files --type=service --no-legend --no-pager 2>/dev/null)
+    [ ${#units[@]} -gt 0 ] || return 0
+    systemctl --user show -p Id,Description,ActiveState,UnitFileState,TriggeredBy --no-pager -- "${units[@]}" 2>/dev/null |
+        awk -F= '
+            function flush() {
+                if (id != "" && triggered == "") printf "svc\t%s\t%s\t%s\t%s\n", id, (file == "enabled" ? 1 : 0), (active == "active" ? 1 : 0), desc
+                id = ""; desc = ""; active = ""; file = ""; triggered = ""
+            }
+            $0 == "" { flush(); next }
+            $1 == "Id" { id = substr($0, 4) }
+            $1 == "Description" { desc = substr($0, 13); gsub(/\t/, " ", desc) }
+            $1 == "ActiveState" { active = $2 }
+            $1 == "UnitFileState" { file = $2 }
+            $1 == "TriggeredBy" { triggered = substr($0, 13) }
+            END { flush() }
+        '
+}
+
+case "${1:-}" in
+    list)
+        printf 'session\t%s\n' "$(systemctl --user is-active xdg-desktop-autostart.target 2>/dev/null || true)"
+        list_entries
+        list_services
+        ;;
+    add)
+        src="${2:?a desktop entry}"
+        [ -f "$src" ] || { echo "autostart: no file $src" >&2; exit 1; }
+        mkdir -p "$user_dir"
+        id="${src##*/}"
+        cp -f -- "$src" "$user_dir/$id"
+        drop_key "$user_dir/$id" Hidden
+        drop_key "$user_dir/$id" X-Bioma-Hidden
+        drop_key "$user_dir/$id" X-GNOME-Autostart-enabled
+        reload
+        ;;
+    add-command)
+        # A command line of a person's own: kept as it was typed in a script
+        # of its own ($XDG_DATA_HOME/bioma/startup), which the entry runs by
+        # sh. Written into Exec= it could not use $ or `: systemd's
+        # generator hands them to the program as they are.
+        command="${2:?a command}"
+        mkdir -p "$user_dir" "$scripts_dir"
+        slug="$(printf '%s' "$command" | tr -cs 'A-Za-z0-9' '-' | sed 's/^-*//; s/-*$//' | cut -c1-40)"
+        base="bioma-${slug:-command}"
+        id="$base.desktop"
+        n=2
+        while [ -e "$user_dir/$id" ] || [ -e "$scripts_dir/${id%.desktop}.sh" ]; do id="$base-$n.desktop"; n=$((n + 1)); done
+        script="$scripts_dir/${id%.desktop}.sh"
+        printf '#!/bin/sh\n# Started with the session by Bioma (Settings, AT STARTUP).\n%s\n' "$command" > "$script"
+        # Its name and path as desktop entry strings: \ doubled, the line
+        # one line.
+        name="$(printf '%s' "$command" | tr '\n' ' ' | sed 's/\\/\\\\/g')"
+        quoted="$(printf '%s' "$script" | sed -e 's/\\/\\\\\\\\/g' -e 's/"/\\\\"/g' -e 's/%/%%/g')"
+        printf '[Desktop Entry]\nType=Application\nName=%s\nExec=sh "%s"\nX-Bioma-Script=%s\n' "$name" "$quoted" "$script" > "$user_dir/$id"
+        reload
+        ;;
+    on)
+        id="${2:?an entry}"
+        file="$user_dir/$id"
+        [ -f "$file" ] || exit 0
+        if [ "$(key "$file" X-Bioma-Hidden)" = "true" ]; then
+            rm -f -- "$file"
+        else
+            drop_key "$file" Hidden
+            [ "$(key "$file" X-GNOME-Autostart-enabled)" = "false" ] && set_key "$file" X-GNOME-Autostart-enabled true
+        fi
+        reload
+        ;;
+    off)
+        id="${2:?an entry}"
+        file="$user_dir/$id"
+        if [ ! -f "$file" ]; then
+            sys="$(system_file "$id")" || exit 0
+            mkdir -p "$user_dir"
+            cp -f -- "$sys" "$file"
+            set_key "$file" X-Bioma-Hidden true
+        fi
+        set_key "$file" Hidden true
+        reload
+        ;;
+    remove)
+        id="${2:?an entry}"
+        if [ -f "$user_dir/$id" ]; then
+            script="$(key "$user_dir/$id" X-Bioma-Script)"
+            case "$script" in "$scripts_dir"/*) rm -f -- "$script" ;; esac
+        fi
+        rm -f -- "$user_dir/$id"
+        reload
+        ;;
+    enable|disable)
+        systemctl --user "$1" -- "${2:?a unit}"
+        ;;
+    *)
+        sed -n '2,9p' "$0" >&2
+        exit 2
+        ;;
+esac

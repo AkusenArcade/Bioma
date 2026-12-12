@@ -66,11 +66,39 @@ function M.new(t: { [string]: any }): any
         }
     end
 
+    -- ---- The search ------------------------------------------------------------
+    --
+    -- A page that can be searched (the compositor's, NIRI's: Akusen,
+    -- 2026-12-12) shows `p.search_bar()` at its top and hands its keys
+    -- through `p.keyed`: the wells stay whose label, or the words given to
+    -- `section`, hold every word typed. Typing on the page starts it.
+    local query = g.signal("")
+    local searching = g.signal(false)
+    local registered: { any } = {}
+    local function asked(): { string }
+        local out = {}
+        for w in string.gmatch(string.lower(query.value), "%S+") do table.insert(out, w) end
+        return out
+    end
+    local function finds(label: string | () -> string, words: string?): boolean
+        local ws = asked()
+        if #ws == 0 then return true end
+        local said = if type(label) == "function" then label() else label
+        local hay = string.lower(said .. " " .. (words or ""))
+        for _, w in ws do
+            if not string.find(hay, w, 1, true) then return false end
+        end
+        return true
+    end
+
     -- A well: its label, perhaps its control on the same line, then what
-    -- it means. `present` for a well that is there only sometimes.
-    function p.section(label: string | () -> string, trailing: any?, body: { any }, present: (() -> boolean)?): any
+    -- it means. `present` for a well that is there only sometimes; `words`,
+    -- what else a search finds it by (what its rows are about).
+    function p.section(label: string | () -> string, trailing: any?, body: { any }, present: (() -> boolean)?, words: string?): any
+        local function there(): boolean return present == nil or present() end
+        table.insert(registered, { there = there, label = label, words = words })
         local well: { [any]: any } = {
-            present = present,
+            present = function() return there() and finds(label, words) end,
             width = t.width,
             padding = p.inset,
             direction = "column",
@@ -568,6 +596,157 @@ function M.new(t: { [string]: any }): any
                 end,
             },
         }
+    end
+
+    -- A row that opens on what it holds: its icon, its name, a summary, and
+    -- its tools at the end (NIRI's workspaces, rules and startup lines; the
+    -- compositor's startup entries). `a`: open(), openable, icon(),
+    -- name(), faint(), summary(), on_click, tools, trailing.
+    function p.headline(a: { [string]: any }): any
+        local hovered = g.signal(false)
+        return g.capsule {
+            role = "button",
+            width = p.inner,
+            height = function() return 34 * f() end,
+            direction = "row",
+            align = "center",
+            gap = function() return 10 * f() end,
+            padding_left = function() return 10 * f() end,
+            padding_right = function() return 4 * f() end,
+            radius = function() return metrics_mod.radius_for(34 * f(), m()) end,
+            fill = function()
+                if a.open() then return colour.alpha(theme.primary(), 0.10) end
+                return if hovered.value and a.openable then colour.alpha(theme.text(), 0.05) else "#00000000"
+            end,
+            rim_top = "#00000000",
+            rim_bottom = "#00000000",
+            on_hover = function(on: boolean) hovered.value = on end,
+            on_click = a.on_click,
+            g.icon { present = function() return a.icon and a.icon() ~= "" end, width = function() return 18 * f() end, height = function() return 18 * f() end, icon = function() return if a.icon then a.icon() else "" end },
+            g.text {
+                text = a.name,
+                color = function() return if a.faint and a.faint() then theme.text_faint() else theme.text() end,
+                font = typography.expressive,
+                size = function() return m().font_secondary end,
+                max_width = function() return p.inner() * 0.4 end,
+            },
+            g.text {
+                text = a.summary,
+                color = theme.text_muted,
+                font = typography.technical,
+                size = function() return m().font_meta end,
+                tracking = typography.label_tracking,
+                max_width = function() return p.inner() * 0.35 end,
+            },
+            g.box { grow = 1 },
+            g.box {
+                direction = "row",
+                align = "center",
+                gap = function() return 2 * f() end,
+                opacity = function() return if hovered.value or a.open() then 1 else theme.tool_rest end,
+                table.unpack(a.tools or {}),
+            },
+            a.trailing,
+        }
+    end
+
+    -- The search's lens, as the shortcuts' (cells/settings_keybinds.luau):
+    -- no well of its own, how many wells it found said on the other side,
+    -- and a line when none answers.
+    local search_node, search_field = field_mod.new {
+        text = query,
+        width = function() return t.width() - 140 * f() end,
+        font = typography.expressive,
+        size = function() return m().font_secondary end,
+        placeholder = "Search this page",
+        taking = function() return searching.value end,
+    }
+    local function counted(): (number, number)
+        local found, all = 0, 0
+        for _, w in registered do
+            if w.there() then
+                all += 1
+                if finds(w.label, w.words) then found += 1 end
+            end
+        end
+        return found, all
+    end
+    function p.search_bar(): any
+        return g.box {
+            width = t.width,
+            direction = "column",
+            align = "start",
+            gap = function() return 4 * f() end,
+            g.box {
+                role = "button",
+                name = "Search this page",
+                width = t.width,
+                height = function() return m().field_height end,
+                direction = "row",
+                align = "center",
+                gap = function() return 10 * f() end,
+                padding_left = function() return 6 * f() end,
+                padding_right = function() return 6 * f() end,
+                on_click = function() searching.value = true end,
+                g.icon {
+                    width = function() return 16 * f() end,
+                    height = function() return 16 * f() end,
+                    icon = "search",
+                    gradient_top = function() return theme.gradient_top(theme.primary()) end,
+                    gradient_bottom = function() return theme.gradient_bottom(theme.primary()) end,
+                },
+                g.box { grow = 1, search_node },
+                g.text {
+                    present = function() return #asked() > 0 end,
+                    text = function()
+                        local found, all = counted()
+                        return found .. " of " .. all
+                    end,
+                    color = theme.text_muted,
+                    font = typography.technical,
+                    size = function() return m().font_meta end,
+                    tracking = typography.label_tracking,
+                },
+            },
+            g.box {
+                present = function() return #asked() > 0 and (counted()) == 0 end,
+                padding_left = function() return 6 * f() end,
+                g.text {
+                    text = function() return "Nothing on this page answers to “" .. (string.match(query.value, "^%s*(.-)%s*$") or "") .. "”." end,
+                    color = theme.text_muted,
+                    font = typography.expressive,
+                    size = function() return m().font_secondary end,
+                    max_width = function() return t.width() - 12 * f() end,
+                    wrap = true,
+                },
+            },
+        }
+    end
+
+    -- The page's keys: its own fields first (`handler`), then the search,
+    -- which a letter typed anywhere on the page starts. Escape empties it,
+    -- then lets the keys go; Enter, Up and Down let them go too.
+    function p.keyed(handler: (string, string?, { [string]: any }) -> boolean)
+        t.keyed(function(name: string, typed: string?, mods: { [string]: any }): boolean
+            if handler(name, typed, mods) == true then
+                searching.value = false
+                return true
+            end
+            if not g.untracked(function() return searching.value end) then
+                local plain = not (mods.ctrl or mods.alt or mods.logo)
+                if not (plain and typed and string.match(typed, "^[%w%p]")) then return false end
+                searching.value = true
+            end
+            if name == "Escape" then
+                if g.untracked(function() return query.value end) ~= "" then search_field.set("") else searching.value = false end
+                return true
+            end
+            if name == "Return" or name == "KP_Enter" or name == "Up" or name == "Down" or name == "Tab" or name == "ISO_Left_Tab" then
+                searching.value = false
+                return name == "Return" or name == "KP_Enter"
+            end
+            return search_field.key(name, typed, mods)
+        end)
     end
 
     -- The page itself: its wells in a column, ten apart.

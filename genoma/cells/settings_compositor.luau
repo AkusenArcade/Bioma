@@ -5,7 +5,10 @@
 -- the gaps, the border, the focus following the pointer, the hot corners
 -- (Stroma's by monitor), num lock, the mouse and the touchpad, the layouts (everywhere, by
 -- monitor and by workspace), the window opacity and the window rules; on
--- Stroma, the programs allowed for good to capture or type (PERMISSIONS).
+-- Stroma, the programs allowed for good to capture or type (PERMISSIONS);
+-- what starts with the session (AT STARTUP, SERVICES:
+-- cells/settings_startup.luau). A search at the top keeps the wells that
+-- answer to what is typed (components/page.luau).
 -- What the compositor running cannot be told (Stroma has no border, mouse
 -- or touchpad settings yet) is not shown.
 --
@@ -29,6 +32,8 @@ local apps = require("core/apps")
 local compositor = require("services/compositor")
 local monitors = require("services/monitors")
 local settings = require("services/compositor_settings")
+local startup_mod = require("cells/settings_startup")
+local WORDS = require("cells/settings_words")
 
 local M = {}
 
@@ -39,7 +44,11 @@ local CORNER_LABELS = { top_left = "TOP LEFT", top_right = "TOP RIGHT", bottom_l
 -- `t`: metrics(), width(), height(), keyed(handler).
 function M.new(t: { [string]: any }): any
     local p = page.new(t)
-    local f, line, section = p.factor, p.line, p.section
+    local f, line = p.factor, p.line
+    -- Each well found by the search by its label and what it is about.
+    local function section(label: string, trailing: any?, body: { any }, present: (() -> boolean)?): any
+        return p.section(label, trailing, body, present, WORDS[label])
+    end
     local function m(): any return t.metrics() end
     local function busy(): boolean return settings.busy() end
     local function meta(text: string | () -> string, color: any): any
@@ -580,7 +589,12 @@ function M.new(t: { [string]: any }): any
         },
     }, settings.has_zones)
 
-    t.keyed(function(key: string, typed: string?, mods: { [string]: any }): boolean
+    -- AT STARTUP and SERVICES (cells/settings_startup.luau); their fields
+    -- take the keys before the page's.
+    local starting = startup_mod.new(p, m, settings.name)
+
+    p.keyed(function(key: string, typed: string?, mods: { [string]: any }): boolean
+        if starting.key(key, typed, mods) then return true end
         if g.untracked(function() return saving.value end) then
             if key == "Escape" then
                 saving.value = false
@@ -1044,7 +1058,7 @@ function M.new(t: { [string]: any }): any
     }, function() return settings.name == "stroma" end)
 
     settings.look()
-    return p.column { error_line, gaps, border, follows, layout, zones, hot_corners, restore, numlock, mouse, touchpad, opacity, workspaces, rules, allowed }
+    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, starting.startup, starting.services, numlock, mouse, touchpad, opacity, workspaces, rules, allowed }
 end
 
 return M
