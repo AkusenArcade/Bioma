@@ -32,7 +32,11 @@ function M.refresh()
     end
     reading = true
     local apps, units, session = {}, {}, "active"
-    g.process {
+    -- Owned by nothing that can end before it: started from the folders'
+    -- effect, a process of that effect's run was disposed when the next
+    -- change re-ran it (an added entry is a copy and three rewrites), its
+    -- on_exit never came, `reading` stayed set and the page never read again.
+    g.lasting(function() return g.process {
         command = { SCRIPT, "list" },
         on_line = function(line: string)
             local f = string.split(line, "\t")
@@ -59,7 +63,7 @@ function M.refresh()
                 M.refresh()
             end
         end,
-    }
+    } end)
 end
 
 -- The entries this desktop would start, by name: { id, origin ("user",
@@ -84,7 +88,7 @@ local function run(command: { string })
     busy.value = true
     refused.value = ""
     local said = {}
-    g.process {
+    g.lasting(function() return g.process {
         command = command,
         on_error_line = function(line: string) if line ~= "" then table.insert(said, line) end end,
         on_exit = function(code: number)
@@ -92,7 +96,7 @@ local function run(command: { string })
             if code ~= 0 then refused.value = if #said > 0 then said[#said] else "It could not be changed." end
             M.refresh()
         end,
-    }
+    } end)
 end
 
 -- An application starts with the session: its desktop entry copied in.
