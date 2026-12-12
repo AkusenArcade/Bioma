@@ -34,6 +34,8 @@ local monitors = require("services/monitors")
 local settings = require("services/compositor_settings")
 local startup_mod = require("cells/settings_startup")
 local WORDS = require("cells/settings_words")
+local soften = require("structure/soften")
+local config = require("core/config")
 
 local M = {}
 
@@ -242,6 +244,25 @@ function M.new(t: { [string]: any }): any
                 .. written("restore")
         end),
     }, function() return settings.supports("restore") end)
+
+    -- Stroma's windows out of focus behind an open cell
+    -- (structure/soften.luau): off unless chosen, then how far.
+    local function softening(): boolean return soften.on() end
+    local softened = section("SOFTEN BEHIND A CELL", switch.new {
+        on = softening,
+        factor = f,
+        on_toggle = function(value: boolean) config.set("soften.on", value) end,
+    }, {
+        g.box {
+            present = softening,
+            amount_of(soften.blur, function(v: number) config.set("soften.blur", v) end, 1, 10, 1, " px"),
+        },
+        line(function()
+            return if soften.on()
+                then "While a cell is open, the windows on its monitor go " .. math.round(soften.blur()) .. " px out of focus, with the organisms, and come back as it closes. A fullscreen window is left as it is."
+                else "The windows stay sharp while a cell is open in front of them."
+        end),
+    }, soften.offered)
 
     local numlock = section("NUM LOCK AT START", toggle("numlock"), {
         line(function()
@@ -1058,7 +1079,7 @@ function M.new(t: { [string]: any }): any
     }, function() return settings.name == "stroma" end)
 
     settings.look()
-    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, starting.startup, starting.services, numlock, mouse, touchpad, opacity, workspaces, rules, allowed }
+    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, softened, starting.startup, starting.services, numlock, mouse, touchpad, opacity, workspaces, rules, allowed }
 end
 
 return M

@@ -148,6 +148,11 @@ g.effect(function()
             stiffness = config.get("timing.unfold_stiffness", 170), damping = config.get("timing.unfold_damping", 16) } },
         emerge = if instant then { duration = 0.001 } else { spring = {
             stiffness = config.get("timing.emerge_stiffness", 150), damping = config.get("timing.emerge_damping", 24) } },
+        -- Stroma's windows going out of focus behind an open cell and back
+        -- (structure/soften.luau; Genoma tells it this name): the organisms'
+        -- blur's spring, so both come and go together.
+        soften = if instant then { duration = 0.001 } else { spring = {
+            stiffness = config.get("timing.emerge_stiffness", 150), damping = config.get("timing.emerge_damping", 24) } },
         -- The organisms stepping back behind an open cell and forward again
         -- (structure/organisms.luau): softer than unfold, slowing as it
         -- arrives and carried a little past before it settles.

@@ -252,6 +252,8 @@ require("services/polkit").start()
 -- A program's question to the compositor (Stroma) summons the permission
 -- cell the same way.
 require("services/permissions").start()
+-- Stroma's windows softened behind an open cell, where chosen.
+require("structure/soften").start()
 -- And a program waiting for a source to share, the share cell.
 require("services/share").start()
 

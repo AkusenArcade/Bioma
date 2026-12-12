@@ -11,6 +11,7 @@ return {
     ["CENTRE A LONE WINDOW"] = "center middle single column",
     ["HOT CORNERS"] = "corner overview screen edge pointer",
     ["RESTORE THE SESSION"] = "reopen windows programs applications last session login",
+    ["SOFTEN BEHIND A CELL"] = "blur windows focus depth open cell behind effect",
     ["NUM LOCK AT START"] = "numlock keypad keyboard numbers",
     ["MOUSE"] = "pointer acceleration speed sensitivity flat natural scroll left handed buttons",
     ["TOUCHPAD"] = "trackpad tap click natural scroll disable while typing pointer",
