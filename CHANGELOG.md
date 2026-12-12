@@ -5,6 +5,25 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.89 — 2026-12-12
+
+**Update:** `yay -Syu`, or `yay -S genoma bioma-shell`. This release needs Genoma 0.1.31.
+
+### New
+- **The shell arrives one cell after another.** At start, once the wallpaper is there, each cell and organism grows into place from the middle of where it stands, a moment after the one before: on each monitor from the top down, left to right. A reload is not an arrival, and a cell that comes later comes as always.
+- **Settings → Accessibility:** reduced motion on every compositor (GNOME's `enable-animations`, which programs read too).
+- **What starts with the session.** AT STARTUP on the Hyprland and Umbriel pages lists the XDG autostart entries (`~/.config/autostart` over `/etc/xdg/autostart`), each on or off; APPLICATION adds an installed application, COMMAND a shell line of your own. A system entry is turned off for you alone. SERVICES, on every compositor page, starts your own systemd services with the session from the next login, or stops starting them.
+- **A search on the compositor's page:** typing keeps the wells whose labels or words hold what is typed.
+- **Settings → Monitors → HDR** is a choice now: off, on, auto (HDR while a fullscreen window shows HDR content) or fullscreen. Umbriel takes all four; Hyprland off, on and auto, its auto reaching every HDR monitor. SDR white is offered whenever HDR may come.
+- **The volume stops at 100%.** The wheel and the volume keys go no further, where they went on to 150%; switched off in Settings → Sounds. A volume another program takes past 100% is shown as it is.
+- **Bioma's cursor themes carry their drawings as SVGs**, so a compositor that reads them draws the pointer sharp at any size.
+
+### Fixed
+- **Memory after many wallpaper changes.** The carousel's thumbnails and matugen decoded each picture whole (over 1 GB for a very large photograph); they now read it small, and the palette comes from the thumbnail, its colours within a step of the original's. A thumbnail interrupted by the carousel no longer stopped every later one for the session.
+
+### Groundwork
+- More for a compositor still in development (not yet public): its permission and screen-share questions asked in cells of their own, session restore, zoom from the utility cell, mouse and touchpad settings, sticky, slow and bounce keys, colour filters, workspaces divided into zones, the windows softened behind an open cell. Nothing changes on niri, Hyprland or Umbriel.
+
 ## 1.0.0-beta.88 — 2026-12-08
 
 **Update:** `yay -Syu`, or `yay -S bioma-shell`. This release needs Genoma 0.1.29, as beta.87 did.
