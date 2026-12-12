@@ -80,7 +80,7 @@ function M.has(file_name: string): boolean
 end
 
 local function run(command: { string })
-    if g.untracked(busy) then return end
+    if g.untracked(function() return busy.value end) then return end
     busy.value = true
     refused.value = ""
     local said = {}
