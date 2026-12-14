@@ -1,0 +1,31 @@
+# Bioma's greeter on Stroma, where neither niri, Hyprland nor Umbriel is
+# installed (config/niri/greeter.kdl.in, config/hyprland/greeter.lua.in and
+# config/umbriel/greeter.toml.in come first). scripts/greeter-sync writes it
+# into the greeter's copy, @GREETER@ replaced by where the copy is and
+# @START@ by what to run; scripts/greeter-session starts Stroma on it, once
+# `stroma config check` has read it: a Stroma too old to know `own-keys`
+# would start with its own keys instead, and the login goes to agreety. The
+# user's monitors, keyboard and cursor, as Bioma wrote them for their
+# Stroma, are included, so the screens are laid out as in the session and
+# the password is typed on the same layout.
+
+# No keys: at a login screen only the greeter listens, and none of Stroma's
+# own (a terminal on Mod+T, quit) may be there.
+own-keys = false
+
+include = ["@GREETER@/stroma/bioma-monitors.toml", "@GREETER@/stroma/bioma-keyboard.toml", "@GREETER@/stroma/bioma-cursor.toml"]
+
+# The greeter, and Stroma ends with it. Stroma runs a startup line as
+# `sh -c '<line> &'` and waits for that sh: the braces send the whole of it
+# to the background, not only its last command.
+startup = ['{ @START@; stroma msg action quit; }']
+
+[input.keyboard]
+numlock = true
+
+# Nothing behind the login screen to show or bring.
+[hot-corners]
+corners = []
+
+[gestures]
+three-finger-tap = "none"

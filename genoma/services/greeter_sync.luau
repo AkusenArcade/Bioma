@@ -5,10 +5,11 @@
 -- The greeter runs as another user before anyone is logged in, from a copy
 -- in /var/lib/bioma-greeter (scripts/greeter-sync). This watches what the
 -- copy is made of (the configuration, the wallpaper's state, the palette,
--- niri's outputs, keyboard and cursor, the person's picture) and runs the
--- sync a moment after any of it changes, and once when the shell starts,
--- so a new version of Bioma reaches the greeter too. Without the directory
--- there is no greeter to keep: the sync finds nowhere to write and stops.
+-- each compositor's monitors, keyboard and cursor, the person's picture)
+-- and runs the sync a moment after any of it changes, and once when the
+-- shell starts, so a new version of Bioma reaches the greeter too. Without
+-- the directory there is no greeter to keep: the sync finds nowhere to
+-- write and stops.
 --
 -- Bioma on Genoma alone runs it (M6 step 7a, `start`); beside Quickshell,
 -- Quickshell's does.
@@ -73,6 +74,15 @@ function M.start()
         config_home .. "/niri/outputs.kdl",
         config_home .. "/niri/bioma-keyboard.kdl",
         config_home .. "/niri/bioma-cursor.kdl",
+        config_home .. "/hypr/bioma-monitors.lua",
+        config_home .. "/hypr/bioma-keyboard.lua",
+        config_home .. "/hypr/bioma-cursor.lua",
+        config_home .. "/umbriel/bioma-monitors.toml",
+        config_home .. "/umbriel/bioma-keyboard.toml",
+        config_home .. "/umbriel/bioma-cursor.toml",
+        config_home .. "/stroma/bioma-monitors.toml",
+        config_home .. "/stroma/bioma-keyboard.toml",
+        config_home .. "/stroma/bioma-cursor.toml",
         "/var/lib/AccountsService/icons/" .. (g.env("USER") or ""),
     }
     for _, path in watched do

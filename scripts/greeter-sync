@@ -27,10 +27,10 @@
 #                  wallpaper has to cross the same seam — and the password is
 #                  typed on the same layout
 #   niri.kdl       the greeter's compositor configuration
-#   hypr/, umbriel/, hyprland.lua, umbriel.toml
-#                  the same for Hyprland and Umbriel, from the files Bioma
-#                  wrote for them, for a machine without niri
-#                  (scripts/greeter-session uses niri when it is there)
+#   hypr/, umbriel/, stroma/, hyprland.lua, umbriel.toml, stroma.toml
+#                  the same for Hyprland, Umbriel and Stroma, from the files
+#                  Bioma wrote for them, for a machine without niri
+#                  (scripts/greeter-session takes the first installed)
 #   user.json      who to greet, and the session they were last in
 #   avatar         their picture
 #
@@ -55,7 +55,7 @@ umask 027
 next="$dest/next"
 live="$dest/live"
 rm -rf "$next"
-mkdir -p "$next"/{shell,config/bioma/generated,wallpapers,data/fonts,niri,hypr,umbriel}
+mkdir -p "$next"/{shell,config/bioma/generated,wallpapers,data/fonts,niri,hypr,umbriel,stroma}
 
 # ---- The shell ----------------------------------------------------------------
 
@@ -145,12 +145,13 @@ for candidate in (f"/var/lib/AccountsService/icons/{login}",
 
 # The session the user is in now is the one the greeter offers first: the
 # installed session whose DesktopNames name this desktop (a session that
-# hands itself to uwsm only when this one runs under it), niri's own
-# launcher when none is found. The greeter lists them all to choose from.
+# hands itself to uwsm only when this one runs under it), else the first
+# installed, else niri's own launcher. The greeter lists them all to choose
+# from.
 def session_now():
     desktops = [d for d in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") if d]
     under_uwsm = bool(os.environ.get("UWSM_FINALIZE_VARNAMES") or os.environ.get("__UWSM_SELECT_TAG"))
-    found = []
+    found, every = [], []
     folder = "/usr/share/wayland-sessions"
     try:
         names = sorted(os.listdir(folder))
@@ -171,14 +172,21 @@ def session_now():
                 k, v = line.split("=", 1)
                 fields.setdefault(k.strip(), v.strip())
         names_here = [d for d in fields.get("DesktopNames", "").replace(";", ":").split(":") if d]
-        if "Exec" in fields and any(d.lower() == w.lower() for d in desktops for w in names_here):
-            exec_words = [w for w in fields["Exec"].split() if not (len(w) == 2 and w[0] == "%")]
-            found.append((name[:-len(".desktop")], exec_words))
+        if "Exec" not in fields:
+            continue
+        exec_words = [w for w in fields["Exec"].split() if not (len(w) == 2 and w[0] == "%")]
+        if not exec_words:
+            continue
+        every.append((name[:-len(".desktop")], exec_words))
+        if any(d.lower() == w.lower() for d in desktops for w in names_here):
+            found.append(every[-1])
     for sid, words in found:
         if (words[:1] == ["uwsm"]) == under_uwsm:
             return sid, words
     if found:
         return found[0]
+    if every:
+        return every[0]
     return "niri", ["niri-session"]
 
 session_id, session_command = session_now()
@@ -238,14 +246,17 @@ if [ -x "$next/bin/genoma" ]; then
 fi
 sed -e "s|@GREETER@|$live|g" -e "s#@START@#$start#" "$here/config/niri/greeter.kdl.in" > "$next/niri.kdl"
 
-# Hyprland's and Umbriel's, for a machine without niri: the monitors, the
-# keyboard and the cursor Bioma wrote for each, and the greeter's own file.
+# Hyprland's, Umbriel's and Stroma's, for a machine without niri: the
+# monitors, the keyboard and the cursor Bioma wrote for each, and the
+# greeter's own file.
 for part in bioma-monitors bioma-keyboard bioma-cursor; do
     if [ -f "$config/hypr/$part.lua" ]; then cp "$config/hypr/$part.lua" "$next/hypr/"; else : > "$next/hypr/$part.lua"; fi
     if [ -f "$config/umbriel/$part.toml" ]; then cp "$config/umbriel/$part.toml" "$next/umbriel/"; else : > "$next/umbriel/$part.toml"; fi
+    if [ -f "$config/stroma/$part.toml" ]; then cp "$config/stroma/$part.toml" "$next/stroma/"; else : > "$next/stroma/$part.toml"; fi
 done
 sed -e "s|@GREETER@|$live|g" -e "s#@START@#$start#" "$here/config/hyprland/greeter.lua.in" > "$next/hyprland.lua"
 sed -e "s|@GREETER@|$live|g" -e "s#@START@#$start#" "$here/config/umbriel/greeter.toml.in" > "$next/umbriel.toml"
+sed -e "s|@GREETER@|$live|g" -e "s#@START@#$start#" "$here/config/stroma/greeter.toml.in" > "$next/stroma.toml"
 
 # ---- The cursor ----------------------------------------------------------------------
 
@@ -256,9 +267,10 @@ sed -e "s|@GREETER@|$live|g" -e "s#@START@#$start#" "$here/config/umbriel/greete
 # scripts/greeter-session puts this directory on the greeter's cursor path.
 mkdir -p "$next/data/icons"
 theme="$(sed -n 's/^[[:space:]]*xcursor-theme[[:space:]]*"\(.*\)".*/\1/p' "$niri_config/bioma-cursor.kdl" 2>/dev/null | tail -1 || true)"
-# Hyprland's or Umbriel's, on a machine without niri's.
+# Hyprland's, Umbriel's or Stroma's, on a machine without niri's.
 [ -n "$theme" ] || theme="$(sed -n 's/^hl\.env("XCURSOR_THEME", "\(.*\)").*/\1/p' "$config/hypr/bioma-cursor.lua" 2>/dev/null | tail -1 || true)"
 [ -n "$theme" ] || theme="$(sed -n 's/^[[:space:]]*theme[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$config/umbriel/bioma-cursor.toml" 2>/dev/null | tail -1 || true)"
+[ -n "$theme" ] || theme="$(sed -n 's/^[[:space:]]*theme[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$config/stroma/bioma-cursor.toml" 2>/dev/null | tail -1 || true)"
 while [ -n "$theme" ] && [ ! -e "$next/data/icons/$theme" ]; do
     found=""
     for root in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons"; do

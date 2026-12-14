@@ -16,8 +16,8 @@
 #                                  own (--niri-only, its old name, still works)
 #     scripts/install --compositor niri|hyprland|umbriel|stroma
 #                                  set Bioma up for that one. Without it: the
-#                                  one running, else the only one installed,
-#                                  else niri.
+#                                  one running, else the first installed of
+#                                  niri, Hyprland, Umbriel and Stroma.
 #
 # Hyprland (0.57 or later: its configuration is Lua) gets bioma-rules.lua and
 # bioma-binds.lua beside hyprland.lua, required at its end
@@ -90,8 +90,8 @@ if [ -z "$compositor" ]; then
         command -v Hyprland >/dev/null 2>&1 && installed+=(hyprland)
         command -v umbriel >/dev/null 2>&1 && installed+=(umbriel)
         command -v stroma >/dev/null 2>&1 && installed+=(stroma)
+        # niri first when it is there, as the list is ordered.
         compositor="${installed[0]:-niri}"
-        [ "${#installed[@]}" -gt 1 ] && compositor=niri
     fi
 fi
 case "$compositor" in

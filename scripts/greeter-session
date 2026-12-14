@@ -1,8 +1,8 @@
 #!/bin/sh
 # What greetd runs, as the `greeter` user: a minimal niri holding Bioma's
 # greeter, which ends when the greeter has handed over to the session. On a
-# machine without niri, a minimal Hyprland, or else Umbriel, from the files
-# scripts/greeter-sync writes for them.
+# machine without niri, a minimal Hyprland, else Umbriel, else Stroma, from
+# the files scripts/greeter-sync writes for them.
 #
 #     [default_session]
 #     command = "/usr/share/bioma/scripts/greeter-session"
@@ -37,9 +37,13 @@ compositor=""
 if command -v niri >/dev/null 2>&1 && [ -f "$live/niri.kdl" ]; then compositor=niri
 elif command -v Hyprland >/dev/null 2>&1 && [ -f "$live/hyprland.lua" ]; then compositor=hyprland
 elif command -v umbriel >/dev/null 2>&1 && [ -f "$live/umbriel.toml" ]; then compositor=umbriel
+# Only a Stroma that reads the file: one too old to know `own-keys` would
+# start with its own keys, a terminal on Mod+T among them.
+elif command -v stroma >/dev/null 2>&1 && [ -f "$live/stroma.toml" ] &&
+        stroma config --config "$live/stroma.toml" check >/dev/null 2>&1; then compositor=stroma
 fi
 session=niri-session
-for candidate in niri-session start-hyprland start-umbriel; do
+for candidate in niri-session start-hyprland start-umbriel stroma-session; do
     if command -v "$candidate" >/dev/null 2>&1; then session="$candidate"; break; fi
 done
 
@@ -81,6 +85,7 @@ case "$compositor" in
     niri) set -- niri -c "$live/niri.kdl" ;;
     hyprland) set -- Hyprland -c "$live/hyprland.lua" ;;
     umbriel) set -- umbriel -c "$live/umbriel.toml" ;;
+    stroma) set -- stroma --tty --config "$live/stroma.toml" ;;
 esac
 echo "in $compositor"
 if command -v dbus-run-session >/dev/null 2>&1; then
