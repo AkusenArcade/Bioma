@@ -253,10 +253,11 @@ end
 -- corners; and the primary, which Stroma's own glass (the scratchpad's
 -- plate) takes a hint of. Told everywhere: elsewhere Genoma does
 -- nothing with it. A Genoma before `g.windows_look` has none to ask; one
--- before its `tint` leaves it out.
+-- before its `tint` leaves it out. The tissues' padding and opacity are
+-- the ones Stroma's tissues of windows are held with (Appearance → TISSUE).
 local windows_look = g.computed(function(): { [string]: any }
     local c = colors.value
-    return { ring_from = c.rim, ring_to = c.outline, ring = c.background, ring_width = focus_width(), ring_angle = 165, radius = window_radius(), tint = c.primary }
+    return { ring_from = c.rim, ring_to = c.outline, ring = c.background, ring_width = focus_width(), ring_angle = 165, radius = window_radius(), tint = c.primary, tissue_opacity = config.get("tissue.opacity", 0.5), tissue_padding = metrics.margin_tissue() }
 end)
 
 local started = false
