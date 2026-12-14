@@ -5,6 +5,17 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.94 — 2026-12-15
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.32; the layout's name on screen needs Genoma 0.1.34, and recording on Stroma needs Stroma 0.1.0-beta.3.
+
+### New
+- **A room's layout or zone preset, said on screen.** On Stroma, changing a room's zone preset or its layout (by a key or from Settings) shows its name for a moment, with the room's, on the monitor that room is on.
+- **The right click with two fingers.** Settings → the compositor's page → Touchpad: the right button pressed with two fingers anywhere on the pad, or in its bottom right corner. For niri, Hyprland, Umbriel and Stroma.
+
+### Fixed
+- Recording the screen (Utility → RECORD) works on Stroma 0.1.0-beta.3: the recorder takes only a GPU buffer, which Stroma now offers.
+
 ## 1.0.0-beta.93 — 2026-12-14
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.32; Rizoma's dialogs at login need Rizoma 1.2.0.
