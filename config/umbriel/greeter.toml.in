@@ -1,6 +1,6 @@
-# Bioma's greeter on Umbriel, where neither niri nor Hyprland is installed
-# (config/niri/greeter.kdl.in and config/hyprland/greeter.lua.in come
-# first). scripts/greeter-sync writes it into the greeter's copy,
+# Bioma's greeter on Umbriel, where neither Stroma, niri nor Hyprland is
+# installed (config/stroma/greeter.toml.in, config/niri/greeter.kdl.in and
+# config/hyprland/greeter.lua.in come first). scripts/greeter-sync writes it into the greeter's copy,
 # @GREETER@ replaced by where the copy is and @START@ by what to run;
 # scripts/greeter-session starts Umbriel on it. The user's monitors,
 # keyboard and cursor, as Bioma wrote them for their Umbriel, are included,

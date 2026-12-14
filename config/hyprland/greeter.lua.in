@@ -1,5 +1,6 @@
--- Bioma's greeter on Hyprland, where niri is not installed
--- (config/niri/greeter.kdl.in is niri's, and comes first). scripts/greeter-sync
+-- Bioma's greeter on Hyprland, where neither Stroma nor niri is installed
+-- (config/stroma/greeter.toml.in and config/niri/greeter.kdl.in come
+-- first). scripts/greeter-sync
 -- writes it into the greeter's copy, @GREETER@ replaced by where the copy
 -- is and @START@ by what to run; scripts/greeter-session starts Hyprland on
 -- it. The user's monitors, keyboard and cursor, as Bioma wrote them for

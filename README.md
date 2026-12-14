@@ -570,9 +570,9 @@ primary monitor only, the one `focus-at-startup` marks in niri's outputs.
 The greeter runs as the `greeter` user and cannot read your home, so it runs
 from a copy in `/var/lib/bioma-greeter`. The shell keeps that copy current by
 itself: the configuration, the wallpaper, the palette, the monitors, the
-keyboard layout, the cursor and your picture. It runs in a minimal niri;
-on a machine without niri, in Hyprland, else Umbriel, else Stroma
-(0.1.0-beta.2 or later, which can start with no keys of its own).
+keyboard layout, the cursor and your picture. It runs in a minimal Stroma
+(0.1.0-beta.2 or later, which can start with no keys of its own); on a
+machine without it, in niri, else Hyprland, else Umbriel.
 
 **The setup asks.** Installing the package does not change the login screen:
 the setup's LOGIN step offers it, and on yes `scripts/greeter-setup enable`
