@@ -5,6 +5,20 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.91 — 2026-12-14
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.32; Bioma's login screen on Stroma needs Stroma 0.1.0-beta.2.
+
+### Changed
+- **niri is no longer a dependency.** Bioma runs on niri, Hyprland, Umbriel and Stroma as peers, and the package now names all four as optional: install the one you use (`yay -S bioma-shell stroma`, for one). If niri is your compositor and came in with Bioma, keep it from being removed as an orphan: `sudo pacman -D --asexplicit niri`.
+
+### New
+- **The login screen on Stroma.** On a machine without niri, Hyprland or Umbriel, Bioma's greeter runs in Stroma, which starts it with none of its own keys (no terminal at the login screen). A Stroma older than 0.1.0-beta.2 cannot, and greetd's plain greeter asks for the password instead.
+- **Other programs' Open and Save dialogs drawn by Rizoma.** While Rizoma (1.1.0 or later) is the desktop's file chooser (Rizoma → View → Dialogs), the applications Bioma starts ask the portal for their dialogs: GTK programs, and Qt ones without a platform theme of your own.
+
+### Fixed
+- The greeter's copy follows the monitors, keyboard layout and cursor Bioma writes for Hyprland, Umbriel and Stroma, not only niri's.
+
 ## 1.0.0-beta.90 — 2026-12-14
 
 **Update:** `yay -Syu`, or `yay -S genoma bioma-shell`. This release needs Genoma 0.1.32.
