@@ -65,6 +65,23 @@ if [ -n "${BIOMA_SESSION_NO_VSYNC+set}" ]; then
     unset BIOMA_SESSION_NO_VSYNC
 fi
 
+# Programs' Open and Save dialogs go through the portal while Rizoma is the
+# chooser there (its switch writes `<desktop>-portals.conf`): GTK 3 by
+# GTK_USE_PORTAL, GTK 4 by GDK_DEBUG=portals, Qt by its portal theme unless a
+# platform theme of the person's own is set. Switched off, nothing changes.
+portals="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal"
+for desktop in $(printf '%s' "${XDG_CURRENT_DESKTOP:-}" | tr ':' ' ' | tr '[:upper:]' '[:lower:]'); do
+    if grep -qs '^org\.freedesktop\.impl\.portal\.FileChooser=rizoma;' "$portals/$desktop-portals.conf"; then
+        export GTK_USE_PORTAL=1
+        case ",${GDK_DEBUG:-}," in
+            *,portals,*) ;;
+            *) export GDK_DEBUG="${GDK_DEBUG:+$GDK_DEBUG,}portals" ;;
+        esac
+        [ -n "${QT_QPA_PLATFORMTHEME:-}" ] || export QT_QPA_PLATFORMTHEME=xdgdesktopportal
+        break
+    fi
+done
+
 if ! command -v systemd-run >/dev/null 2>&1 \
         || [ ! -S "${XDG_RUNTIME_DIR:-/nonexistent}/systemd/private" ]; then
     [ -n "$dir" ] && cd "$dir" 2>/dev/null
