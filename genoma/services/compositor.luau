@@ -56,8 +56,11 @@ local function record(ws: any): any
         is_urgent = ws.urgent == true,
         vacant = ws.vacant == true,
         active_window_id = ws.active_window or "",
-        -- What divides it into zones: Stroma's.
+        -- What divides it into zones, and how its zone with the focus lays
+        -- out its windows: Stroma's ("" elsewhere, or from a Genoma before
+        -- workspaces said their layout).
         preset = ws.preset or "",
+        layout = ws.layout or "",
     }
 end
 

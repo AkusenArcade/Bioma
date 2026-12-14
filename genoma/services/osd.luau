@@ -9,18 +9,24 @@
 -- declares no audio cell; the keyboard's layout the same, where no keyboard
 -- cell is declared (2026-10-08); performance mode going on or off both ways
 -- (2026-10-24), and focus mode the same (2026-11-07). It shows on the monitor the keyboard is pointed at, where
--- the key that changed it was pressed.
+-- the key that changed it was pressed. A room's layout or zone preset
+-- changed (Stroma's) is said on the monitor that room is on, by name
+-- (2026-12-15).
 local g = require("@genoma")
 local timing = require("core/timing")
 
 local M = {}
 
--- "volume" | "brightness" | "layout" | "modifiers" | "performance" | "focus" | "" while
+-- "volume" | "brightness" | "layout" | "modifiers" | "performance" | "focus"
+-- | "arrangement" (a room's layout) | "zones" (its preset) | "" while
 -- nothing is said.
 local kind = g.signal("")
 local output = g.signal("")
+-- What a room's change says: the name chosen, and whose.
+local detail = g.signal({ code = "", name = "" })
 function M.kind(): string return kind.value end
 function M.output(): string return output.value end
+function M.detail(): { code: string, name: string } return detail.value end
 
 -- The cell that already says each kind, where there is one.
 local SPEAKERS = { volume = "audio", layout = "keyboard" }
@@ -30,11 +36,12 @@ local SPEAKERS = { volume = "audio", layout = "keyboard" }
 local settled = false
 local quiet: any = nil
 
-function M.say(what: string)
+-- `at`: the monitor to say it on, where it is not the keyboard's.
+function M.say(what: string, at: string?)
     if not settled then return end
     local compositor = require("services/compositor")
     local focus = require("structure/focus")
-    local where = g.untracked(compositor.focused_output)
+    local where = at or g.untracked(compositor.focused_output)
     if where == "" then return end
     local domain = SPEAKERS[what]
     if domain and focus.declared(domain, where) then return end
@@ -103,6 +110,34 @@ function M.start()
 
     -- The keyboard reports a switch only after its first reading.
     require("services/keyboard").on_switched(function() M.say("layout") end)
+
+    -- The room shown on each monitor: its preset or its layout changed, by
+    -- a key or from Settings, is said there. Another room shown is not a
+    -- change, and neither is the focus going to a zone laid out otherwise
+    -- (the layout is its zone's with the focus): the focused window moves
+    -- with it.
+    local compositor = require("services/compositor")
+    local shown: { [string]: any } = {}
+    g.watch(compositor.workspace_list, function(list: { any })
+        local now: { [string]: any } = {}
+        for _, ws in list do
+            if ws.is_active and ws.output ~= "" then now[ws.output] = ws end
+        end
+        for at, ws in now do
+            local was = shown[at]
+            shown[at] = ws
+            if was and was.id == ws.id then
+                local room = if ws.name ~= "" then ws.name else "room " .. ws.idx
+                if was.preset ~= ws.preset then
+                    detail.value = { code = if ws.preset ~= "" then string.upper(ws.preset) else "WHOLE", name = "Zones, " .. room }
+                    M.say("zones", at)
+                elseif was.layout ~= ws.layout and ws.layout ~= "" and was.active_window_id == ws.active_window_id then
+                    detail.value = { code = string.upper(ws.layout), name = "Layout, " .. room }
+                    M.say("arrangement", at)
+                end
+            end
+        end
+    end)
 end
 
 return M

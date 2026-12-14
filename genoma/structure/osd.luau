@@ -9,7 +9,7 @@
 -- same capsule with the sun in its dial. The layout has no travel, so no
 -- dial: the keyboard cell's face, glyph and code, with the layout's full
 -- name beside it; performance mode and focus mode the same, each with its
--- own glyph. It grows
+-- own glyph; a room's layout or zone preset too, its name the code. It grows
 -- from its own centre, low in the middle of the screen, and takes no input:
 -- it answers a key, it is not a control.
 local g = require("@genoma")
@@ -47,7 +47,12 @@ function M.node(output: string, size: { width: number, height: number }): any
     local dial_size, figure_width, slider_width = 56 * f, 62 * f, 168 * f
     local gap, side, glyph_size = 20 * f, 23 * f, 28 * f
 
-    local function plain(): boolean return kind.value == "layout" or kind.value == "modifiers" or kind.value == "performance" or kind.value == "focus" end
+    local function plain(): boolean
+        local k = kind.value
+        return k == "layout" or k == "modifiers" or k == "performance" or k == "focus" or k == "arrangement" or k == "zones"
+    end
+    -- A room's layout or preset: what was chosen, and whose.
+    local function arranged(): boolean return kind.value == "arrangement" or kind.value == "zones" end
     -- A mode being said, and whether it is on: its glyph is muted once off.
     local function mode_off(): boolean
         if kind.value == "performance" then return not performance.active() end
@@ -82,12 +87,14 @@ function M.node(output: string, size: { width: number, height: number }): any
     end
 
     local function code(): string
+        if arranged() then return osd.detail().code end
         if kind.value == "modifiers" then return kept_code() end
         if kind.value == "performance" then return if performance.active() then "ON" else "OFF" end
         if kind.value == "focus" then return if focus_mode.active() then "ON" else "OFF" end
         return keyboard.current_code()
     end
     local function name(): string
+        if arranged() then return osd.detail().name end
         if kind.value == "modifiers" then return kept_words() end
         if kind.value == "performance" then
             local reason = performance.reason()
@@ -179,6 +186,8 @@ function M.node(output: string, size: { width: number, height: number }): any
             icon = function()
                 if kind.value == "performance" then return "performance" end
                 if kind.value == "focus" then return "action-focus" end
+                if kind.value == "zones" then return "grid" end
+                if kind.value == "arrangement" then return "window" end
                 return "keyboard"
             end,
             -- Muted once the mode is off: an icon that is inactive.
