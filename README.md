@@ -649,6 +649,16 @@ and rules), and the Keybinds page writes their format. Umbriel has no
 The package still depends on niri, which the greeter runs in; these two are
 in preview until they have been tried in daily use.
 
+## Stroma (beta)
+
+[Stroma](https://github.com/AkusenArcade/Stroma) is the suite's own
+compositor, on the AUR as `stroma` since 1.0.0-beta.90. Bioma draws its
+cells through it (`stroma-scene-v1`) and gives the windows its look: rings,
+corners, glass, motion, and its tissues' padding and opacity for Stroma's
+tissues of windows. In a Stroma session, `bioma-shell start` once from a
+terminal, then `bioma-install --compositor stroma --autostart`; Settings has
+a STROMA page (gaps, layouts by monitor and room, zones, rules, input).
+
 ## The Quickshell version
 
 Until 1.0.0-beta.61 Bioma ran on Quickshell. That version is no longer in

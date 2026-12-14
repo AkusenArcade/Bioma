@@ -5,6 +5,14 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.90 — 2026-12-14
+
+**Update:** `yay -Syu`, or `yay -S genoma bioma-shell`. This release needs Genoma 0.1.32.
+
+### New
+- **Stroma, the suite's own compositor, is public.** Its first beta is on the AUR (`yay -S stroma`): scrolling, dwindle and monocle layouts, zones, rooms on a zoomable map, tabs, tissues of windows, undo, HDR and its own screen-share portal. Bioma runs on it as on niri, Hyprland and Umbriel: start a Stroma session, then `bioma-install --compositor stroma --autostart`; Settings gets a STROMA page. Stroma's tissues of windows take the padding and opacity of Bioma's own (Appearance → TISSUE). See [Stroma](https://github.com/AkusenArcade/Stroma).
+- **The alarm's time typed by hand.** A press on the alarm's figures opens them as a field: Return sets the time and arms the alarm, Escape leaves it. The figure under the pointer is lit, and a hint says the wheel turns it.
+
 ## 1.0.0-beta.89 — 2026-12-12
 
 **Update:** `yay -Syu`, or `yay -S genoma bioma-shell`. This release needs Genoma 0.1.31.
