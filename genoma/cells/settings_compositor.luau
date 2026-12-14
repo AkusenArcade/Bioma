@@ -289,13 +289,16 @@ function M.new(t: { [string]: any }): any
 
     local touchpad = section("TOUCHPAD", nil, {
         p.row("TAP TO CLICK", toggle("tap")),
+        p.row("RIGHT CLICK WITH TWO FINGERS", toggle("two_finger_click")),
         p.row("NATURAL SCROLLING", toggle("touchpad_natural")),
         p.row("OFF WHILE TYPING", toggle("typing")),
         line(function()
             return (if on("tap") then "A tap clicks. " else "Only a press clicks. ")
+                .. (if on("two_finger_click") then "Pressed with two fingers anywhere, it is the right button. "
+                    else "Pressed in its bottom right corner, it is the right button. ")
                 .. (if on("touchpad_natural") then "Scrolling is reversed: the content moves with the fingers. " else "Scrolling down goes down the page. ")
                 .. (if on("typing") then "It goes quiet while the keyboard is in use. " else "")
-                .. written("tap", "touchpad_natural", "typing")
+                .. written("tap", "two_finger_click", "touchpad_natural", "typing")
         end),
     }, function() return settings.has_touchpad() and settings.supports("tap") end)
 

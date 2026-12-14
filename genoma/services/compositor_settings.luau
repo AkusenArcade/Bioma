@@ -124,6 +124,16 @@ local SETTINGS: { [string]: any } = {
         umbriel = { key = "input.touchpad.natural_scroll" },
         stroma = { key = "input.touchpad.natural-scroll" },
     },
+    -- The right button pressed with two fingers anywhere (libinput's
+    -- clickfinger), or in the pad's bottom right corner (button areas).
+    two_finger_click = {
+        kind = "bool", default = false,
+        hyprland = { read = "input:touchpad:clickfinger_behavior", write = function(v: boolean) return { input = { touchpad = { clickfinger_behavior = v } } } end },
+        umbriel = { key = "input.touchpad.click_method", from = function(v: any) return v == "clickfinger" end,
+            to = function(v: boolean) return if v then "clickfinger" else "button_areas" end },
+        stroma = { key = "input.touchpad.click-method", from = function(v: any) return v == "clickfinger" end,
+            to = function(v: boolean) return if v then "clickfinger" else "button-areas" end },
+    },
     typing = {
         kind = "bool", default = true,
         hyprland = { read = "input:touchpad:disable_while_typing", write = function(v: boolean) return { input = { touchpad = { disable_while_typing = v } } } end },
@@ -848,13 +858,15 @@ end
 
 -- ---- A touchpad ------------------------------------------------------------------
 
-local touchpad = g.signal(false)
+-- BIOMA_CHECK_TOUCHPAD=1 shows one where there is none, to see the page
+-- (as services/niri_settings.luau).
+local touchpad = g.signal(g.env("BIOMA_CHECK_TOUCHPAD") == "1")
 function M.has_touchpad(): boolean return touchpad.value end
 local looked = false
 function M.look()
     M.refresh()
     M.refresh_presets()
-    if looked then return end
+    if looked or g.env("BIOMA_CHECK_TOUCHPAD") == "1" then return end
     looked = true
     local found = false
     g.lasting(function() return g.process {

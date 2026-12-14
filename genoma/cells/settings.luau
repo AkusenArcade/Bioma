@@ -301,6 +301,8 @@ return {
                     scroll_y = scroll.offset,
                     fade_bottom = scroll.fade,
                     transition = { scroll_y = "reflow" },
+                    -- Scrolled by a snapshot's --wheel.
+                    id = "settings-page",
                     scroll = "y",
                     on_scroll = scroll.follow,
                     on_focus_within = function(x: number, y: number, w: number, h: number)

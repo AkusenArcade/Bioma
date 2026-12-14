@@ -546,6 +546,10 @@ function M.new(t: { [string]: any }): any
             labelled("TWO FINGERS", words("touchpad", "tap-button-map", "left-right-middle",
                 { { "left-right-middle", "RIGHT CLICK" }, { "left-middle-right", "MIDDLE CLICK" } })),
         },
+        -- Where a press is the right button. Unwritten, it is the pad's
+        -- own (libinput's default for it): neither chip lit.
+        labelled("RIGHT CLICK, PRESSED", words("touchpad", "click-method", "",
+            { { "clickfinger", "TWO FINGERS" }, { "button-areas", "BOTTOM RIGHT CORNER" } })),
     }
     for _, row in pointing("touchpad") do table.insert(touchpad_body, row) end
     table.insert(touchpad_body, toggle("OFF WHILE TYPING", "touchpad", "dwt"))
@@ -558,6 +562,12 @@ function M.new(t: { [string]: any }): any
                 else "A tap clicks; two fingers are the right button, three the middle. ")
         else
             table.insert(out, "Only a press clicks. ")
+        end
+        local method = niri_settings.device_word("touchpad", "click-method", "")
+        if method == "clickfinger" then
+            table.insert(out, "Pressed with two fingers anywhere, it is the right button. ")
+        elseif method == "button-areas" then
+            table.insert(out, "Pressed in its bottom right corner, it is the right button. ")
         end
         local dwt = niri_settings.device_flag("touchpad", "dwt")
         local away = niri_settings.device_flag("touchpad", "disabled-on-external-mouse")
