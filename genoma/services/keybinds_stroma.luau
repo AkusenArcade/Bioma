@@ -2,14 +2,15 @@
 -- Stroma's keybinds: every `[keybinds]` line of its config.toml and of the
 -- files it includes, as `stroma config binds` lists them, in the order
 -- Stroma lays them down (a file's after those it includes, so of two binds
--- of one key the later wins). Stroma's own keys, in use while no file binds
--- any, come with no file.
+-- of one key the later wins). Stroma's own keys, under what the files
+-- bind key by key, come with no file.
 --
 -- Stroma reads and rewrites its files itself (`stroma config rebind`,
 -- `unbind`, `bind`): a bind changed where it stands, its comment (the
 -- title) kept, nothing written unless the whole configuration still reads,
 -- and Stroma reads a file again when it is saved. Changing one of Stroma's
--- own keys writes them all into config.toml first.
+-- own keys writes that change alone into config.toml (the key taken away
+-- with "none", the new one bound).
 --
 -- A new bind goes into bioma-binds.toml, Bioma's own, beside config.toml:
 -- included from it, and the same key taken out of config.toml, which would
