@@ -5,6 +5,13 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.93 — 2026-12-14
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.32; Rizoma's dialogs at login need Rizoma 1.2.0.
+
+### Changed
+- **Rizoma is every program's Open and Save dialog from the first login.** When Rizoma (1.2.0 or later) is installed, Bioma makes it the portal's file chooser at each login, so there is no switch to find first. Switched off in Rizoma (View → Dialogs) or with `rizoma --portal-off`, it stays off: Rizoma remembers.
+
 ## 1.0.0-beta.92 — 2026-12-14
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.32; Bioma's login screen on Stroma needs Stroma 0.1.0-beta.2.
