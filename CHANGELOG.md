@@ -5,6 +5,16 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.92 — 2026-12-14
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.32; Bioma's login screen on Stroma needs Stroma 0.1.0-beta.2.
+
+### Changed
+- **The login screen prefers Stroma.** When Stroma is installed, Bioma's greeter runs in it, whatever other compositor is there; without it, in niri, else Hyprland, else Umbriel. A Stroma older than 0.1.0-beta.2 is passed over for the next one. The change reaches the login screen after one login with this version, once the shell has refreshed the greeter's copy.
+
+### Fixed
+- The greeter no longer logs an error at every start on Hyprland, Umbriel and Stroma: its copy now carries the script that says which monitors can show HDR.
+
 ## 1.0.0-beta.91 — 2026-12-14
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.32; Bioma's login screen on Stroma needs Stroma 0.1.0-beta.2.
