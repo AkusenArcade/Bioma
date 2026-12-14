@@ -334,15 +334,18 @@ Every change applies as it is made, and every cell follows it at once.
 
 ## Requirements
 
-Bioma is written for **niri** and runs on **Genoma**, and it is tested on
-Arch Linux (CachyOS). Package names below are Arch's.
+Bioma runs on **niri**, **Hyprland**, **Umbriel** and **Stroma**, on
+**Genoma**, and it is tested on Arch Linux (CachyOS). Package names below are
+Arch's.
 
-The AUR package depends on all of the first table, so installing it installs
-the whole shell. Only the second table is left to you.
+The AUR package depends on all of the first table but the compositor, so
+installing it installs the whole shell. The compositor is yours to choose:
+one of the four is enough, and the package names them as optional. The
+second table is left to you as well.
 
 | Required | Package | For |
 |---|---|---|
-| niri 26.04 or later | `niri` | the compositor; 26.04 is the first with `ext-background-effect` blur |
+| a compositor | `niri` (26.04 or later, the first with `ext-background-effect` blur), `hyprland` (0.57 or later), `umbriel` or AUR `stroma` | the desktop Bioma runs on, and the greeter's |
 | Genoma 0.1.9 | AUR `genoma` | the shell runtime, drawing through Vulkan: it needs a Vulkan driver (`vulkan-radeon`, `vulkan-intel`, `nvidia-utils`) |
 | Python 3, dateutil | `python`, `python-dateutil` | the helper scripts in `scripts/`; the calendars' recurring events |
 | libsecret | `libsecret` | the calendars' passwords and tokens, kept in the keyring |
@@ -384,7 +387,7 @@ the whole shell. Only the second table is left to you.
 From the AUR, as `bioma-shell`:
 
 ```sh
-paru -S bioma-shell          # or yay, or makepkg from packaging/aur
+paru -S bioma-shell niri     # or hyprland, umbriel, stroma; yay works too
 ```
 
 Then log in to niri: the package's autostart entry
@@ -567,7 +570,9 @@ primary monitor only, the one `focus-at-startup` marks in niri's outputs.
 The greeter runs as the `greeter` user and cannot read your home, so it runs
 from a copy in `/var/lib/bioma-greeter`. The shell keeps that copy current by
 itself: the configuration, the wallpaper, the palette, the monitors, the
-keyboard layout, the cursor and your picture.
+keyboard layout, the cursor and your picture. It runs in a minimal niri;
+on a machine without niri, in Hyprland, else Umbriel, else Stroma
+(0.1.0-beta.2 or later, which can start with no keys of its own).
 
 **The setup asks.** Installing the package does not change the login screen:
 the setup's LOGIN step offers it, and on yes `scripts/greeter-setup enable`
@@ -646,8 +651,7 @@ compositor it is in. Settings has a HYPRLAND or UMBRIEL page in place of
 NIRI (gaps, border, input, layouts by monitor and workspace, window opacity
 and rules), and the Keybinds page writes their format. Umbriel has no
 `ext-background-effect`, so its blur comes from a layer rule Bioma writes.
-The package still depends on niri, which the greeter runs in; these two are
-in preview until they have been tried in daily use.
+These two are in preview until they have been tried in daily use.
 
 ## Stroma (beta)
 
