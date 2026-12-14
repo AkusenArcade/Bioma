@@ -29,6 +29,7 @@ local metrics_mod = require("core/metrics")
 local time = require("services/time")
 local calendar = require("services/calendar")
 local field = require("components/field")
+local hint_mod = require("components/hint")
 local switch = require("components/switch")
 local thread = require("components/thread")
 local timing = require("core/timing")
@@ -608,6 +609,73 @@ function M.new(cell: any, twenty_four: () -> boolean)
 
     local function value_size(): number return m().font_value end
 
+    -- The alarm's time typed out: a press on the figures opens them as a
+    -- field, Return sets the time and arms the alarm, Escape leaves it.
+    local setting_alarm = g.signal(false)
+    local alarm_text = g.signal("")
+    local alarm_wrong = g.signal(false)
+    local alarm_node, alarm_field = field.new {
+        text = alarm_text,
+        width = function()
+            return g.text_width {
+                text = "88:88", font = typography.technical(), size = value_size(),
+                weight = typography.weight_value, tabular = true, tracking = typography.label_tracking,
+            } + 2 * f()
+        end,
+        font = typography.technical,
+        size = value_size,
+        weight = typography.weight_value,
+        tabular = true,
+        tracking = typography.label_tracking,
+        color = function() return if alarm_wrong.value then theme.alert() else theme.text() end,
+        placeholder = "HH:MM",
+        taking = function() return setting_alarm.value end,
+    }
+    -- "7", "730", "07:30", "7.30", "7h30", "7:30 pm": the hour and the
+    -- minute, or nil for what is not a time.
+    local function parse_alarm(s: string): (number?, number?)
+        local text = string.lower((string.gsub(s, "%s", "")))
+        local half = nil
+        local rest, suffix = string.match(text, "^(.-)([ap])m?$")
+        if rest then text, half = rest, suffix end
+        local hour, minute
+        local h, mm = string.match(text, "^(%d%d?)[:%.h](%d%d)$")
+        if h then
+            hour, minute = tonumber(h), tonumber(mm)
+        elseif string.match(text, "^%d+$") then
+            if #text <= 2 then
+                hour, minute = tonumber(text), 0
+            elseif #text <= 4 then
+                hour, minute = tonumber(string.sub(text, 1, -3)), tonumber(string.sub(text, -2))
+            end
+        end
+        if hour == nil or minute == nil or minute > 59 then return nil, nil end
+        if half then
+            if hour < 1 or hour > 12 then return nil, nil end
+            hour = hour % 12 + (if half == "p" then 12 else 0)
+        elseif hour > 23 then
+            return nil, nil
+        end
+        return hour, minute
+    end
+    local function open_alarm()
+        if g.untracked(function() return setting_alarm.value end) then return end
+        local a = g.untracked(time.alarm)
+        alarm_field.set(string.format("%02d:%02d", a.hour, a.minute))
+        alarm_field.select_all()
+        alarm_wrong.value = false
+        setting_alarm.value = true
+    end
+    local function submit_alarm()
+        local hour, minute = parse_alarm(g.untracked(function() return alarm_text.value end))
+        if hour == nil or minute == nil then
+            alarm_wrong.value = true
+            return
+        end
+        time.set_alarm(hour, minute, true)
+        setting_alarm.value = false
+    end
+
     local function timers(): any
         local presets = {}
         for _, minutes in { 5, 10, 25, 60 } do
@@ -621,6 +689,17 @@ function M.new(cell: any, twenty_four: () -> boolean)
         local function alarm(): any return time.alarm() end
         -- The wheel: up is more.
         local function step_of(dy: number): number return if dy < 0 then 1 else -1 end
+        -- The figure under the pointer is the one the wheel turns: it is
+        -- lit, and the way to turn it is said under the two.
+        local over_hour = g.signal(false)
+        local over_minute = g.signal(false)
+        local over_alarm = g.signal(false)
+        local function alarm_colour(over: any): () -> string
+            return function()
+                if over.value then return theme.primary() end
+                return if alarm().on then theme.text() else theme.text_muted()
+            end
+        end
         return g.box {
             width = inner(side_width),
             direction = "column",
@@ -705,12 +784,26 @@ function M.new(cell: any, twenty_four: () -> boolean)
                     end,
                 },
             },
-            -- The hour and the minute, each turned by the wheel over it.
+            -- The hour and the minute, each turned by the wheel over it; a
+            -- press opens them as a field to type the time in.
             g.box {
+                role = "button",
+                present = function() return not setting_alarm.value end,
                 direction = "row",
+                on_hover = function(on: boolean) over_alarm.value = on end,
+                on_click = function()
+                    g.batch(function()
+                        over_alarm.value = false
+                        over_hour.value = false
+                        over_minute.value = false
+                    end)
+                    open_alarm()
+                end,
                 technical(value_size, typography.weight_value, {
                     text = function() return string.format("%02d", alarm().hour) end,
-                    color = function() return if alarm().on then theme.text() else theme.text_muted() end,
+                    color = alarm_colour(over_hour),
+                    transition = { color = "colour" },
+                    on_hover = function(on: boolean) over_hour.value = on end,
                     on_wheel = function(_, dy: number)
                         local a = g.untracked(alarm)
                         if dy ~= 0 then time.set_alarm(a.hour + step_of(dy), a.minute, a.on) end
@@ -719,12 +812,28 @@ function M.new(cell: any, twenty_four: () -> boolean)
                 technical(value_size, typography.weight_value, { text = ":", color = theme.text_muted }),
                 technical(value_size, typography.weight_value, {
                     text = function() return string.format("%02d", alarm().minute) end,
-                    color = function() return if alarm().on then theme.text() else theme.text_muted() end,
+                    color = alarm_colour(over_minute),
+                    transition = { color = "colour" },
+                    on_hover = function(on: boolean) over_minute.value = on end,
                     on_wheel = function(_, dy: number)
                         local a = g.untracked(alarm)
                         if dy ~= 0 then time.set_alarm(a.hour, a.minute + step_of(dy) * 5, a.on) end
                     end,
                 }),
+                hint_mod.new {
+                    text = "Wheel to change · click to type",
+                    over = function() return over_alarm.value end,
+                    factor = f,
+                },
+            },
+            -- The field in the figures' place, as tall as they are, so
+            -- nothing under them moves while it is open.
+            g.box {
+                present = function() return setting_alarm.value end,
+                height = function() return value_size() * 1.2 end,
+                align = "center",
+                justify = "center",
+                alarm_node,
             },
         }
     end
@@ -1312,10 +1421,34 @@ function M.new(cell: any, twenty_four: () -> boolean)
         else
             adding.value = false
             adding_calendar.value = false
+            setting_alarm.value = false
         end
+    end)
+    -- One field takes the keys at a time.
+    g.watch(function() return setting_alarm.value end, function(on: boolean)
+        if not on then return end
+        adding.value = false
+        if g.untracked(function() return adding_calendar.value end) then close_calendar() end
+    end)
+    g.watch(function() return adding.value or adding_calendar.value end, function(on: boolean)
+        if on then setting_alarm.value = false end
     end)
 
     function spec.on_key(name: string, typed: string?, mods: { [string]: boolean }): boolean
+        if g.untracked(function() return setting_alarm.value end) then
+            if name == "Escape" then
+                setting_alarm.value = false
+                return true
+            end
+            if name == "Return" or name == "KP_Enter" then
+                submit_alarm()
+                return true
+            end
+            local before = g.untracked(function() return alarm_text.value end)
+            local taken = alarm_field.key(name, typed, mods)
+            if g.untracked(function() return alarm_text.value end) ~= before then alarm_wrong.value = false end
+            return taken
+        end
         if g.untracked(function() return adding_calendar.value end) then
             if name == "Escape" then
                 close_calendar()

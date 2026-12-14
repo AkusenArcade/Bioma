@@ -55,7 +55,8 @@ end
 -- color() (the text's; muted for the placeholder), placeholder,
 -- taking() (whether the keys are the field's now), on_submit(text),
 -- on_release() (Escape: it lets the keys go), secret (a password: drawn
--- as a dot a character, measured as drawn, never copied out).
+-- as a dot a character, measured as drawn, never copied out), and for a
+-- figure set in the technical voice weight, tabular and tracking (em).
 -- Returns the node and a handle: key(name, text, mods) → whether it was the
 -- field's, and set(text).
 function M.new(t: { [string]: any })
@@ -71,7 +72,12 @@ function M.new(t: { [string]: any })
     local function drawn(s: string): string
         return if t.secret then string.rep("•", length(s)) else s
     end
-    local function width_of(s: string): number return g.text_width { text = drawn(s), font = t.font(), size = t.size() } end
+    local function width_of(s: string): number
+        return g.text_width {
+            text = drawn(s), font = t.font(), size = t.size(),
+            weight = t.weight, tabular = t.tabular, tracking = t.tracking,
+        }
+    end
     local function x_of(i: number): number return width_of(sub(text(), 0, i)) end
 
     local function selection(): (number, number)
@@ -274,6 +280,9 @@ function M.new(t: { [string]: any })
             offset_x = function() return -scroll.value end,
             font = t.font,
             size = t.size,
+            weight = t.weight,
+            tabular = t.tabular,
+            tracking = t.tracking,
             color = function() return if text() == "" then theme.text_muted() else colour_of() end,
             text = function()
                 local s = text()
