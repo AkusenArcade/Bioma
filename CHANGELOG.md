@@ -5,6 +5,14 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.96 — 2026-12-15
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.34.
+
+### Fixed
+- **Windows can be clicked where an auto-hiding membrane lies.** A pointer that touched the edge and left at once brought the membrane out and nothing sent it away again: its whole strip, as long as the screen, took the clicks meant for the windows under it. With only cells that had nothing to say on it, there was nothing to see either.
+- **A cell with no panel, asked for by its key or by IPC** (the window title, say), brings an auto-hiding membrane out with it, and `ipc cell close` lets go of the screen. Before, the hidden membrane caught every click until the first press.
+
 ## 1.0.0-beta.95 — 2026-12-15
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.34; a colour profile on Stroma needs Stroma 0.1.0-beta.8, and a new login after its update.
