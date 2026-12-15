@@ -5,7 +5,8 @@
 -- the gaps, the border, the focus following the pointer, the hot corners
 -- (Stroma's by monitor), num lock, the mouse and the touchpad, the layouts (everywhere, by
 -- monitor and by workspace), the window opacity and the window rules; on
--- Stroma, the programs allowed for good to capture or type (PERMISSIONS);
+-- Stroma, the applications that bind into a tissue by themselves (TISSUES)
+-- and the programs allowed for good to capture or type (PERMISSIONS);
 -- what starts with the session (AT STARTUP, SERVICES:
 -- cells/settings_startup.luau). A search at the top keeps the wells that
 -- answer to what is typed (components/page.luau).
@@ -436,63 +437,159 @@ function M.new(t: { [string]: any }): any
         end
         naming.value = ""
     end
+    local rest: () -> ()
     local function start_naming(which: string)
-        adding.value = false
-        commit_name()
+        rest()
         naming.value = which
         ws_field.set(which)
     end
     local open_rule = g.signal("")
-    local query = g.signal("")
-    local query_node, query_field = field_mod.new {
-        text = query,
-        width = function() return p.inner() - 80 * f() end,
-        font = typography.expressive,
-        size = function() return m().font_secondary end,
-        placeholder = "Search open windows and applications",
-        taking = function() return adding.value end,
-    }
-    -- The windows open now first (their class is read, not guessed), then
-    -- the installed applications (cells/settings_niri.luau's).
-    local matches = g.computed(function(): { any }
-        if not adding.value then return {} end
-        local wanted = string.lower(string.match(query.value, "^%s*(.-)%s*$") or "")
-        local function fits(...: string): boolean
-            if wanted == "" then return true end
-            for _, w in { ... } do if string.find(string.lower(w or ""), wanted, 1, true) then return true end end
-            return false
-        end
-        local seen, out, installed = {}, {}, {}
-        for _, w in compositor.windows() do
-            local id = w.app_id or ""
-            if id ~= "" and not seen[string.lower(id)] then
-                local entry = apps.entry_for(id)
-                if fits(id, if entry then entry.name else "") then
-                    seen[string.lower(id)] = true
-                    table.insert(out, { app_id = id, open = true, name = if entry then entry.name else id, icon = if entry then entry.icon else "" })
+    -- An application to choose: a field, and what answers to it. The windows
+    -- open now first (their class is read, not guessed), then the installed
+    -- applications (cells/settings_niri.luau's). `a`: taking(), width(),
+    -- chose(app_id), and taken(app_id): why one cannot be chosen, or "";
+    -- such a one answers to its name, dimmed, and is not offered unasked.
+    local function app_picker(a: { [string]: any }): any
+        local query = g.signal("")
+        local query_node, query_field = field_mod.new {
+            text = query,
+            width = function() return a.width() - 80 * f() end,
+            font = typography.expressive,
+            size = function() return m().font_secondary end,
+            placeholder = "Search open windows and applications",
+            taking = a.taking,
+        }
+        local matches = g.computed(function(): { any }
+            if not a.taking() then return {} end
+            local wanted = string.lower(string.match(query.value, "^%s*(.-)%s*$") or "")
+            local function fits(...: string): boolean
+                if wanted == "" then return true end
+                for _, w in { ... } do if string.find(string.lower(w or ""), wanted, 1, true) then return true end end
+                return false
+            end
+            local seen, out, installed = {}, {}, {}
+            local function taken(id: string): string return if a.taken then a.taken(id) else "" end
+            local function offered(id: string): boolean
+                return id ~= "" and not seen[string.lower(id)] and (wanted ~= "" or taken(id) == "")
+            end
+            for _, w in compositor.windows() do
+                local id = w.app_id or ""
+                if offered(id) then
+                    local entry = apps.entry_for(id)
+                    if fits(id, if entry then entry.name else "") then
+                        seen[string.lower(id)] = true
+                        table.insert(out, { app_id = id, taken = taken(id), open = true, name = if entry then entry.name else id, icon = if entry then entry.icon else "" })
+                    end
                 end
             end
-        end
-        for _, e in apps.entries() do
-            local id = if e.startup_class ~= "" then e.startup_class else e.id
-            if id ~= "" and not seen[string.lower(id)] and fits(e.name, e.id) then
-                seen[string.lower(id)] = true
-                table.insert(installed, { app_id = id, open = false, name = e.name, icon = e.icon })
+            for _, e in apps.entries() do
+                local id = if e.startup_class ~= "" then e.startup_class else e.id
+                if offered(id) and fits(e.name, e.id) then
+                    seen[string.lower(id)] = true
+                    table.insert(installed, { app_id = id, taken = taken(id), open = false, name = e.name, icon = e.icon })
+                end
             end
-        end
-        table.sort(installed, function(a, b) return string.lower(a.name) < string.lower(b.name) end)
-        for _, e in installed do
-            if #out >= 6 then break end
-            table.insert(out, e)
-        end
-        while #out > 6 do table.remove(out) end
-        return out
-    end)
-    local function chose(choice: any)
-        adding.value = false
-        settings.add_rule(choice.app_id)
-        open_rule.value = choice.app_id
+            table.sort(installed, function(x, y) return string.lower(x.name) < string.lower(y.name) end)
+            for _, e in installed do
+                if #out >= 6 then break end
+                table.insert(out, e)
+            end
+            while #out > 6 do table.remove(out) end
+            return out
+        end)
+        local node = g.box {
+            present = a.taking,
+            direction = "column",
+            gap = function() return m().gap_row end,
+            g.capsule {
+                width = a.width,
+                height = function() return 28 * f() end,
+                padding_x = function() return 14 * f() end,
+                direction = "row",
+                align = "center",
+                justify = "start",
+                radius = function() return metrics_mod.radius_for(28 * f(), m()) end,
+                fill = CLEAR,
+                rim_top = theme.primary,
+                rim_bottom = theme.primary,
+                query_node,
+            },
+            g.each {
+                direction = "column",
+                items = function() return matches.value end,
+                key = function(c: any) return c.app_id end,
+                row = function(c: () -> any)
+                    return g.box { opacity = function() return if c().taken ~= "" then 0.45 else 1 end, p.app {
+                        width = a.width,
+                        icon = function() return if c().icon ~= "" then (g.icon_path(c().icon) or "") else "" end,
+                        name = function() return c().name end,
+                        detail = function()
+                            if c().taken ~= "" then return c().taken end
+                            return if c().open then "OPEN NOW" else ""
+                        end,
+                        on_choose = function()
+                            local choice = g.untracked(c)
+                            if choice.taken == "" then a.chose(choice.app_id) end
+                        end,
+                    } }
+                end,
+            },
+        }
+        return {
+            node = node,
+            clear = function() query_field.set("") end,
+            -- Enter takes the first that can be; Escape is its owner's.
+            key = function(key: string, typed: string?, mods: { [string]: any }): boolean
+                if key == "Return" or key == "KP_Enter" then
+                    for _, c in g.untracked(function() return matches.value end) do
+                        if c.taken == "" then
+                            a.chose(c.app_id)
+                            break
+                        end
+                    end
+                    return true
+                end
+                return query_field.key(key, typed, mods)
+            end,
+        }
     end
+    local rule_picker = app_picker {
+        taking = function() return adding.value end,
+        width = p.inner,
+        chose = function(app: string)
+            adding.value = false
+            settings.add_rule(app)
+            open_rule.value = app
+        end,
+    }
+
+    -- The tissue open, the one being renamed, the one an application is
+    -- being added to, by name; and the application chosen in the open one.
+    local open_tissue = g.signal("")
+    local naming_tissue = g.signal("")
+    local adding_to = g.signal("")
+    local chosen_app = g.signal("")
+    -- Each row's own field and picker, by tissue: the keys go to the one
+    -- in use.
+    local tissue_keys: { [string]: any } = {}
+    local function commit_tissue()
+        local which = g.untracked(function() return naming_tissue.value end)
+        if which == "" then return end
+        naming_tissue.value = ""
+        local wanted = string.match(g.untracked(tissue_keys[which].name), "^%s*(.-)%s*$") or ""
+        if wanted ~= which and g.untracked(function() return settings.tissue_problem(wanted, which) end) == "" then
+            settings.rename_tissue(which, wanted)
+            if g.untracked(function() return open_tissue.value end) == which then open_tissue.value = wanted end
+        end
+    end
+    -- What else was being typed, ended: one thing takes the keys at a time.
+    function rest()
+        adding.value = false
+        adding_to.value = ""
+        commit_name()
+        commit_tissue()
+    end
+
     -- ---- Zones (Stroma) -------------------------------------------------
     --
     -- The workspace this page is over, divided by a preset or whole; how
@@ -599,8 +696,7 @@ function M.new(t: { [string]: any }): any
                     if g.untracked(function() return saving.value end) then
                         save_preset()
                     else
-                        adding.value = false
-                        commit_name()
+                        rest()
                         preset_field.set("")
                         saving.value = true
                     end
@@ -641,17 +737,32 @@ function M.new(t: { [string]: any }): any
             end
             return ws_field.key(key, typed, mods)
         end
+        local named = g.untracked(function() return naming_tissue.value end)
+        if named ~= "" then
+            if key == "Escape" then
+                naming_tissue.value = ""
+                return true
+            end
+            if key == "Return" or key == "KP_Enter" then
+                commit_tissue()
+                return true
+            end
+            return tissue_keys[named].field.key(key, typed, mods)
+        end
+        local to = g.untracked(function() return adding_to.value end)
+        if to ~= "" then
+            if key == "Escape" then
+                adding_to.value = ""
+                return true
+            end
+            return tissue_keys[to].picker.key(key, typed, mods)
+        end
         if not g.untracked(function() return adding.value end) then return false end
         if key == "Escape" then
             adding.value = false
             return true
         end
-        if key == "Return" or key == "KP_Enter" then
-            local first = g.untracked(function() return matches.value end)[1]
-            if first then chose(first) end
-            return true
-        end
-        return query_field.key(key, typed, mods)
+        return rule_picker.key(key, typed, mods)
     end)
 
     local function rule_row(item: () -> string): any
@@ -667,6 +778,7 @@ function M.new(t: { [string]: any }): any
             if r.opacity then table.insert(out, math.round(r.opacity * 100) .. "% opaque in focus") end
             if r.floating then table.insert(out, "floating") end
             if r.rack then table.insert(out, "dialogs in a rack") end
+            if r.group then table.insert(out, "in tabs") end
             if r.width then table.insert(out, math.round(r.width * 100) .. "% wide") end
             if r.workspace then table.insert(out, "on " .. r.workspace) end
             return if #out > 0 then table.concat(out, " · ") else "nothing set yet"
@@ -776,6 +888,26 @@ function M.new(t: { [string]: any }): any
                         dimmed = busy,
                         on_toggle = function(value: boolean) set("rack", if value then true else nil) end,
                     },
+                },
+                g.box {
+                    present = function() return settings.rule_supports("group") end,
+                    direction = "column",
+                    align = "start",
+                    gap = function() return 4 * f() end,
+                    g.box {
+                        width = inner,
+                        direction = "row",
+                        align = "center",
+                        meta("NEW WINDOWS AS TABS", theme.text_muted),
+                        g.box { grow = 1 },
+                        switch.new {
+                            on = function() return rule().group == true end,
+                            factor = f,
+                            dimmed = busy,
+                            on_toggle = function(value: boolean) set("group", if value then true else nil) end,
+                        },
+                    },
+                    said("A window opened while another of the application is in the workspace joins it as a tab."),
                 },
                 g.box {
                     width = inner,
@@ -983,7 +1115,7 @@ function M.new(t: { [string]: any }): any
         },
         p.offer("NEW", function()
             if g.untracked(busy) then return end
-            commit_name()
+            rest()
             local made = settings.add_workspace()
             open_ws.value = made
             start_naming(made)
@@ -1011,42 +1143,264 @@ function M.new(t: { [string]: any }): any
             key = function(app: string) return app end,
             row = rule_row,
         },
-        g.box {
-            present = function() return adding.value end,
-            direction = "column",
-            gap = function() return m().gap_row end,
-            g.capsule {
-                width = p.inner,
-                height = function() return 28 * f() end,
-                padding_x = function() return 14 * f() end,
-                direction = "row",
-                align = "center",
-                radius = function() return metrics_mod.radius_for(28 * f(), m()) end,
-                fill = CLEAR,
-                rim_top = theme.primary,
-                rim_bottom = theme.primary,
-                query_node,
-            },
-            g.each {
-                direction = "column",
-                items = function() return matches.value end,
-                key = function(c: any) return c.app_id end,
-                row = function(c: () -> any)
-                    return p.app {
-                        icon = function() return if c().icon ~= "" then (g.icon_path(c().icon) or "") else "" end,
-                        name = function() return c().name end,
-                        detail = function() return if c().open then "OPEN NOW" else "" end,
-                        on_choose = function() chose(g.untracked(c)) end,
-                    }
-                end,
-            },
-        },
+        rule_picker.node,
         p.offer("APPLICATION", function()
-            query_field.set("")
-            adding.value = not g.untracked(function() return adding.value end)
+            local open = g.untracked(function() return adding.value end)
+            rest()
+            rule_picker.clear()
+            adding.value = not open
         end),
         line(function() return "The rules of your own in " .. settings.main .. " are left to it." end, theme.text_muted),
     }, settings.has_rules)
+
+    -- ---- Tissues (Stroma) -----------------------------------------------
+    --
+    -- The applications whose windows bind by themselves. Opened, a tissue
+    -- is drawn as it will stand: its applications side by side in a tray,
+    -- in their order; the one pressed is moved or taken out by the tools
+    -- under it.
+
+    local function app_name(app: string): string
+        local entry = apps.entry_for(app)
+        return if entry then entry.name else app
+    end
+    local function tissue_row(item: () -> any): any
+        local which = g.untracked(item).name
+        local function tissue(): any return settings.tissue_of(which) or { name = which, apps = {} } end
+        local function open(): boolean return open_tissue.value == which end
+        local function renaming(): boolean return naming_tissue.value == which end
+        local function inner(): number return p.inner() - 34 * f() end
+        local function chosen_at(): number? return table.find(tissue().apps, chosen_app.value) end
+        local name_text = g.signal("")
+        local name_node, name_field = field_mod.new {
+            text = name_text,
+            width = function() return inner() - 46 * f() end,
+            font = typography.expressive,
+            size = function() return m().font_secondary end,
+            placeholder = "A name",
+            taking = renaming,
+        }
+        local picker = app_picker {
+            taking = function() return adding_to.value == which end,
+            width = inner,
+            -- One tissue each: Stroma takes the first that names it.
+            taken = function(app: string): string
+                local t_ = settings.tissue_with(app)
+                return if t_ then "IN " .. string.upper(t_.name) else ""
+            end,
+            chose = function(app: string)
+                settings.add_to_tissue(which, app)
+                chosen_app.value = app
+                adding_to.value = ""
+            end,
+        }
+        tissue_keys[which] = { name = function() return name_text.value end, field = name_field, picker = picker }
+        local function problem(): string return if renaming() then settings.tissue_problem(name_text.value, which) else "" end
+        local function edge(): string
+            if problem() ~= "" then return theme.alert() end
+            return if renaming() then theme.primary() else theme.control_edge()
+        end
+        local function cell(app_of: () -> string): any
+            local app = g.untracked(app_of)
+            local entry = apps.entry_for(app)
+            local hovered = g.signal(false)
+            local function chosen(): boolean return chosen_app.value == app end
+            return g.capsule {
+                role = "button",
+                name = app_name(app),
+                height = function() return 34 * f() end,
+                padding_x = function() return 12 * f() end,
+                direction = "row",
+                align = "center",
+                gap = function() return 8 * f() end,
+                radius = function() return metrics_mod.radius_for(34 * f(), m()) end,
+                fill = function()
+                    if chosen() then return colour.alpha(theme.primary(), 0.10) end
+                    return colour.alpha(theme.lift(theme.background(), if hovered.value then 0.06 else 0), 0.8)
+                end,
+                rim_top = function() return if chosen() then theme.primary() else theme.control_edge() end,
+                rim_bottom = function() return if chosen() then theme.primary() else theme.control_edge() end,
+                on_hover = function(over: boolean) hovered.value = over end,
+                on_click = function() chosen_app.value = if g.untracked(chosen) then "" else app end,
+                g.icon {
+                    width = function() return 18 * f() end,
+                    height = function() return 18 * f() end,
+                    icon = if entry and entry.icon ~= "" then (g.icon_path(entry.icon) or "app-fallback") else "app-fallback",
+                },
+                g.text {
+                    text = app_name(app),
+                    color = theme.text,
+                    font = typography.expressive,
+                    size = function() return m().font_secondary end,
+                    max_width = function() return inner() * 0.4 end,
+                },
+            }
+        end
+        local function step(by: number): () -> boolean
+            return function()
+                local at = chosen_at()
+                return at == nil or at + by < 1 or at + by > #tissue().apps
+            end
+        end
+        local function move(by: number): () -> ()
+            return function() settings.move_in_tissue(which, g.untracked(function() return chosen_app.value end), by) end
+        end
+        return g.box {
+            direction = "column",
+            align = "start",
+            gap = function() return m().gap_row end,
+            p.headline {
+                open = open,
+                openable = true,
+                name = which,
+                summary = function()
+                    local names = {}
+                    for _, app in tissue().apps do table.insert(names, app_name(app)) end
+                    return if #names == 0 then "nothing in it yet" else table.concat(names, " · ")
+                end,
+                on_click = function()
+                    local shut = g.untracked(open)
+                    rest()
+                    chosen_app.value = ""
+                    open_tissue.value = if shut then "" else which
+                end,
+                tools = { p.remove(function()
+                    if g.untracked(renaming) then naming_tissue.value = "" end
+                    if g.untracked(function() return adding_to.value end) == which then adding_to.value = "" end
+                    settings.remove_tissue(which)
+                end) },
+            },
+            g.box {
+                present = open,
+                direction = "column",
+                align = "start",
+                gap = function() return m().gap_row end,
+                padding_left = function() return 34 * f() end,
+                g.capsule {
+                    role = "button",
+                    name = "Name",
+                    width = inner,
+                    height = function() return 28 * f() end,
+                    padding_x = function() return 14 * f() end,
+                    direction = "row",
+                    align = "center",
+                    justify = "start",
+                    radius = function() return metrics_mod.radius_for(28 * f(), m()) end,
+                    fill = CLEAR,
+                    rim_top = edge,
+                    rim_bottom = edge,
+                    on_click = function()
+                        if g.untracked(renaming) then return end
+                        rest()
+                        naming_tissue.value = which
+                        name_field.set(which)
+                    end,
+                    g.text {
+                        present = function() return not renaming() end,
+                        text = which,
+                        color = theme.text,
+                        font = typography.expressive,
+                        size = function() return m().font_secondary end,
+                    },
+                    g.box { present = renaming, name_node },
+                },
+                g.box { present = function() return problem() ~= "" end, line(problem, theme.alert) },
+                g.capsule {
+                    present = function() return #tissue().apps > 0 end,
+                    width = inner,
+                    padding = function() return 6 * f() end,
+                    direction = "column",
+                    align = "start",
+                    -- The cells' corners inside its own.
+                    radius = function() return metrics_mod.radius_for(34 * f(), m()) + 6 * f() end,
+                    fill = function() return colour.alpha(theme.primary(), 0.08) end,
+                    rim_top = CLEAR,
+                    rim_bottom = CLEAR,
+                    p.flow {
+                        width = function() return inner() - 12 * f() end,
+                        items = function() return tissue().apps end,
+                        key = function(app: string) return app end,
+                        chip = cell,
+                    },
+                },
+                g.box {
+                    present = function() return #tissue().apps < 2 end,
+                    line(function() return if #tissue().apps == 0 then "Two applications make a tissue." else "One more application, and they bind." end, theme.text_muted),
+                },
+                g.box {
+                    width = inner,
+                    direction = "row",
+                    align = "center",
+                    justify = "between",
+                    p.offer("APPLICATION", function()
+                        local taking = g.untracked(function() return adding_to.value end) == which
+                        rest()
+                        picker.clear()
+                        adding_to.value = if taking then "" else which
+                    end),
+                    g.box {
+                        present = function() return chosen_at() ~= nil end,
+                        direction = "row",
+                        align = "center",
+                        gap = function() return 2 * f() end,
+                        p.tool("chevron-left", "Move left", step(-1), move(-1), busy),
+                        p.tool("chevron-right", "Move right", step(1), move(1), busy),
+                        p.remove(function()
+                            local app = g.untracked(function() return chosen_app.value end)
+                            chosen_app.value = ""
+                            settings.take_from_tissue(which, app)
+                        end),
+                    },
+                },
+                picker.node,
+            },
+        }
+    end
+    -- The monitors whose workspace shown lays its windows out some other way.
+    local function not_scrolling(): string
+        local out = {}
+        for _, o in monitors.outputs() do
+            local ws = compositor.active_workspace_for_output(o.name)
+            if ws and ws.layout ~= "" and ws.layout ~= "scrolling" then table.insert(out, o.name .. " (" .. ws.layout .. ")") end
+        end
+        return table.concat(out, ", ")
+    end
+    local tissues = section("TISSUES", nil, {
+        g.box {
+            present = function() return not settings.tissues_known() end,
+            line(function() return "Needs a newer " .. settings.title .. ": update, then log in again." end),
+        },
+        g.box {
+            present = settings.tissues_known,
+            direction = "column",
+            align = "start",
+            gap = function() return m().gap_row end,
+            line(function()
+                return "Applications that belong together: when two of them or more are open in one workspace, their windows bind into a tissue, side by side in the order given here."
+            end),
+            g.each {
+                present = function() return #settings.tissues() > 0 end,
+                direction = "column",
+                gap = function() return 4 * f() end,
+                items = function() return settings.tissues() end,
+                key = function(t_: any) return t_.name end,
+                row = tissue_row,
+            },
+            p.offer("NEW", function()
+                if g.untracked(busy) then return end
+                rest()
+                chosen_app.value = ""
+                open_tissue.value = settings.add_tissue()
+            end),
+            g.box {
+                present = function() return not_scrolling() ~= "" end,
+                line(function() return "Only where the layout is scrolling: not on " .. not_scrolling() .. " as it is now." end),
+            },
+            line(function()
+                return "The first window of each application, dialogs apart. Unbound by hand they stay apart until one is closed and opened again. Written in " .. settings.file .. "."
+            end, theme.text_muted),
+        },
+    }, settings.has_tissues)
 
     -- Stroma's questions (services/permissions.luau): what was allowed for
     -- good, each taken back by its own FORGET.
@@ -1082,7 +1436,7 @@ function M.new(t: { [string]: any }): any
     }, function() return settings.name == "stroma" end)
 
     settings.look()
-    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, softened, starting.startup, starting.services, numlock, mouse, touchpad, opacity, workspaces, rules, allowed }
+    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, softened, starting.startup, starting.services, numlock, mouse, touchpad, opacity, workspaces, rules, tissues, allowed }
 end
 
 return M

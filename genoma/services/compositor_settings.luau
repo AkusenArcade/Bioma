@@ -182,9 +182,11 @@ end
 
 -- What a window rule can say here: Stroma's rules float a window, send it
 -- to a named workspace, give its column's width or its opacity with the
--- focus.
+-- focus, rack its dialogs and open its windows as tabs of one another. The
+-- last two are Stroma's alone: the others have no rack, and no rule that
+-- puts a window in the group of its program's.
 function M.rule_supports(field: string): boolean
-    if name == "stroma" then return field == "floating" or field == "workspace" or field == "opacity" or field == "width" or field == "rack" end
+    if field == "rack" or field == "group" then return name == "stroma" end
     return true
 end
 
@@ -380,7 +382,7 @@ end
 -- ---- Window rules ----------------------------------------------------------------
 --
 -- `compositor.<name>.rules`, a list of { app, opacity, floating, width,
--- workspace }, each one application's. Bioma's own only: the rules in the
+-- workspace, rack, group }, each one application's. Bioma's own only: the rules in the
 -- compositor's own file are a person's (Hyprland's a program's), and stay there.
 
 function M.has_rules(): boolean return name == "hyprland" or name == "umbriel" or name == "stroma" end
@@ -477,6 +479,53 @@ local function umbriel_rules(): { string }
     return out
 end
 
+-- ---- Tissues (Stroma) ---------------------------------------------------------------
+--
+-- `compositor.stroma.tissues`, a list of { name, apps }: the applications
+-- whose windows Stroma binds into one tissue by itself, side by side in the
+-- order of `apps`, when two of them or more are in one workspace. The other
+-- compositors have no tissues.
+
+-- A Stroma older than its `[[tissue]]` would refuse the whole file: it is
+-- asked first (scripts/stroma-knows), and none is written until it answers.
+local tissues_known = g.signal(false)
+if name == "stroma" then
+    g.lasting(function()
+        local p = g.process {
+            command = { paths.script("stroma-knows") },
+            on_exit = function(code: number) tissues_known.value = code == 0 end,
+        }
+        p:write('[[tissue]]\nname = "any"\napps = []\n')
+        p:close_input()
+        return p
+    end)
+end
+function M.has_tissues(): boolean return name == "stroma" end
+function M.tissues_known(): boolean return tissues_known.value end
+local function tissues_key(): string return "compositor." .. name .. ".tissues" end
+function M.tissues(): { any } return config.get(tissues_key(), {}) end
+function M.tissue_of(which: string): any
+    for _, t in M.tissues() do if t.name == which then return t end end
+    return nil
+end
+-- The tissue an application is in: one at most, Stroma takes the first.
+function M.tissue_with(app: string): any
+    for _, t in M.tissues() do
+        for _, a in t.apps do if string.lower(a) == string.lower(app) then return t end end
+    end
+    return nil
+end
+-- Why a name cannot be given, or "". `except`: the one being renamed.
+function M.tissue_problem(wanted: string, except: string?): string
+    wanted = string.match(wanted, "^%s*(.-)%s*$") or ""
+    if wanted == "" then return "A tissue needs a name." end
+    if string.find(wanted, "%c") then return "A name is one line." end
+    for _, t in M.tissues() do
+        if t.name ~= except and string.lower(t.name) == string.lower(wanted) then return "Another tissue already has this name." end
+    end
+    return ""
+end
+
 -- Stroma's, in TOML: the workspaces declared by name (Stroma's rooms), and
 -- rules that float an application's windows or send them to one of them.
 -- Stroma refuses a rule naming a room nobody declared: a workspace not
@@ -499,6 +548,7 @@ local function stroma_rooms_and_rules(): { string }
         -- every window's.
         if r.opacity then table.insert(parts, "opacity = " .. number_text(r.opacity)) end
         if r.width then table.insert(parts, "width = " .. number_text(r.width)) end
+        if r.group then table.insert(parts, "group = true") end
         local function rule(extra: { string })
             table.insert(out, "[[rule]]")
             table.insert(out, "app-id = " .. toml_value("^" .. escaped(r.app) .. "$"))
@@ -508,6 +558,19 @@ local function stroma_rooms_and_rules(): { string }
         if #parts > 0 then rule(parts) end
         -- Its dialogs alone: a plugin's windows, a palette's.
         if r.rack then rule({ 'kind = "dialog"', "rack = true" }) end
+    end
+    if tissues_known.value then
+        for _, t in M.tissues() do
+            -- One application alone is bound to nothing.
+            if #t.apps > 1 then
+                local apps = {}
+                for _, app in t.apps do table.insert(apps, toml_value("^" .. escaped(app) .. "$")) end
+                table.insert(out, "[[tissue]]")
+                table.insert(out, "name = " .. toml_value(t.name))
+                table.insert(out, "apps = [" .. table.concat(apps, ", ") .. "]")
+                table.insert(out, "")
+            end
+        end
     end
     return out
 end
@@ -857,6 +920,60 @@ function M.set_rule(app: string, field: string, value: any)
         table.insert(list, copy)
     end
     set_rules(list)
+end
+
+-- A change to the tissues: `edit` is given a copy of the list to alter.
+local function change_tissues(edit: ({ any }) -> ())
+    if not M.has_tissues() then return end
+    local list = {}
+    for _, t in g.untracked(M.tissues) do table.insert(list, { name = t.name, apps = table.clone(t.apps) }) end
+    edit(list)
+    for _, t in list do t.apps = g.array(t.apps) end
+    config.set(tissues_key(), g.array(list))
+    write_soon()
+end
+function M.add_tissue(): string
+    local n = #g.untracked(M.tissues) + 1
+    while g.untracked(function() return M.tissue_problem("Tissue " .. n, nil) end) ~= "" do n += 1 end
+    change_tissues(function(list) table.insert(list, { name = "Tissue " .. n, apps = {} }) end)
+    return "Tissue " .. n
+end
+function M.rename_tissue(which: string, wanted: string)
+    wanted = string.match(wanted, "^%s*(.-)%s*$") or ""
+    if wanted == which or g.untracked(function() return M.tissue_problem(wanted, which) end) ~= "" then return end
+    change_tissues(function(list)
+        local i = at(list, which)
+        if i then list[i].name = wanted end
+    end)
+end
+function M.remove_tissue(which: string)
+    change_tissues(function(list)
+        local i = at(list, which)
+        if i then table.remove(list, i) end
+    end)
+end
+function M.add_to_tissue(which: string, app: string)
+    if app == "" or g.untracked(function() return M.tissue_with(app) end) then return end
+    change_tissues(function(list)
+        local i = at(list, which)
+        if i then table.insert(list[i].apps, app) end
+    end)
+end
+function M.take_from_tissue(which: string, app: string)
+    change_tissues(function(list)
+        local i = at(list, which)
+        local k = i and table.find(list[i].apps, app)
+        if k then table.remove(list[i].apps, k) end
+    end)
+end
+-- One place earlier (-1) or later (1) in the order they stand side by side.
+function M.move_in_tissue(which: string, app: string, by: number)
+    change_tissues(function(list)
+        local i = at(list, which)
+        local k = i and table.find(list[i].apps, app)
+        if not k or k + by < 1 or k + by > #list[i].apps then return end
+        table.insert(list[i].apps, k + by, table.remove(list[i].apps, k))
+    end)
 end
 
 -- ---- A touchpad ------------------------------------------------------------------

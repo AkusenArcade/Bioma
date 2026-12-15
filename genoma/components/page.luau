@@ -278,13 +278,13 @@ function M.new(t: { [string]: any }): any
     -- An application: its icon, its name, and a detail in the technical
     -- face at the far end (the app-id, OPEN NOW). `t`: icon() (a path or
     -- ""), name(), detail(), on_choose (a press on the whole row chooses
-    -- it), trailing (nodes at the end), hovered (a signal it keeps).
+    -- it), trailing (nodes at the end), hovered (a signal it keeps), width().
     function p.app(a: { [string]: any }): any
         local hovered = a.hovered or g.signal(false)
         local function side(): number return 20 * f() end
         local row: { [any]: any } = {
             role = if a.on_choose then "button" else nil,
-            width = p.inner,
+            width = a.width or p.inner,
             height = function() return 30 * f() end,
             padding_left = function() return 8 * f() end,
             padding_right = function() return 4 * f() end,

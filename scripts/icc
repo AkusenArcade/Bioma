@@ -14,7 +14,6 @@ monitor's (a printer's, a camera's, one that is not RGB).
 import json
 import os
 import re
-import socket
 import struct
 import subprocess
 import sys
@@ -93,34 +92,16 @@ def bring(file):
     print(json.dumps({"path": path, "name": described(data) or stem}))
 
 
-def running():
-    """The Stroma of this session: an update replaces the file on the disk,
-    not the one that runs until the next login."""
-    try:
-        with socket.socket(socket.AF_UNIX) as s:
-            s.settimeout(2)
-            s.connect(os.environ["STROMA_SOCKET"])
-            pid = struct.unpack("3i", s.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[0]
-        exe = f"/proc/{pid}/exe"
-        if os.access(exe, os.X_OK):
-            return exe
-    except OSError:
-        pass
-    return "stroma"
-
-
 def known():
     """Only Stroma has to be asked: it reads no key it does not know, and one
     older than its profiles would refuse the monitors' whole file."""
     if not os.environ.get("STROMA_SOCKET"):
         return 0
-    with tempfile.NamedTemporaryFile("w", suffix=".toml") as f:
-        f.write('[[monitor]]\nname = "any"\nicc = ""\n')
-        f.flush()
-        try:
-            return subprocess.run([running(), "config", "--config", f.name, "check"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
-        except OSError:
-            return 1
+    ask = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stroma-knows")
+    try:
+        return subprocess.run([ask], input='[[monitor]]\nname = "any"\nicc = ""\n', text=True).returncode
+    except OSError:
+        return 1
 
 
 if sys.argv[1:2] == ["import"] and len(sys.argv) == 3:

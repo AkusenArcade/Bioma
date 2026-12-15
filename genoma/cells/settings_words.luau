@@ -21,6 +21,7 @@ return {
     ["WORKSPACES"] = "rooms named desktops",
     ["AT STARTUP"] = "applications programs autostart login boot launch command spawn",
     ["SERVICES"] = "systemd daemons units background enable disable autostart login boot",
-    ["WINDOW RULES"] = "application app floating width opacity workspace open",
+    ["WINDOW RULES"] = "application app floating width opacity workspace open tabs group rack",
+    ["TISSUES"] = "bind group together side by side application app windows automatic",
     ["PERMISSIONS"] = "screen capture screenshot record input type allowed forget privacy",
 } :: { [string]: string }
