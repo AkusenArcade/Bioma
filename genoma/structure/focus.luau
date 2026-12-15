@@ -285,7 +285,11 @@ function M.retire(domain: string, output: string?): boolean
     end
     if c then
         c.open.value = false
-        if g.untracked(c.visibility.type) == "invoked" then c.visibility.set_invoked(false) end
+        -- One with no panel was never opened, only asked for: it goes by
+        -- no longer being asked for, and gives the attention back here, or
+        -- its membrane goes on catching the whole screen until a press.
+        if g.untracked(c.visibility.type) == "invoked" or not c.has_panel then c.visibility.set_invoked(false) end
+        M.released(c)
         return true
     end
     if registry.comes_to_pointer(domain) then

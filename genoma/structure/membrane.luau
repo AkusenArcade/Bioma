@@ -11,6 +11,7 @@ local g = require("@genoma")
 local config = require("core/config")
 local metrics_mod = require("core/metrics")
 local tissue_mod = require("structure/tissue")
+local focus = require("structure/focus")
 local compositor = require("services/compositor")
 local timing = require("core/timing")
 local theme = require("core/theme")
@@ -185,13 +186,15 @@ function M.new(block: () -> { [string]: any }, output: string, size: { width: nu
     -- to a cell crosses nothing that belongs to nobody; it goes again a
     -- moment after the hand has left, and never while a cell on it is open.
     -- A cell opened by its key on a hidden membrane brings the membrane out
-    -- with it.
+    -- with it, and so does one with no panel that is only asked for: it has
+    -- the attention, and the whole screen would be caught for nothing seen.
     local REVEAL = 2
     local function auto_hide(): boolean return block().auto_hide == true end
     local revealed = g.signal(not g.untracked(auto_hide))
     local band_hovered = g.signal(false)
+    local edge_hovered = g.signal(false)
     local function hovered(): boolean
-        if band_hovered.value then return true end
+        if band_hovered.value or edge_hovered.value then return true end
         for _, t in tissues() do
             for _, c in t.cells() do
                 if c.hovered.value then return true end
@@ -202,7 +205,7 @@ function M.new(block: () -> { [string]: any }, output: string, size: { width: nu
     local function any_open(): boolean
         for _, t in tissues() do
             for _, c in t.cells() do
-                if c.open.value then return true end
+                if c.open.value or focus.is(c) then return true end
             end
         end
         return false
@@ -384,10 +387,15 @@ function M.new(block: () -> { [string]: any }, output: string, size: { width: nu
             },
         },
         -- Hidden, the two units at the edge are all that takes the pointer,
-        -- above the content that slid out under them.
+        -- above the content that slid out under them. They stay while it is
+        -- out: a pointer that touched the edge and left in one motion never
+        -- reached the strip above, and nothing told the membrane to go.
         strip_box(function() return REVEAL end, {
-            present = function() return auto_hide() and not revealed.value and not focus_mode.active() end,
-            on_hover = function(on: boolean) if on then revealed.value = true end end,
+            present = function() return auto_hide() and not focus_mode.active() end,
+            on_hover = function(on: boolean)
+                edge_hovered.value = on
+                if on then revealed.value = true end
+            end,
         }),
     }
     m.tree = g.box(root)
