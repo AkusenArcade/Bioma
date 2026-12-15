@@ -219,9 +219,38 @@ def take(text, keys, made, file_name):
     return text
 
 
+def mend(path):
+    """A named workspace's `output`, as Bioma wrote it until 1.0.0-beta.96,
+    made the `home_output` Umbriel 1.0 asks for. Only where the Umbriel
+    installed refuses the file as it is and takes it mended."""
+    if not os.path.isfile(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    mended = text
+    for name, _head, body, end in reversed(tables(text)):
+        block = text[body:end]
+        if name == "workspace" and re.search(r"^name[ \t]*=", block, re.M):
+            mended = mended[:body] + re.sub(r"^output([ \t]*=)", r"home_output\1", block, flags=re.M) + mended[end:]
+    if mended == text or validate(text) is None or validate(mended) is not None:
+        return
+    replace(path, mended)
+
+
+def replace(path, text):
+    tmp = path + ".tmp." + str(os.getpid())
+    with open(tmp, "w", encoding="utf-8") as out:
+        out.write(text)
+    os.replace(tmp, path)
+
+
 def main():
+    if sys.argv[1:] == ["--mend"]:
+        directory = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "umbriel")
+        mend(os.path.join(directory, "bioma-settings.toml"))
+        return
     if len(sys.argv) != 2 or not re.fullmatch(r"[a-z0-9-]+", sys.argv[1]):
-        fail("usage: umbriel-include NAME < body.toml")
+        fail("usage: umbriel-include NAME < body.toml | --mend")
     name = sys.argv[1]
     directory = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "umbriel")
     config = os.path.join(directory, "config.toml")
@@ -247,11 +276,21 @@ def main():
     if os.path.isfile(path):
         with open(path, encoding="utf-8") as f:
             old = f.read()
+    sound = after != before or old == body or validate_file(target) is None
     if old != body:
-        tmp = path + ".tmp." + str(os.getpid())
-        with open(tmp, "w", encoding="utf-8") as out:
-            out.write(body)
-        os.replace(tmp, path)
+        replace(path, body)
+        # Accepted alone, it can still be refused beside the person's own
+        # files (a workspace both declare), and a configuration refused is
+        # a login without Bioma: what was there goes back. One that was
+        # refused already is not this file's doing.
+        if after == before and sound:
+            reason = validate_file(target)
+            if reason:
+                if old is None:
+                    os.unlink(path)
+                else:
+                    replace(path, old)
+                fail(reason)
 
     if after != before:
         # Checked beside the real one, so its includes resolve as they will.

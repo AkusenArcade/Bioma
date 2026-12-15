@@ -111,6 +111,11 @@ start_bioma() {
     # A new version may bring keys: they reach bioma-binds.kdl here, so an
     # update gets them on the restart it asks for, and niri reloads by itself.
     "$here/scripts/binds" >/dev/null 2>&1 || true
+    # What an older Bioma wrote for Umbriel and Umbriel 1.0 refuses, whichever
+    # compositor this is: refused, the next Umbriel login has no shell.
+    if command -v umbriel >/dev/null 2>&1; then
+        "$here/scripts/umbriel-include" --mend >/dev/null 2>&1 || true
+    fi
     # What the shell says goes to the journal (`journalctl --user -t bioma`):
     # when the compositor drops it, its last words are the only trace.
     if command -v systemd-cat >/dev/null 2>&1; then

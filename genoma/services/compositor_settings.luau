@@ -418,26 +418,29 @@ end
 -- window's opacity comes before an application's.
 local function umbriel_workspaces(): { string }
     local out = {}
-    local function rule(which: { string }, output: string?, layout: string?)
+    -- A named one has a home, `home_output`; `output` is for the rules by
+    -- index alone since Umbriel 1.0, which refuses the whole configuration
+    -- over it and starts without Bioma (Akusen, 2026-12-15).
+    local function rule(which: { string }, on: string, output: string?, layout: string?)
         table.insert(out, "[[workspace]]")
         for _, l in which do table.insert(out, l) end
-        if output then table.insert(out, "output = " .. toml_value(output)) end
+        if output then table.insert(out, on .. " = " .. toml_value(output)) end
         if layout then table.insert(out, "layout.mode = " .. toml_value(layout)) end
         table.insert(out, "")
     end
     for _, ws in M.workspaces() do
-        rule({ "name = " .. toml_value(ws.name) }, ws.output, M.layout_for("workspaces", ws.name))
+        rule({ "name = " .. toml_value(ws.name) }, "home_output", ws.output, M.layout_for("workspaces", ws.name))
     end
     for _, which in M.layout_names("workspaces") do
         local output, index = string.match(which, "^(.*):(%d+)$")
         if output then
-            rule({ "index = " .. index }, output, M.layout_for("workspaces", which))
+            rule({ "index = " .. index }, "output", output, M.layout_for("workspaces", which))
         elseif not M.workspace_of(which) then
             -- Named in the person's own files: where it is now, since a rule
             -- by name alone makes one on every monitor.
             for _, ws in require("services/compositor").workspace_list() do
                 if ws.name == which and ws.output ~= "" then
-                    rule({ "name = " .. toml_value(which) }, ws.output, M.layout_for("workspaces", which))
+                    rule({ "name = " .. toml_value(which) }, "home_output", ws.output, M.layout_for("workspaces", which))
                     break
                 end
             end
