@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""A monitor's ICC profile: checked, and kept where profiles live.
+
+    icc import FILE     {"path": "/home/…/icc/desk.icc", "name": "Desk D65"}
+    icc known           exit 0 if the running compositor takes a profile
+
+FILE is copied into $XDG_DATA_HOME/icc, the folder a user's profiles are kept
+in (colord and the desktops read it too), so the one chosen from a stick or
+from Downloads is still there tomorrow. The same profile twice is one file;
+another under a name already taken gets a number. Refused, with the reason on
+stderr and exit 1: what is not an ICC profile, and one that is not a
+monitor's (a printer's, a camera's, one that is not RGB).
+"""
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+
+LARGEST = 64 << 20
+
+
+def refuse(why):
+    print(why, file=sys.stderr)
+    sys.exit(1)
+
+
+def described(data):
+    """The profile's own name: its `desc` tag, as version 2 or 4 writes it."""
+    try:
+        count = min(struct.unpack_from(">I", data, 128)[0], 1024)
+        for i in range(count):
+            tag, at, size = struct.unpack_from(">4sII", data, 132 + i * 12)
+            if tag != b"desc":
+                continue
+            body = data[at:at + size]
+            if body[:4] == b"mluc":
+                records, step = struct.unpack_from(">II", body, 8)
+                said = {}
+                for r in range(min(records, 256)):
+                    language, length, start = struct.unpack_from(">2s2xII", body, 16 + r * step)
+                    said[language] = body[start:start + length].decode("utf-16-be", "replace")
+                text = said.get(b"en") or next(iter(said.values()), "")
+            else:
+                length = struct.unpack_from(">I", body, 8)[0]
+                text = body[12:12 + length].decode("latin-1")
+            return " ".join(text.replace("\0", " ").split())
+    except struct.error:
+        pass
+    return ""
+
+
+def bring(file):
+    try:
+        if not os.path.isfile(file) or os.path.getsize(file) > LARGEST:
+            refuse("Not an ICC profile")
+        with open(file, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        refuse(e.strerror or "It cannot be read")
+    if len(data) < 132 or data[36:40] != b"acsp":
+        refuse("Not an ICC profile")
+    if data[12:16] != b"mntr":
+        refuse("Not a monitor's profile")
+    if data[16:20] != b"RGB ":
+        refuse("Not an RGB profile")
+    folder = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "icc")
+    # A plain name: it is written into the compositor's configuration.
+    stem = re.sub(r"[^\w.()+ -]", "_", os.path.splitext(os.path.basename(file))[0]).strip(". ") or "monitor"
+    try:
+        os.makedirs(folder, exist_ok=True)
+        number = 1
+        while True:
+            path = os.path.join(folder, stem + ("" if number == 1 else "-%d" % number) + ".icc")
+            if not os.path.lexists(path):
+                with tempfile.NamedTemporaryFile(dir=folder, delete=False) as f:
+                    f.write(data)
+                os.chmod(f.name, 0o644)
+                os.replace(f.name, path)
+                break
+            try:
+                with open(path, "rb") as f:
+                    if f.read() == data:
+                        break
+            except OSError:
+                pass
+            number += 1
+    except OSError as e:
+        refuse(e.strerror or "It cannot be kept")
+    print(json.dumps({"path": path, "name": described(data) or stem}))
+
+
+def known():
+    """Only Stroma has to be asked: it reads no key it does not know, and one
+    older than its profiles would refuse the monitors' whole file."""
+    if not os.environ.get("STROMA_SOCKET"):
+        return 0
+    with tempfile.NamedTemporaryFile("w", suffix=".toml") as f:
+        f.write('[[monitor]]\nname = "any"\nicc = ""\n')
+        f.flush()
+        try:
+            return subprocess.run(["stroma", "config", "--config", f.name, "check"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+        except OSError:
+            return 1
+
+
+if sys.argv[1:2] == ["import"] and len(sys.argv) == 3:
+    bring(sys.argv[2])
+elif sys.argv[1:] == ["known"]:
+    sys.exit(1 if known() else 0)
+else:
+    print("usage: icc import FILE | known", file=sys.stderr)
+    sys.exit(2)

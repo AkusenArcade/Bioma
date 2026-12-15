@@ -100,6 +100,46 @@ M.white_from, M.white_to = 80, 600
 local WHITE = 203
 function M.white(name: string): number return ((wished().outputs or {})[name] or {}).white or WHITE end
 
+-- A monitor's ICC profile, made with a probe or by its maker: kept in the
+-- configuration as `icc` (the file, which scripts/icc copied among the
+-- user's profiles), `icc_name` (the name it gives itself) and `icc_on`, so
+-- it can be switched off and on again to see what it does. niri has none;
+-- a Stroma older than its profiles would refuse the file that names one,
+-- so it is asked first.
+local icc_known = g.signal(running == "hyprland" or running == "umbriel")
+if running == "stroma" then
+    g.lasting(function()
+        g.process {
+            command = { paths.script("icc"), "known" },
+            on_exit = function(code: number) icc_known.value = code == 0 end,
+        }
+    end)
+end
+function M.icc_offered(): boolean return icc_known.value end
+-- Why there is no profile to choose, or why the one chosen changes nothing.
+function M.icc_note(name: string): string
+    if running == "niri" then return "niri has no ICC profiles" end
+    if not icc_known.value then
+        return if running == "stroma" then "This Stroma has no ICC profiles: update it" else "No ICC profiles here"
+    end
+    if running == "stroma" and M.icc_on(name) and M.hdr(name) ~= "off" then
+        return if M.hdr(name) == "on" then "Not applied in HDR" else "Not applied while in HDR"
+    end
+    return ""
+end
+function M.icc_name(name: string): string
+    local o = (wished().outputs or {})[name] or {}
+    return if o.icc then o.icc_name or o.icc else ""
+end
+function M.icc_on(name: string): boolean
+    local o = (wished().outputs or {})[name] or {}
+    return o.icc ~= nil and o.icc_on ~= false
+end
+-- The file to write for one output's wishes, nil for none.
+local function icc_of(want: any): string?
+    return if icc_known.value and want.icc and want.icc_on ~= false then want.icc else nil
+end
+
 -- What niri reports, one entry per output that is on; and the ones
 -- connected but switched off, which it lists with no geometry.
 local live = g.signal({})
@@ -310,6 +350,11 @@ end
 -- The whole file, from what is wished and what each output runs: a
 -- Hyprland monitor rule names everything, so its mode and scale are the
 -- ones in use.
+-- A string as TOML writes it.
+local function quoted(text: string): string
+    return '"' .. string.gsub(string.gsub(text, "\\", "\\\\"), '"', '\\"') .. '"'
+end
+
 local function monitors_body(): string
     local w = g.untracked(wished)
     local said = "Written by Bioma's settings cell (MONITORS). Changing the layout there rewrites it."
@@ -371,6 +416,10 @@ local function monitors_body(): string
                     table.insert(out, "    cm = \"hdr\",")
                     table.insert(out, "    bitdepth = 10,")
                 end
+                -- Read for SDR alone: with a profile Hyprland sets the
+                -- monitor's colours itself, over `cm`.
+                local icc = if hdr_mode(want.hdr) ~= "on" then icc_of(want) else nil
+                if icc then table.insert(out, string.format("    icc = %q,", icc)) end
                 table.insert(out, "})")
             end
         end
@@ -395,6 +444,8 @@ local function monitors_body(): string
             end
             if want.hdr ~= nil then table.insert(out, "hdr = \"" .. hdr_mode(want.hdr) .. "\"") end
             if want.white then table.insert(out, "sdr-white = " .. want.white) end
+            -- Switched off, said so: config.toml may name one of its own.
+            if want.icc and icc_known.value then table.insert(out, "icc = " .. quoted(icc_of(want) or "")) end
             table.insert(out, "")
         end
         return table.concat(out, "\n")
@@ -414,6 +465,13 @@ local function monitors_body(): string
         if want.vrr then table.insert(out, "vrr = \"" .. (vrr[want.vrr] or "disabled") .. "\"") end
         if want.white then table.insert(out, "sdr_white = " .. want.white) end
         if want.hdr ~= nil then table.insert(out, "hdr = \"" .. hdr_mode(want.hdr) .. "\"") end
+        -- The profile alone tells programs what the monitor is; the desktop
+        -- goes through it where its gamut is said to be sRGB.
+        local icc = icc_of(want)
+        if icc then
+            table.insert(out, "color_profile = " .. quoted(icc))
+            table.insert(out, "sdr_gamut = \"srgb\"")
+        end
         table.insert(out, "focus_at_startup = " .. tostring(w.primary == name))
         table.insert(out, "")
     end
@@ -763,6 +821,46 @@ function M.set_hdr(name: string, mode: string)
     wish(function(w: any)
         local o = table.clone(w.outputs[name] or {})
         o.hdr = mode
+        w.outputs[name] = o
+    end)
+end
+
+-- A profile chosen for a monitor: checked and copied among the user's
+-- (scripts/icc), then in force. `done` is told why not, or "".
+local importing = false
+function M.import_icc(name: string, file: string, done: (string) -> ())
+    if importing or not g.untracked(M.icc_offered) then return end
+    importing = true
+    local got: any, why = nil, ""
+    g.process {
+        command = { paths.script("icc"), "import", file },
+        on_line = function(line: string)
+            local ok, map = pcall(g.parse_json, line)
+            if ok and type(map) == "table" then got = map end
+        end,
+        on_error_line = function(line: string) why = line end,
+        on_exit = function(code: number)
+            importing = false
+            if code ~= 0 or not got then
+                done(if why ~= "" then why else "The profile could not be read")
+                return
+            end
+            wish(function(w: any)
+                local o = table.clone(w.outputs[name] or {})
+                o.icc, o.icc_name, o.icc_on = got.path, got.name, true
+                w.outputs[name] = o
+            end)
+            done("")
+        end,
+    }
+end
+
+-- The profile in force or not, the choice of it kept.
+function M.set_icc(name: string, on: boolean)
+    if g.untracked(function() return M.icc_name(name) == "" or M.icc_on(name) == on end) then return end
+    wish(function(w: any)
+        local o = table.clone(w.outputs[name] or {})
+        o.icc_on = on
         w.outputs[name] = o
     end)
 end

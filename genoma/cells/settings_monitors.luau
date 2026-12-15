@@ -19,7 +19,8 @@
 -- SCALE, chosen among the usual ones (and the one it runs at, when that is
 -- another); ROTATION, how far it is turned clockwise (the transform that
 -- turns the picture back; a mirrored one stays mirrored) and HDR where it
--- can be told; then the REFRESH rates at its size and its VARIABLE
+-- can be told; its COLOUR PROFILE, an ICC file imported here, named once
+-- it is and switched off and on beside its name; then the REFRESH rates at its size and its VARIABLE
 -- REFRESH, offered only where the monitor can. On demand waits for a
 -- window rule that asks for it, and the row says so while none does;
 -- GAMES puts Bioma's own rule for games in place, or takes it back. The
@@ -36,6 +37,8 @@ local slider = require("components/slider")
 local timing = require("core/timing")
 local switch = require("components/switch")
 local monitors = require("services/monitors")
+local picker = require("services/picker")
+local focus = require("structure/focus")
 local place = require("cells/settings_place")
 local page = require("components/page")
 
@@ -52,7 +55,7 @@ function M.new(t: { [string]: any }): any
     -- its size whichever monitor is chosen, and whether it is on.
     local function row_height(): number return 28 * f() end
     local function row_gap(): number return m().gap_row end
-    local function rows_height(): number return row_height() * 5 + row_gap() * 4 end
+    local function rows_height(): number return row_height() * 6 + row_gap() * 5 end
     local function footer_height(): number return p.inset() * 2 + p.header() + m().gap_row + rows_height() end
     -- Between the area and the well under it: the well is the chosen
     -- monitor's, not the drawing's.
@@ -609,6 +612,54 @@ function M.new(t: { [string]: any }): any
         },
     }
 
+    -- COLOUR PROFILE: an ICC file, brought in with IMPORT; once there is one
+    -- its own name, and OFF and ON, so what it does can be seen. What was
+    -- wrong with a file is said in the well's head, where errors are.
+    local function has_profile(): boolean return monitors.icc_offered() and monitors.icc_name(chosen()) ~= "" end
+    local function import_profile()
+        if picker.busy() or g.untracked(monitors.busy) then return end
+        local name = g.untracked(chosen)
+        refusal.value = ""
+        local function choose_file(done: (() -> ())?)
+            picker.choose {
+                title = "Choose an ICC profile",
+                filters = { { "ICC profiles (*.icc *.icm)", { "*.icc", "*.icm", "*.ICC", "*.ICM" } } },
+                on_chosen = function(path: string?)
+                    if path then monitors.import_icc(name, path, function(why: string) refusal.value = why end) end
+                    if done then done() end
+                end,
+            }
+        end
+        -- The chooser is a window: the settings step out of its way, and
+        -- come back to show what was chosen.
+        local c = focus.open_cell()
+        if c then focus.aside(c, choose_file) else choose_file() end
+    end
+    local profile = g.box {
+        direction = "row",
+        align = "center",
+        gap = function() return 10 * f() end,
+        quiet(function() return monitors.icc_note(chosen()) end, nil, function() return monitors.icc_note(chosen()) ~= "" end, true),
+        g.text {
+            present = has_profile,
+            text = function() return monitors.icc_name(chosen()) end,
+            color = function() return if monitors.icc_on(chosen()) then theme.text() else theme.text_muted() end,
+            font = typography.expressive,
+            size = function() return m().font_secondary end,
+            max_width = function() return p.inner() * 0.3 end,
+        },
+        g.box {
+            present = has_profile,
+            choices(function()
+                local fixed = monitors.busy()
+                return { { key = "off", label = "Off", dimmed = fixed }, { key = "on", label = "On", dimmed = fixed } }
+            end, function() return if monitors.icc_on(chosen()) then "on" else "off" end, function(key: string)
+                if not g.untracked(monitors.busy) then monitors.set_icc(g.untracked(chosen), key == "on") end
+            end),
+        },
+        g.box { present = monitors.icc_offered, p.offer("IMPORT", import_profile) },
+    }
+
     -- REFRESH: the rates at the size the monitor runs at; the one it runs
     -- at, said, where there is no choice. The unit is in the label, so the
     -- rates end on the right edge as every control does.
@@ -706,6 +757,7 @@ function M.new(t: { [string]: any }): any
             pair(cell("ROLE", half, role), cell("ROTATION", half, rotation)),
             cell("SCALE", p.inner, scale),
             cell("HDR", p.inner, hdr),
+            cell("COLOUR PROFILE", p.inner, profile),
             cell("REFRESH (HZ)", p.inner, refresh),
             cell("VARIABLE REFRESH", p.inner, variable),
         },
