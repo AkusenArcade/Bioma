@@ -12,8 +12,8 @@
 #
 # The copy holds, under `live/`:
 #
-#   shell/         genoma/, Bioma's greeter among it, and the assets and
-#                  configuration it reads
+#   shell/         genoma/, Bioma's greeter among it, and the assets, scripts
+#                  and configuration it reads
 #   bin/           Genoma's runtime
 #   config/bioma/  the configuration layers, the wallpaper's state, the
 #                  palette and the user's own palettes — XDG_CONFIG_HOME points
@@ -59,13 +59,13 @@ mkdir -p "$next"/{shell,config/bioma/generated,wallpapers,data/fonts,niri,hypr,u
 
 # ---- The shell ----------------------------------------------------------------
 
-mkdir -p "$next/shell/config" "$next/shell/scripts"
+mkdir -p "$next/shell/config"
 cp -r "$here/assets" "$next/shell/"
 cp "$here/config/default.json" "$next/shell/config/"
 cp -r "$here/config/palettes" "$next/shell/config/"
-cp "$here/scripts/greeter-session" "$next/shell/scripts/"
-# The monitors service asks it which screens can show HDR, off niri.
-cp "$here/scripts/hdr" "$next/shell/scripts/"
+# All of them, never a list: the services the greeter shares with the shell
+# run some as they load (hdr, icc), and one that is missing ends the greeter.
+cp -r "$here/scripts" "$next/shell/"
 
 # Bioma's greeter: its Luau, and Genoma's runtime, stripped, under bin/. The
 # runtime is $GENOMA_BIN or `genoma` on the PATH; with neither, the one the
