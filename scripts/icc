@@ -14,6 +14,7 @@ monitor's (a printer's, a camera's, one that is not RGB).
 import json
 import os
 import re
+import socket
 import struct
 import subprocess
 import sys
@@ -92,6 +93,22 @@ def bring(file):
     print(json.dumps({"path": path, "name": described(data) or stem}))
 
 
+def running():
+    """The Stroma of this session: an update replaces the file on the disk,
+    not the one that runs until the next login."""
+    try:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.settimeout(2)
+            s.connect(os.environ["STROMA_SOCKET"])
+            pid = struct.unpack("3i", s.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[0]
+        exe = f"/proc/{pid}/exe"
+        if os.access(exe, os.X_OK):
+            return exe
+    except OSError:
+        pass
+    return "stroma"
+
+
 def known():
     """Only Stroma has to be asked: it reads no key it does not know, and one
     older than its profiles would refuse the monitors' whole file."""
@@ -101,7 +118,7 @@ def known():
         f.write('[[monitor]]\nname = "any"\nicc = ""\n')
         f.flush()
         try:
-            return subprocess.run(["stroma", "config", "--config", f.name, "check"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+            return subprocess.run([running(), "config", "--config", f.name, "check"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
         except OSError:
             return 1
 

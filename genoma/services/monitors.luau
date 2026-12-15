@@ -120,7 +120,7 @@ function M.icc_offered(): boolean return icc_known.value end
 function M.icc_note(name: string): string
     if running == "niri" then return "niri has no ICC profiles" end
     if not icc_known.value then
-        return if running == "stroma" then "This Stroma has no ICC profiles: update it" else "No ICC profiles here"
+        return if running == "stroma" then "Needs a newer Stroma: update, then log in again" else "No ICC profiles here"
     end
     if running == "stroma" and M.icc_on(name) and M.hdr(name) ~= "off" then
         return if M.hdr(name) == "on" then "Not applied in HDR" else "Not applied while in HDR"
