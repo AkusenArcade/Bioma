@@ -5,6 +5,13 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.95 — 2026-12-15
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.34; a colour profile on Stroma needs Stroma 0.1.0-beta.8, and a new login after its update.
+
+### New
+- **A monitor's colour profile.** Settings → MONITORS → COLOUR PROFILE takes an ICC file, the one a calibration probe writes or the one your monitor's maker gives. Bioma checks it, keeps a copy in `~/.local/share/icc` and hands it to the compositor. For Stroma, Hyprland and Umbriel; niri has no colour profiles. Switched off, your choice is kept.
+
 ## 1.0.0-beta.94 — 2026-12-15
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.32; the layout's name on screen needs Genoma 0.1.34, and recording on Stroma needs Stroma 0.1.0-beta.3.
