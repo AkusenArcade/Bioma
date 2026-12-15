@@ -8,7 +8,7 @@ The machine is an organism. Bioma shows its vital signs: surfaces appear when
 they have something to say, animate in proportion to what they measure, and go
 quiet when nothing is happening.
 
-- **Compositor**: Niri; Hyprland 0.57+ and Umbriel in preview
+- **Compositor**: [Stroma](https://github.com/AkusenArcade/Stroma) (the suite's own, beta), niri; Hyprland 0.57+ and Umbriel in preview
 - **Toolkit**: [Genoma](https://github.com/AkusenArcade/Genoma) (Rust, Luau); Quickshell until 1.0.0-beta.61
 - **Status**: **1.0 beta**. Every cell of the first version is built and in
   daily use, with the settings cell, the launcher, the organisms on the
@@ -346,7 +346,7 @@ second table is left to you as well.
 | Required | Package | For |
 |---|---|---|
 | a compositor | `niri` (26.04 or later, the first with `ext-background-effect` blur), `hyprland` (0.57 or later), `umbriel` or AUR `stroma` | the desktop Bioma runs on, and the greeter's |
-| Genoma 0.1.9 | AUR `genoma` | the shell runtime, drawing through Vulkan: it needs a Vulkan driver (`vulkan-radeon`, `vulkan-intel`, `nvidia-utils`) |
+| Genoma 0.1.32 | AUR `genoma` | the shell runtime, drawing through Vulkan: it needs a Vulkan driver (`vulkan-radeon`, `vulkan-intel`, `nvidia-utils`) |
 | Python 3, dateutil | `python`, `python-dateutil` | the helper scripts in `scripts/`; the calendars' recurring events |
 | libsecret | `libsecret` | the calendars' passwords and tokens, kept in the keyring |
 | gsettings | `glib2` | the desktop's settings: palette, icons, cursor, proxy |
@@ -384,37 +384,107 @@ second table is left to you as well.
 
 ## Install
 
-From the AUR, as `bioma-shell`:
+Bioma is on the AUR as `bioma-shell`. It runs on four compositors, and one
+is enough: [Stroma](https://github.com/AkusenArcade/Stroma), the suite's own,
+comes first below; niri, Hyprland and Umbriel share the block after it. Each
+compositor keeps Bioma's files beside its own configuration, so Bioma can be
+set up on more than one and the login screen chooses between them.
+
+### With Stroma
+
+Stroma is the Bioma suite's own compositor, in beta, on the AUR as `stroma`.
+Bioma draws its cells through it (`stroma-scene-v1`) and gives the windows
+its look: rings, corners, glass, motion, and its tissues' padding and opacity
+for Stroma's tissues of windows.
+
+1. Install the shell, the compositor and a terminal for Stroma's `Mod+T`:
+
+   ```sh
+   paru -S bioma-shell stroma xdg-terminal-exec foot   # or yay; any terminal for foot
+   ```
+
+2. Log out and choose **Stroma** in the login manager, or run
+   `stroma-session` from a text console.
+3. Bioma does not start by itself the first time: the package's autostart
+   entry is niri's. Press `Mod+T` for a terminal and run
+
+   ```sh
+   bioma-shell start
+   ```
+
+   On a first install this opens the setup, whose STROMA step writes Bioma's
+   keys (`bioma-binds.toml`) and its start (`bioma-session.toml`) beside
+   Stroma's `config.toml`, and includes them from it. Stroma writes them
+   itself, after checking the whole configuration, and writes nothing it
+   would refuse. Already set up on another compositor, where the setup does
+   not open again? Run this once instead, then `bioma-shell start`:
+
+   ```sh
+   bioma-install --compositor stroma --autostart
+   ```
+
+4. Monitors and keyboard layouts are the compositor's, so set them once for
+   Stroma: Settings (`Mod+Alt+S`) → MONITORS, and the keyboard cell
+   (`Mod+Alt+K`). Settings has a STROMA page in place of NIRI: gaps, layouts
+   by monitor and room, zones, rules, touchpad and mouse.
+
+With Stroma installed, Bioma's login screen runs in it too (see
+[The greeter](#the-greeter)). Coming from niri, keep it as the way back:
+`bioma-shell` no longer depends on it, so mark it as yours with
+`sudo pacman -D --asexplicit niri`, or a clean-up of orphans removes it. If
+Stroma shows nothing, `Ctrl+Alt+F2`, log in, restart the login manager
+(`sudo systemctl restart greetd` with Bioma's) and choose another session.
+Stroma logs to `journalctl --user -t stroma -b`. Its keys, configuration and
+`stroma msg` are in [Stroma's README](https://github.com/AkusenArcade/Stroma#readme).
+
+### With niri, Hyprland or Umbriel
 
 ```sh
-paru -S bioma-shell niri     # or hyprland, umbriel, stroma; yay works too
+paru -S bioma-shell niri     # or hyprland (0.57 or later), umbriel; yay works too
 ```
 
-Then log in to niri: the package's autostart entry
+**niri** (26.04 or later). Log in to niri: the package's autostart entry
 (`/etc/xdg/autostart/bioma.desktop`, shown only in niri) starts Bioma, and the
 first start opens the setup — layout, look, keys, login screen. Already inside
 niri, or starting niri from a TTY instead of a login manager, which runs no
-autostart entries? Run `bioma-shell start` from a terminal
-in niri once (from a clone, `scripts/shell start`): the same line the
-autostart entry runs, detached from the terminal. The setup's
+autostart entries? Run `bioma-shell start` from a terminal in niri once: the
+same line the autostart entry runs, detached from the terminal. The setup's
 NIRI step writes a `spawn-at-startup` line for the next logins. To keep Bioma
 from starting, copy the entry to `~/.config/autostart/` and add `Hidden=true`.
 
+**Hyprland and Umbriel** (preview, until they have been tried in daily use).
+Inside either, `bioma-shell start` once from a terminal; the setup's third
+step (HYPRLAND or UMBRIEL), or `bioma-install --autostart`, writes Bioma's
+keys and autostart into that compositor's configuration, starting from its
+packaged one when there is none. Hyprland needs 0.57 or later, whose
+configuration is Lua. Settings has a HYPRLAND or UMBRIEL page in place of
+NIRI (gaps, border, input, layouts by monitor and workspace, window opacity
+and rules), and the Keybinds page writes their format. Umbriel has no
+`ext-background-effect`, so its blur comes from a layer rule Bioma writes.
+
+On every compositor the niri configuration is never touched unless niri is
+the one being set up, and Bioma knows at every start which compositor it is
+in.
+
+### The package
+
 The package puts Bioma in `/usr/share/bioma` and builds the spectrum tool for
-Sinestesia. `bioma-install` is `scripts/install` below: the setup's NIRI step
-from a terminal, run once per user. Coming from a clone, it points the existing
-includes, the autostart line and the keys at the package, and leaves the keys
-themselves as they are.
+Sinestesia. `bioma-install` is `scripts/install` below, the setup's
+compositor step from a terminal, run once per user;
+`bioma-install --compositor niri|hyprland|umbriel|stroma` names the
+compositor, else it is the one running. Coming from a clone, it points the
+existing includes, the autostart line and the keys at the package, and leaves
+the keys themselves as they are.
 
 Updates come with the system's (`paru -Syu`, `pacman -Syu`). When
 `bioma-shell` or `genoma` is upgraded, the running Bioma restarts on the new
-version by itself, once pacman is done, and keys the new version brings are
-added to your `bioma-binds.kdl` then. `bioma-shell restart` does the same by
+version by itself, once pacman is done, and on niri keys the new version
+brings are added to your `bioma-binds.kdl` then. `bioma-shell restart` does the same by
 hand. A Bioma older than 1.0.0-beta.71 does not restart by itself yet: after
 the upgrade to it, run `bioma-shell restart` once, or log
 in again.
 
-Or from a clone:
+### From a clone
 
 ```sh
 git clone https://github.com/AkusenArcade/Bioma.git
@@ -429,7 +499,11 @@ A clone needs the spectrum tool built once for Sinestesia:
 It names the system services that are not enabled — NetworkManager, Bluetooth,
 CUPS, Avahi — with the one `sudo systemctl enable --now` line that enables
 them; it does not run it, because a machine that keeps its network another way
-would lose it. Then it writes the keys and tells niri where Bioma is:
+would lose it. Then it writes the keys and tells the compositor where Bioma
+is: the one running, else the first installed of niri, Hyprland, Umbriel and
+Stroma, or the one `--compositor` names. On Hyprland, Umbriel and Stroma it
+writes the files of [With Stroma](#with-stroma) and
+[With niri, Hyprland or Umbriel](#with-niri-hyprland-or-umbriel). On niri:
 
 - `bioma-binds.kdl`, next to niri's `config.kdl`, from
   `config/niri/bioma-binds.kdl.in` with the repository's path filled in. The
@@ -637,31 +711,6 @@ longer than 20 ms, by file and line.
 
 `scripts/ipc <target> <function> …` reaches the running shell from outside,
 as the keybinds do: `scripts/ipc cell toggle vitals`.
-
-## Hyprland and Umbriel (preview)
-
-Since 1.0.0-beta.80 Bioma also runs on Hyprland (0.57 or later, whose
-configuration is Lua) and on Umbriel. Inside either, `bioma-shell start` once
-from a terminal, then the setup's third step (HYPRLAND or UMBRIEL) — or
-`bioma-install --autostart` — writes Bioma's keys and autostart into that
-compositor's configuration, starting from its packaged one when there is
-none. Each compositor keeps its own files beside its configuration, so the
-niri configuration is never touched, and Bioma knows at every start which
-compositor it is in. Settings has a HYPRLAND or UMBRIEL page in place of
-NIRI (gaps, border, input, layouts by monitor and workspace, window opacity
-and rules), and the Keybinds page writes their format. Umbriel has no
-`ext-background-effect`, so its blur comes from a layer rule Bioma writes.
-These two are in preview until they have been tried in daily use.
-
-## Stroma (beta)
-
-[Stroma](https://github.com/AkusenArcade/Stroma) is the suite's own
-compositor, on the AUR as `stroma` since 1.0.0-beta.90. Bioma draws its
-cells through it (`stroma-scene-v1`) and gives the windows its look: rings,
-corners, glass, motion, and its tissues' padding and opacity for Stroma's
-tissues of windows. In a Stroma session, `bioma-shell start` once from a
-terminal, then `bioma-install --compositor stroma --autostart`; Settings has
-a STROMA page (gaps, layouts by monitor and room, zones, rules, input).
 
 ## The Quickshell version
 
