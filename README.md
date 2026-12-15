@@ -346,7 +346,7 @@ second table is left to you as well.
 | Required | Package | For |
 |---|---|---|
 | a compositor | `niri` (26.04 or later, the first with `ext-background-effect` blur), `hyprland` (0.57 or later), `umbriel` or AUR `stroma` | the desktop Bioma runs on, and the greeter's |
-| Genoma 0.1.32 | AUR `genoma` | the shell runtime, drawing through Vulkan: it needs a Vulkan driver (`vulkan-radeon`, `vulkan-intel`, `nvidia-utils`) |
+| Genoma 0.1.34 | AUR `genoma` | the shell runtime, drawing through Vulkan: it needs a Vulkan driver (`vulkan-radeon`, `vulkan-intel`, `nvidia-utils`) |
 | Python 3, dateutil | `python`, `python-dateutil` | the helper scripts in `scripts/`; the calendars' recurring events |
 | libsecret | `libsecret` | the calendars' passwords and tokens, kept in the keyring |
 | gsettings | `glib2` | the desktop's settings: palette, icons, cursor, proxy |
