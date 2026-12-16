@@ -12,6 +12,7 @@ local g = require("@genoma")
 local theme = require("core/theme")
 local colour = require("core/colour")
 local performance = require("core/performance")
+local timing = require("core/timing")
 
 local M = {}
 
@@ -72,6 +73,7 @@ function M.new(t: { [string]: any }): any
             fill_bottom = bottom,
             orbit = function() return if t.still or performance.still() then 0 else 1 / 60 end,
             orbit_radius = function() return 24 * unit() end,
+            fps = timing.ambient_fps,
             angle = t.orbit,
         },
     }

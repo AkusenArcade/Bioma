@@ -115,6 +115,7 @@ function M.new(t: { [string]: any }): any
         values = function() return if drawn() then values() else {} end,
         follow = function() return math.max(timing.seconds.content_fade, 0.001) / 3 end,
         clock = sounding,
+        fps = timing.ambient_fps,
         present = t.present,
     }
 end

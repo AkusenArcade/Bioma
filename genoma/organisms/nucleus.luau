@@ -192,6 +192,7 @@ return {
                         height = well,
                         values = values,
                         follow = stepper.follow,
+                        fps = stepper.fps,
                     },
                     g.box {
                         overlay = true,

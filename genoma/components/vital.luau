@@ -27,6 +27,7 @@ local colour = require("core/colour")
 local paths = require("core/paths")
 local performance = require("core/performance")
 local theme = require("core/theme")
+local timing = require("core/timing")
 local stepper = require("components/stepper")
 
 local M = {}
@@ -156,6 +157,7 @@ local function nucleus(t: { [string]: any }, unit: () -> number, radius: () -> n
             return out
         end,
         follow = stepper.follow,
+        fps = timing.ambient_fps,
     }
 end
 
@@ -195,6 +197,7 @@ function M.new(t: { [string]: any }): any
             fill = top,
             fill_bottom = bottom,
             pulse = function() return if performance.still() then 0 else 45 + t.rate() * 95 end,
+            fps = timing.ambient_fps,
             transition = { fill = "theme", fill_bottom = "theme" },
         })
     elseif kind == "ram" then
@@ -213,6 +216,7 @@ function M.new(t: { [string]: any }): any
             wave = function() return 3 * unit() end,
             wave_period = function() return 46 * unit() end,
             wave_time = 2.4,
+            fps = timing.ambient_fps,
             transition = { level = "reflow", fill = "theme", fill_bottom = "theme" },
         })
     elseif kind == "gpu" then
@@ -226,6 +230,7 @@ function M.new(t: { [string]: any }): any
             fill_bottom = bottom,
             orbit = function() return if performance.still() then 0 else 1 / (6 - t.rate() * 4.8) end,
             orbit_radius = radius,
+            fps = timing.ambient_fps,
             transition = { fill = "theme", fill_bottom = "theme" },
         })
     elseif kind == "battery" then

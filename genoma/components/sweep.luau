@@ -41,6 +41,7 @@ function M.new(t: { [string]: any }): any
                 -- resting state.
                 sway = function() return if t.running() then timing.seconds.loader else 0 end,
                 sway_range = 7.6 * unit,
+                fps = timing.ambient_fps,
             },
         },
     }

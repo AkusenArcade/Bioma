@@ -395,7 +395,7 @@ function M.new(t: { [string]: any }): any
             return "The desktop gains depth under the pointer: the organisms and the wallpaper move against it, the organisms faster, as nearer things do, every screen together. For that, the desktop takes the pointer where no window is."
         end, depth_windows_row),
         effect("MYCELIUM", "appearance.mycelium", function()
-            return "Streaks of light run out along the outlines of the wallpaper and divide at every branch, as a mould spreads. A few faint ones while you work; the longer nothing is touched, the more of them, brighter and faster, until they are a screensaver. They stop while windows cover the screen."
+            return "Streaks of light run out along the outlines of the wallpaper and divide at every branch, as a mould spreads. A few faint ones while you work; the longer nothing is touched, the more of them, brighter and faster, until they are a screensaver. They stop while windows cover the screen. A heavy effect: recommended only on a powerful computer."
         end),
         effect("SHADOWS", "appearance.shadows", function()
             return "An open cell casts a soft shadow on what is under it, its panel and everything that buds out of it, so it reads as standing above the desktop. Only while it is open; not on the lock screen or the greeter."

@@ -27,6 +27,7 @@ local theme = require("core/theme")
 local performance = require("core/performance")
 local focus_mode = require("core/focus_mode")
 local paths = require("core/paths")
+local timing = require("core/timing")
 local compositor = require("services/compositor")
 
 local M = {}
@@ -478,7 +479,7 @@ function M.layer(t: { [string]: any }): any
             follow = 0,
             -- A head moves a unit or a few a frame at 60: as smooth as at
             -- the screen's 165, at a third of the frames.
-            fps = 60,
+            fps = timing.ambient_fps,
             clock = function() return running() and alpha(g.untracked(it).rank) > 0 end,
             clock_rate = rate,
             paints = function() return it().paints end,

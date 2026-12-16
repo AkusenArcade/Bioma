@@ -6,12 +6,15 @@
 -- its numbers between steps (`follow`), which is what the eye sees move.
 -- Nothing runs while nothing moves.
 local g = require("@genoma")
+local timing = require("core/timing")
 
 local M = {}
 
 M.rate = 30
 -- What a shader's numbers are given to ease over: one step.
 M.follow = 1 / M.rate
+-- And the most frames it eases in.
+M.fps = timing.ambient_fps
 
 -- `t`: running() (whether to step at all), step(dt). A long gap (the
 -- organism just came back) is taken as a short step, so it resumes rather

@@ -30,6 +30,12 @@ M.curves = {
     draw = { 0.65, 0, 0.35, 1 },
 }
 
+-- The most frames a second asked for by what moves of itself (an orbit, a
+-- beat, a wave, an organism, the sound): the same to the eye as the screen's
+-- own rate, at a third of the cost on a fast one. What the hand moves, and
+-- every transition, has the screen's whole rate (Akusen, 2026-12-16).
+M.ambient_fps = 60
+
 -- Seconds, after the speed setting: what timers and the cascade read.
 -- Updated, with the set, whenever the configuration moves.
 M.seconds = {} :: { [string]: number }

@@ -9,6 +9,7 @@ local metrics_mod = require("core/metrics")
 local paths = require("core/paths")
 local theme = require("core/theme")
 local performance = require("core/performance")
+local timing = require("core/timing")
 
 local M = {}
 
@@ -42,6 +43,7 @@ function M.new(t: { [string]: any }): any
         end,
         follow = 0,
         clock = moving,
+        fps = timing.ambient_fps,
     }
 end
 

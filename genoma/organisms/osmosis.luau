@@ -179,6 +179,7 @@ return {
                         height = o.height,
                         values = values,
                         follow = stepper.follow,
+                        fps = stepper.fps,
                     },
                     g.box {
                         overlay = true,

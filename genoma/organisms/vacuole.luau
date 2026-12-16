@@ -308,6 +308,7 @@ return {
                         height = sac,
                         values = values,
                         follow = stepper.follow,
+                        fps = stepper.fps,
                     },
                     g.each {
                         overlay = true,
