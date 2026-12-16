@@ -61,8 +61,9 @@ function M.new(t: { [string]: any }): any
         return g.icon_path(name) or ""
     end
     local function is_open(pattern: string): boolean
+        local test = workload.matcher(pattern)
         for _, w in compositor.windows() do
-            if workload.matches(pattern, w.app_id or "") then return true end
+            if test(w.app_id or "") then return true end
         end
         return false
     end

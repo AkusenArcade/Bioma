@@ -27,6 +27,9 @@ function M.entries(): { any }
 end
 
 local cache: { [string]: any } = {}
+-- Every app-id an entry goes by, by each of them in lower case; made when it
+-- is first asked for, and again once the entries are.
+local by_id: { [string]: { string } }? = nil
 
 -- The folders g.desktop_entries reads, in its order: the user's data
 -- folder, then the system's.
@@ -69,6 +72,7 @@ g.lasting(function()
                 return g.after(require("core/timing").seconds.debounce, function()
                     settle = nil
                     cache = {}
+                    by_id = nil
                     entries = g.desktop_entries()
                     read.value += 1
                 end)
@@ -145,6 +149,22 @@ function M.entry_for(name: string?): any
     return found or nil
 end
 
+local function index(): { [string]: { string } }
+    local all: { [string]: { string } } = {}
+    for _, e in M.entries() do
+        local id, class = string.lower(e.id), string.lower(e.startup_class)
+        for _, key in if id == class then { id } else { id, class } do
+            if key ~= "" then
+                local list = all[key] or {}
+                all[key] = list
+                table.insert(list, e.id)
+                table.insert(list, e.startup_class)
+            end
+        end
+    end
+    return all
+end
+
 -- Every app-id the windows of the application named may report, `name`
 -- first: a desktop entry's StartupWMClass is often the class it has under
 -- X11 alone, and on Wayland its window says the entry's own id (OBS is `obs`
@@ -152,18 +172,16 @@ end
 -- only, without regard to case: nothing is guessed as in `entry_for`.
 function M.window_ids(name: string): { string }
     local out = { name }
+    -- Read for whoever follows it: an entry come since is another answer.
+    local _ = M.entries()
+    local all = by_id or index()
+    by_id = all
     local wanted = string.lower(name)
-    if wanted == "" then return out end
     local seen = { [wanted] = true }
-    for _, e in M.entries() do
-        local id, class = string.lower(e.id), string.lower(e.startup_class)
-        if id == wanted or class == wanted then
-            for _, other in { e.id, e.startup_class } do
-                if other ~= "" and not seen[string.lower(other)] then
-                    seen[string.lower(other)] = true
-                    table.insert(out, other)
-                end
-            end
+    for _, other in all[wanted] or {} do
+        if other ~= "" and not seen[string.lower(other)] then
+            seen[string.lower(other)] = true
+            table.insert(out, other)
         end
     end
     return out
