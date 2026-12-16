@@ -397,6 +397,9 @@ Bioma draws its cells through it (`stroma-scene-v1`) and gives the windows
 its look: rings, corners, glass, motion, and its tissues' padding and opacity
 for Stroma's tissues of windows.
 
+Bioma already runs here on niri? Follow
+[Already running Bioma on niri](#already-running-bioma-on-niri) instead.
+
 1. Install the shell, the compositor and a terminal for Stroma's `Mod+T`:
 
    ```sh
@@ -416,12 +419,7 @@ for Stroma's tissues of windows.
    keys (`bioma-binds.toml`) and its start (`bioma-session.toml`) beside
    Stroma's `config.toml`, and includes them from it. Stroma writes them
    itself, after checking the whole configuration, and writes nothing it
-   would refuse. Already set up on another compositor, where the setup does
-   not open again? Run this once instead, then `bioma-shell start`:
-
-   ```sh
-   bioma-install --compositor stroma --autostart
-   ```
+   would refuse.
 
 4. Monitors and keyboard layouts are the compositor's, so set them once for
    Stroma: Settings (`Mod+Alt+S`) → MONITORS, and the keyboard cell
@@ -429,13 +427,46 @@ for Stroma's tissues of windows.
    by monitor and room, zones, rules, touchpad and mouse.
 
 With Stroma installed, Bioma's login screen runs in it too (see
-[The greeter](#the-greeter)). Coming from niri, keep it as the way back:
-`bioma-shell` no longer depends on it, so mark it as yours with
-`sudo pacman -D --asexplicit niri`, or a clean-up of orphans removes it. If
-Stroma shows nothing, `Ctrl+Alt+F2`, log in, restart the login manager
-(`sudo systemctl restart greetd` with Bioma's) and choose another session.
+[The greeter](#the-greeter)). If Stroma shows nothing, `Ctrl+Alt+F2`, log in,
+restart the login manager (`sudo systemctl restart greetd` with Bioma's) and
+choose another session.
 Stroma logs to `journalctl --user -t stroma -b`. Its keys, configuration and
 `stroma msg` are in [Stroma's README](https://github.com/AkusenArcade/Stroma#readme).
+
+#### Already running Bioma on niri
+
+Stroma goes beside niri, whose configuration is not touched: the login screen
+chooses between the two. The same steps, the second
+aside, serve coming from Hyprland or Umbriel.
+
+1. Update, and install the compositor and a terminal for Stroma's `Mod+T`:
+
+   ```sh
+   paru -Syu stroma xdg-terminal-exec foot   # or yay; any terminal for foot
+   ```
+
+2. Keep niri as the way back. `bioma-shell` no longer depends on it, so a
+   clean-up of orphans could remove it unless it is marked as yours:
+
+   ```sh
+   sudo pacman -D --asexplicit niri
+   ```
+
+3. Log out and choose **Stroma** in the login manager.
+4. Press `Mod+T` for a terminal and run, once:
+
+   ```sh
+   bioma-install --compositor stroma --autostart
+   bioma-shell start
+   ```
+
+   The setup does not open again, so the first line does its STROMA step:
+   Bioma's keys and its start at the next logins. The second starts it now.
+5. Your look, cells and layout are the ones you had. Monitors and keyboard
+   layouts are niri's and do not carry over: set them once for Stroma, in
+   Settings (`Mod+Alt+S`) → MONITORS and the keyboard cell (`Mod+Alt+K`).
+
+To go back, log out and choose niri.
 
 ### With niri, Hyprland or Umbriel
 
