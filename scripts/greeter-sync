@@ -43,6 +43,17 @@ here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 dest="${1:-${BIOMA_GREETER_DIR:-/var/lib/bioma-greeter}}"
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 
+# A home that is not the account's own is a trial's: a second Bioma run apart,
+# on a configuration made up for it. Its wallpaper and monitors are nobody's
+# desktop, and the login screen showed them (2026-12-16). Such a run keeps a
+# greeter only where BIOMA_GREETER_DIR says.
+account_home="$(getent passwd "$(id -u)" | cut -d: -f6 || true)"
+if [ -z "${BIOMA_GREETER_DIR:-}" ] && [ -n "$account_home" ] &&
+        [ "$(readlink -f "$HOME")" != "$(readlink -f "$account_home")" ]; then
+    echo "greeter-sync: $HOME is not this account's home; the greeter's copy is left as it is." >&2
+    exit 1
+fi
+
 if [ ! -d "$dest" ] || [ ! -w "$dest" ]; then
     echo "greeter-sync: $dest is not a directory this user can write." >&2
     echo "Create it once with:  sudo install -d -m 2750 -o \"$USER\" -g greeter $dest" >&2
