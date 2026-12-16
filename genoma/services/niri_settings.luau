@@ -10,6 +10,7 @@
 -- genoma/PORT.md, "Who acts on the desktop"), a thing named to it by
 -- `file#start#kind`, start counted from 0 as JavaScript counts.
 local g = require("@genoma")
+local apps = require("core/apps")
 local config = require("core/config")
 local paths = require("core/paths")
 local timing = require("core/timing")
@@ -741,12 +742,16 @@ function M.remove_rule(rule: any)
 end
 
 -- An application's windows, by the id they report: matched whole, so `zen`
--- is not also `zen-beta`; beside the other rules for an application, since
--- the last rule of all can be a file's catch-all, included after them.
+-- is not also `zen-beta`, each id they may report a match of its own; beside
+-- the other rules for an application, since the last rule of all can be a
+-- file's catch-all, included after them.
 function M.add_rule(app_id: string)
     if busy_now() or app_id == "" then return end
-    local pattern = "^" .. string.gsub(app_id, "[%.%*%+%?%^%$%{%}%(%)|%[%]\\]", "\\%0") .. "$"
-    place("rule", kdl.rule_block(pattern), true, g.untracked(M.rules))
+    local patterns = {}
+    for _, id in g.untracked(function() return apps.window_ids(app_id) end) do
+        table.insert(patterns, "^" .. string.gsub(id, "[%.%*%+%?%^%$%{%}%(%)|%[%]\\]", "\\%0") .. "$")
+    end
+    place("rule", kdl.rule_block(patterns), true, g.untracked(M.rules))
 end
 
 -- ---- Window opacity ---------------------------------------------------------------------

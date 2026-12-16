@@ -818,8 +818,11 @@ function M.spawn_line(command: any, sh: boolean): string
     return "spawn-at-startup " .. table.concat(words, " ")
 end
 
-function M.rule_block(app_id: string): string
-    return "window-rule {\n    match app-id=" .. M.quote(app_id) .. "\n}"
+-- A rule for the windows any of the patterns matches.
+function M.rule_block(patterns: { string }): string
+    local lines = {}
+    for _, pattern in patterns do table.insert(lines, "    match app-id=" .. M.quote(pattern) .. "\n") end
+    return "window-rule {\n" .. table.concat(lines) .. "}"
 end
 
 -- A number as niri reads it back: no float noise, and always with a point

@@ -477,7 +477,7 @@ function M.new(t: { [string]: any }): any
                 if offered(id) then
                     local entry = apps.entry_for(id)
                     if fits(id, if entry then entry.name else "") then
-                        seen[string.lower(id)] = true
+                        for _, same in apps.window_ids(id) do seen[string.lower(same)] = true end
                         table.insert(out, { app_id = id, taken = taken(id), open = true, name = if entry then entry.name else id, icon = if entry then entry.icon else "" })
                     end
                 end
@@ -485,7 +485,7 @@ function M.new(t: { [string]: any }): any
             for _, e in apps.entries() do
                 local id = if e.startup_class ~= "" then e.startup_class else e.id
                 if offered(id) and fits(e.name, e.id) then
-                    seen[string.lower(id)] = true
+                    for _, same in apps.window_ids(id) do seen[string.lower(same)] = true end
                     table.insert(installed, { app_id = id, taken = taken(id), open = false, name = e.name, icon = e.icon })
                 end
             end
@@ -559,7 +559,8 @@ function M.new(t: { [string]: any }): any
         chose = function(app: string)
             adding.value = false
             settings.add_rule(app)
-            open_rule.value = app
+            local rule = g.untracked(function() return settings.rule_with(app) end)
+            open_rule.value = if rule then rule.app else app
         end,
     }
 

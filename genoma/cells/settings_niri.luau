@@ -58,6 +58,23 @@ local function plain(pattern: string): any
     local fine = string.match(stripped, "^[%w_ %-][%w%._ %-]*[%w_%-]$") ~= nil
     return { plain = not prefix and fine, all = false, id = stripped }
 end
+-- The matches beyond the first that are of another application, `by_id` only
+-- those by app-id: one application may have several, an app-id each.
+local function other_matches(rule: any, by_id: boolean): number
+    local ids, n = nil, 0
+    for _, match in rule.matches do
+        local pattern = match["app-id"]
+        if pattern == nil then
+            if not by_id then n += 1 end
+        elseif ids == nil then
+            ids = {}
+            for _, id in apps.window_ids(plain(pattern).id) do ids[string.lower(id)] = true end
+        elseif not ids[string.lower(plain(pattern).id)] then
+            n += 1
+        end
+    end
+    return n
+end
 local function rule_app(rule: any): any
     local first = nil
     for _, match in rule.matches do if match["app-id"] ~= nil then first = match break end end
@@ -78,9 +95,8 @@ local function width_words(width: any): string
 end
 local function rule_summary(rule: any): string
     local out = {}
-    local apps_n = 0
-    for _, match in rule.matches do if match["app-id"] ~= nil then apps_n += 1 end end
-    if apps_n > 1 then table.insert(out, "and " .. (apps_n - 1) .. " more") end
+    local others = other_matches(rule, true)
+    if others > 0 then table.insert(out, "and " .. others .. " more") end
     -- The rule for every window gives its opacity to WINDOW OPACITY.
     if rule.opacity ~= nil and not niri_settings.every_window(rule) then
         table.insert(out, math.round(rule.opacity * 100) .. "% opaque in focus")
@@ -88,13 +104,13 @@ local function rule_summary(rule: any): string
     if rule.floating then table.insert(out, "floating") end
     if rule.width ~= nil then table.insert(out, width_words(rule.width)) end
     if rule.workspace ~= nil then table.insert(out, "on " .. rule.workspace) end
-    if #out == (if apps_n > 1 then 1 else 0) then table.insert(out, "nothing set here") end
+    if #out == (if others > 0 then 1 else 0) then table.insert(out, "nothing set here") end
     return table.concat(out, " · ")
 end
 -- What else the rule says, which this page leaves alone.
 local function rule_rest(rule: any): { string }
     local parts = {}
-    local more = #rule.matches - 1
+    local more = other_matches(rule, false)
     if more > 0 then table.insert(parts, more .. (if more == 1 then " more match" else " more matches")) end
     for _, match in rule.matches do if match.title ~= nil then table.insert(parts, "titles") break end end
     if rule.excludes > 0 then table.insert(parts, rule.excludes .. (if rule.excludes == 1 then " exclusion" else " exclusions")) end
@@ -266,7 +282,7 @@ function M.new(t: { [string]: any }): any
             if id ~= "" and not seen[string.lower(id)] then
                 local entry = apps.entry_for(id)
                 if fits(id, if entry then entry.name else "") then
-                    seen[string.lower(id)] = true
+                    for _, same in apps.window_ids(id) do seen[string.lower(same)] = true end
                     table.insert(out, { app_id = id, entry = entry, open = true, name = if entry then entry.name else id, icon = if entry then entry.icon else "" })
                 end
             end
@@ -275,7 +291,7 @@ function M.new(t: { [string]: any }): any
         for _, e in apps.entries() do
             local id = if e.startup_class ~= "" then e.startup_class else e.id
             if id ~= "" and not seen[string.lower(id)] and fits(e.name, e.id) then
-                seen[string.lower(id)] = true
+                for _, same in apps.window_ids(id) do seen[string.lower(same)] = true end
                 table.insert(installed, { app_id = id, entry = e, open = false, name = e.name, icon = e.icon })
             end
         end

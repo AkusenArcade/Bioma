@@ -92,14 +92,16 @@ function M.new(t: { [string]: any }): any
             return false
         end
         local seen: { [string]: boolean } = {}
-        for _, q in patterns() do seen[string.lower(q)] = true end
+        for _, q in patterns() do
+            for _, same in apps.window_ids(q) do seen[string.lower(same)] = true end
+        end
         local out = {}
         for _, w in compositor.windows() do
             local id = w.app_id or ""
             if id ~= "" and not seen[string.lower(id)] then
                 local entry = apps.entry_for(id)
                 if fits(id, if entry then entry.name else "") then
-                    seen[string.lower(id)] = true
+                    for _, same in apps.window_ids(id) do seen[string.lower(same)] = true end
                     table.insert(out, { app_id = id, open = true,
                         name = if entry then entry.name else id, icon = if entry then entry.icon else "" })
                 end
@@ -109,7 +111,7 @@ function M.new(t: { [string]: any }): any
         for _, e in apps.entries() do
             local id = if e.startup_class ~= "" then e.startup_class else e.id
             if id ~= "" and not seen[string.lower(id)] and fits(e.name, e.id) then
-                seen[string.lower(id)] = true
+                for _, same in apps.window_ids(id) do seen[string.lower(same)] = true end
                 table.insert(installed, { app_id = id, open = false, name = e.name, icon = e.icon })
             end
         end

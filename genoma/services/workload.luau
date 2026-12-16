@@ -52,13 +52,23 @@ local function matcher(pattern: string): (string) -> boolean
     return function(id: string) return string.match(string.lower(id), whole) ~= nil end
 end
 
+-- The same for an application, by any of the app-ids it may report.
+local function application(pattern: string): (string) -> boolean
+    local tests = {}
+    for _, id in apps.window_ids(pattern) do table.insert(tests, matcher(id)) end
+    return function(id: string)
+        for _, test in tests do if test(id) then return true end end
+        return false
+    end
+end
+
 local matchers = g.computed(function(): { (string) -> boolean }
     local out = {}
     local patterns = config.get("performance.apps", {})
     if type(patterns) ~= "table" then return out end
     for _, p in patterns do
         local s = string.match(tostring(p), "^%s*(.-)%s*$") or ""
-        if s ~= "" then table.insert(out, matcher(s)) end
+        if s ~= "" then table.insert(out, application(s)) end
     end
     return out
 end)
@@ -86,7 +96,7 @@ end
 function M.games(): number return games.value end
 
 -- Whether an app-id matches a pattern from the list (`*` for anything).
-function M.matches(pattern: string, id: string): boolean return matcher(pattern)(id) end
+function M.matches(pattern: string, id: string): boolean return application(pattern)(id) end
 
 function M.triggers(): { any }
     local out = {}

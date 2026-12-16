@@ -17,6 +17,7 @@
 -- not offered (`supports`, `rule_supports`). A setting never chosen here is not written,
 -- and stays whatever the compositor's own files say.
 local g = require("@genoma")
+local apps = require("core/apps")
 local config = require("core/config")
 local paths = require("core/paths")
 
@@ -396,6 +397,20 @@ end
 local function escaped(app: string): string
     return (string.gsub(app, "[%.%^%$%*%+%?%(%)%[%]%{%}%|\\]", "\\%0"))
 end
+-- The rule an application has already, under any of the app-ids it may report.
+function M.rule_with(app: string): any
+    local ids = {}
+    for _, id in apps.window_ids(app) do ids[string.lower(id)] = true end
+    for _, r in M.rules() do if ids[string.lower(r.app)] then return r end end
+    return nil
+end
+
+-- The windows of an application, by any of the app-ids they may report.
+local function app_pattern(app: string): string
+    local ids = {}
+    for _, id in apps.window_ids(app) do table.insert(ids, escaped(id)) end
+    return if #ids == 1 then "^" .. ids[1] .. "$" else "^(" .. table.concat(ids, "|") .. ")$"
+end
 local function window_rules(): string
     local out = {}
     for _, r in M.rules() do
@@ -410,7 +425,7 @@ local function window_rules(): string
         if r.workspace then table.insert(parts, string.format("workspace = %q", if string.match(r.workspace, "^%d+$") then r.workspace else "name:" .. r.workspace)) end
         if #parts > 0 then
             table.insert(out, string.format("hl.window_rule({ name = %q, match = { class = %q }, %s })",
-                "bioma " .. r.app, "^" .. escaped(r.app) .. "$", table.concat(parts, ", ")))
+                "bioma " .. r.app, app_pattern(r.app), table.concat(parts, ", ")))
         end
     end
     return if #out > 0 then "\n" .. table.concat(out, "\n") .. "\n" else ""
@@ -455,7 +470,7 @@ local function umbriel_rules(): { string }
     local function rule(app: string?, focused: boolean?, parts: { string })
         if #parts == 0 then return end
         table.insert(out, "[[window_rule]]")
-        if app then table.insert(out, "match.app_id = " .. toml_value("^" .. escaped(app) .. "$")) end
+        if app then table.insert(out, "match.app_id = " .. toml_value(app_pattern(app))) end
         if focused ~= nil then table.insert(out, "match.is_focused = " .. tostring(focused)) end
         for _, part in parts do table.insert(out, part) end
         table.insert(out, "")
@@ -510,8 +525,10 @@ function M.tissue_of(which: string): any
 end
 -- The tissue an application is in: one at most, Stroma takes the first.
 function M.tissue_with(app: string): any
+    local ids = {}
+    for _, id in apps.window_ids(app) do ids[string.lower(id)] = true end
     for _, t in M.tissues() do
-        for _, a in t.apps do if string.lower(a) == string.lower(app) then return t end end
+        for _, a in t.apps do if ids[string.lower(a)] then return t end end
     end
     return nil
 end
@@ -551,7 +568,7 @@ local function stroma_rooms_and_rules(): { string }
         if r.group then table.insert(parts, "group = true") end
         local function rule(extra: { string })
             table.insert(out, "[[rule]]")
-            table.insert(out, "app-id = " .. toml_value("^" .. escaped(r.app) .. "$"))
+            table.insert(out, "app-id = " .. toml_value(app_pattern(r.app)))
             for _, part in extra do table.insert(out, part) end
             table.insert(out, "")
         end
@@ -563,11 +580,11 @@ local function stroma_rooms_and_rules(): { string }
         for _, t in M.tissues() do
             -- One application alone is bound to nothing.
             if #t.apps > 1 then
-                local apps = {}
-                for _, app in t.apps do table.insert(apps, toml_value("^" .. escaped(app) .. "$")) end
+                local patterns = {}
+                for _, app in t.apps do table.insert(patterns, toml_value(app_pattern(app))) end
                 table.insert(out, "[[tissue]]")
                 table.insert(out, "name = " .. toml_value(t.name))
-                table.insert(out, "apps = [" .. table.concat(apps, ", ") .. "]")
+                table.insert(out, "apps = [" .. table.concat(patterns, ", ") .. "]")
                 table.insert(out, "")
             end
         end
@@ -901,7 +918,7 @@ local function set_rules(list: { any })
     write_soon()
 end
 function M.add_rule(app: string)
-    if not M.has_rules() or app == "" or g.untracked(function() return M.rule_of(app) end) then return end
+    if not M.has_rules() or app == "" or g.untracked(function() return M.rule_with(app) end) then return end
     local list = table.clone(g.untracked(M.rules))
     table.insert(list, { app = app })
     set_rules(list)

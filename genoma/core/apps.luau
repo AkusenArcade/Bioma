@@ -145,6 +145,30 @@ function M.entry_for(name: string?): any
     return found or nil
 end
 
+-- Every app-id the windows of the application named may report, `name`
+-- first: a desktop entry's StartupWMClass is often the class it has under
+-- X11 alone, and on Wayland its window says the entry's own id (OBS is `obs`
+-- there and `com.obsproject.Studio` here: Akusen, 2026-12-16). Whole names
+-- only, without regard to case: nothing is guessed as in `entry_for`.
+function M.window_ids(name: string): { string }
+    local out = { name }
+    local wanted = string.lower(name)
+    if wanted == "" then return out end
+    local seen = { [wanted] = true }
+    for _, e in M.entries() do
+        local id, class = string.lower(e.id), string.lower(e.startup_class)
+        if id == wanted or class == wanted then
+            for _, other in { e.id, e.startup_class } do
+                if other ~= "" and not seen[string.lower(other)] then
+                    seen[string.lower(other)] = true
+                    table.insert(out, other)
+                end
+            end
+        end
+    end
+    return out
+end
+
 -- The file to draw, or "" when nothing answers: the caller then draws the
 -- neutral glyph rather than somebody else's logo.
 function M.icon_for(name: string?): string
