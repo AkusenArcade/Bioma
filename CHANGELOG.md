@@ -5,6 +5,13 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.99 — 2026-12-16
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.40, as the one before.
+
+### Fixed
+- **The login screen has its pointer again.** On a machine with more than one compositor, only the first one's cursor theme was copied for the login screen, and in another, such as Stroma, no pointer was drawn. Every compositor's is copied now. Stroma 0.1.0-beta.12 also draws a pointer of its own when a theme is missing.
+
 ## 1.0.0-beta.98 — 2026-12-16
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.40; one monitor switched off on Stroma needs Stroma 0.1.0-beta.11, and a new login after its update.
