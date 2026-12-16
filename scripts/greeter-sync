@@ -273,28 +273,34 @@ sed -e "s|@GREETER@|$live|g" -e "s#@START@#$start#" "$here/config/stroma/greeter
 
 # ---- The cursor ----------------------------------------------------------------------
 
-# The theme bioma-cursor.kdl names, and those it inherits from, when they are
-# installed in the home: the greeter cannot read the home, and one the system
-# has is there already. Bioma's own cursors always live in the home, under a
-# slot name that inherits the theme itself (scripts/cursors), so both come.
+# The theme each compositor's file names, and those it inherits from, when they
+# are installed in the home: the greeter cannot read the home, and one the
+# system has is there already. Bioma's own cursors always live in the home,
+# under a slot name that inherits the theme itself (scripts/cursors), so both
+# come. Every compositor's, not the first found: only the running one's file
+# follows the slot, so they name different ones, and a compositor whose theme
+# is missing shows no pointer at all.
 # scripts/greeter-session puts this directory on the greeter's cursor path.
 mkdir -p "$next/data/icons"
-theme="$(sed -n 's/^[[:space:]]*xcursor-theme[[:space:]]*"\(.*\)".*/\1/p' "$niri_config/bioma-cursor.kdl" 2>/dev/null | tail -1 || true)"
-# Hyprland's, Umbriel's or Stroma's, on a machine without niri's.
-[ -n "$theme" ] || theme="$(sed -n 's/^hl\.env("XCURSOR_THEME", "\(.*\)").*/\1/p' "$config/hypr/bioma-cursor.lua" 2>/dev/null | tail -1 || true)"
-[ -n "$theme" ] || theme="$(sed -n 's/^[[:space:]]*theme[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$config/umbriel/bioma-cursor.toml" 2>/dev/null | tail -1 || true)"
-[ -n "$theme" ] || theme="$(sed -n 's/^[[:space:]]*theme[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$config/stroma/bioma-cursor.toml" 2>/dev/null | tail -1 || true)"
-while [ -n "$theme" ] && [ ! -e "$next/data/icons/$theme" ]; do
-    found=""
-    for root in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons"; do
-        if [ -d "$root/$theme" ]; then
-            found="$root/$theme"
-            break
-        fi
+toml_theme='s/^[[:space:]]*theme[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p'
+{
+    sed -n 's/^[[:space:]]*xcursor-theme[[:space:]]*"\(.*\)".*/\1/p' "$next/niri/bioma-cursor.kdl"
+    sed -n 's/^hl\.env("XCURSOR_THEME", "\(.*\)").*/\1/p' "$next/hypr/bioma-cursor.lua"
+    sed -n "$toml_theme" "$next/umbriel/bioma-cursor.toml"
+    sed -n "$toml_theme" "$next/stroma/bioma-cursor.toml"
+} | while IFS= read -r theme; do
+    while [ -n "$theme" ] && [ ! -e "$next/data/icons/$theme" ]; do
+        found=""
+        for root in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons"; do
+            if [ -d "$root/$theme" ]; then
+                found="$root/$theme"
+                break
+            fi
+        done
+        [ -n "$found" ] || break
+        cp -R "$found" "$next/data/icons/"
+        theme="$(sed -n 's/^Inherits=\([^,]*\).*/\1/p' "$found/index.theme" 2>/dev/null | head -1)"
     done
-    [ -n "$found" ] || break
-    cp -R "$found" "$next/data/icons/"
-    theme="$(sed -n 's/^Inherits=\([^,]*\).*/\1/p' "$found/index.theme" 2>/dev/null | head -1)"
 done
 
 # The directory's group reads everything; the setgid bit already gave it the
