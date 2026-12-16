@@ -5,6 +5,22 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.98 — 2026-12-16
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.40; one monitor switched off on Stroma needs Stroma 0.1.0-beta.11, and a new login after its update.
+
+### New
+- **One monitor switched off, on Stroma too.** Settings → MONITORS: its windows go to the monitor left, and it stays listed as off until you switch it on again. The last one on stays on.
+
+### Changed
+- **What moves by itself keeps to 60 frames a second**, whatever the monitor's rate, and the small movements on a screen are drawn together. What your hand moves keeps the monitor's full rate.
+- The mycelium's setting says that it is a heavy effect.
+
+### Fixed
+- **The login screen keeps your wallpaper and your monitors' layout.** A second Bioma, run apart for a trial with a home of its own, wrote its own over them.
+- **Umbriel's configuration is no longer refused** over a workspace you declared in your own file as well; the page says where its layout is set.
+- A setting that the running Stroma is too old to read is no longer written into its configuration.
+
 ## 1.0.0-beta.97 — 2026-12-16
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.38; tissues and automatic tabs need Stroma 0.1.0-beta.9, and a new login after its update.
