@@ -291,6 +291,49 @@ local function grow(trunk: { number }, seed: number, eat: (number, number) -> (n
     return branches
 end
 
+-- Where a hypha is lit, by its shader's time (g.shader's `paints`): its box
+-- is most of a screen, the light on it a few hundred units at a time, and
+-- what is not lit is neither shaded nor drawn again. The head's round is cut
+-- into steps of REACHED units, each with the box of what lies between the
+-- tail's end and the head while it goes through it.
+local REACHED = 60
+-- Seconds a window opens early and closes late: a frame on an edge has both.
+local LAP = 0.02
+local function lit(branches: { any }, x: number, y: number, furthest: number, start: number, round: number): { number }
+    local period = round / SPEED
+    -- As far as the shader draws from a trunk's line.
+    local halo = WIDTH * 12.5
+    local out: { number } = { period }
+    local from = 0
+    while from < furthest + TAIL do
+        local to = from + REACHED
+        local lo_x, lo_y, hi_x, hi_y = math.huge, math.huge, -math.huge, -math.huge
+        for _, b in branches do
+            local pts = b.points
+            for i = 2, #pts do
+                local p, q = pts[i - 1], pts[i]
+                if q[3] >= from - TAIL and p[3] <= to then
+                    lo_x, lo_y = math.min(lo_x, p[1], q[1]), math.min(lo_y, p[2], q[2])
+                    hi_x, hi_y = math.max(hi_x, p[1], q[1]), math.max(hi_y, p[2], q[2])
+                end
+            end
+        end
+        if lo_x <= hi_x then
+            local opens, closes = (from - start) / SPEED, (to - start) / SPEED
+            local function window(a: number, b: number)
+                for _, v in { a - LAP, b + LAP, lo_x - halo - x, lo_y - halo - y, hi_x - lo_x + halo * 2, hi_y - lo_y + halo * 2 } do
+                    table.insert(out, v)
+                end
+            end
+            -- Before where the round starts is the end of the one before.
+            if closes > 0 then window(opens, closes) end
+            if opens < 0 then window(opens + period, closes + period) end
+        end
+        from = to
+    end
+    return out
+end
+
 -- A hypha's box on the surface and the numbers its shader reads, but the
 -- colour. The branches go in as runs of at most RUN points, each led by
 -- its box and the distances it spans: a pixel far from a run, or a run
@@ -354,6 +397,7 @@ local function hypha(branches: { any }, rank: number): any
         width = max_x - min_x + MARGIN * 2,
         height = max_y - min_y + MARGIN * 2,
         values = values,
+        paints = lit(branches, x, y, furthest, values[10], round),
     }
 end
 
@@ -437,6 +481,7 @@ function M.layer(t: { [string]: any }): any
             fps = 60,
             clock = function() return running() and alpha(g.untracked(it).rank) > 0 end,
             clock_rate = rate,
+            paints = function() return it().paints end,
             opacity = function() return alpha(it().rank) end,
             transition = { clock_rate = ease, opacity = ease },
             values = function()
