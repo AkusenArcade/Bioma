@@ -5,6 +5,22 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.97 — 2026-12-16
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.38; tissues and automatic tabs need Stroma 0.1.0-beta.9, and a new login after its update.
+
+### New
+- **Tissues by themselves, on Stroma.** Settings → STROMA → TISSUES: choose the applications whose windows bind into a tissue as they open, in the order they stand side by side.
+- **New windows as tabs, on Stroma.** A window rule can open an application's new windows as tabs of the one it already has.
+
+### Changed
+- **The mycelium costs the graphics card far less.** It is drawn only where its light is, and keeps to 60 frames a second while it quickens over an idle desktop: it drew the whole wallpaper again at the monitor's full rate for minutes. With Stroma 0.1.0-beta.9, which draws only what changed, a desktop at rest went from 34% of the graphics card to 6% on our test bench.
+
+### Fixed
+- **Bioma starts again on Umbriel 1.0 with named workspaces.** Umbriel 1.0 refuses its whole configuration over the line Bioma wrote for them, so a login came up without a shell. The line is the new one, and what an older Bioma wrote is mended at the next start, from any compositor. If Umbriel comes up without a shell, run `bioma-shell start` once from a terminal.
+- **Window rules, tissues and performance triggers find the application** when it calls itself by another name under Wayland than under X11, as OBS does. The pickers list each application once.
+- The rack's switch is offered on Stroma alone, the one compositor that has it.
+
 ## 1.0.0-beta.96 — 2026-12-15
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.34.
