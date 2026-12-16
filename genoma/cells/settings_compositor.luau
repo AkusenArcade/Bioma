@@ -335,17 +335,33 @@ function M.new(t: { [string]: any }): any
             on_choose = function(key: string) if key ~= g.untracked(current) then choose(key) end end,
         }
     end
-    local function layout_rows(of: string, names: () -> { string }, label: ((string) -> string)?): any
+    -- `theirs`: whether one is laid out by the person's own file alone.
+    local function layout_rows(of: string, names: () -> { string }, label: ((string) -> string)?, theirs: ((string) -> boolean)?): any
         return g.each {
             direction = "column",
             gap = function() return 6 * f() end,
             items = names,
             key = function(which: string) return which end,
             row = function(which: () -> string)
-                return p.row(function() return if label then label(which()) else which() end, layout_choice(
-                    function() return settings.layout_for(of, which()) or "" end,
-                    function(key: string) settings.set_layout(of, g.untracked(which), if key ~= "" then key else nil) end,
-                    true))
+                local function own(): boolean return theirs ~= nil and theirs(which()) end
+                return p.row(function() return if label then label(which()) else which() end, g.box {
+                    g.box {
+                        present = function() return not own() end,
+                        layout_choice(
+                            function() return settings.layout_for(of, which()) or "" end,
+                            function(key: string) settings.set_layout(of, g.untracked(which), if key ~= "" then key else nil) end,
+                            true),
+                    },
+                    g.box {
+                        present = own,
+                        g.text {
+                            text = "declared in your " .. settings.main .. ": its layout is set there",
+                            color = theme.text_muted,
+                            font = typography.expressive,
+                            size = function() return m().font_secondary end,
+                        },
+                    },
+                })
             end,
         }
     end
@@ -402,7 +418,7 @@ function M.new(t: { [string]: any }): any
             for _, o in monitors.outputs() do table.insert(out, o.name) end
             return out
         end))),
-        labelled("BY WORKSPACE", layout_rows("workspaces", named("workspaces", workspace_names), workspace_label)),
+        labelled("BY WORKSPACE", layout_rows("workspaces", named("workspaces", workspace_names), workspace_label, settings.workspace_is_theirs)),
         line(function()
             return "A workspace's own wins over its monitor's, and a monitor's over everywhere's. A workspace is here while it is open. Written in " .. settings.file .. "."
         end, theme.text_muted),
@@ -778,8 +794,8 @@ function M.new(t: { [string]: any }): any
             local r, out = rule(), {}
             if r.opacity then table.insert(out, math.round(r.opacity * 100) .. "% opaque in focus") end
             if r.floating then table.insert(out, "floating") end
-            if r.rack then table.insert(out, "dialogs in a rack") end
-            if r.group then table.insert(out, "in tabs") end
+            if r.rack and settings.rule_supports("rack") then table.insert(out, "dialogs in a rack") end
+            if r.group and settings.rule_supports("group") then table.insert(out, "in tabs") end
             if r.width then table.insert(out, math.round(r.width * 100) .. "% wide") end
             if r.workspace then table.insert(out, "on " .. r.workspace) end
             return if #out > 0 then table.concat(out, " · ") else "nothing set yet"

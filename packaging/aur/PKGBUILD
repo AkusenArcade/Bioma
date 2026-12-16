@@ -100,7 +100,7 @@ makedepends=('cargo' 'clang')
 optdepends=(
     'niri: a compositor Bioma runs on (26.04 or later)'
     'hyprland: a compositor Bioma runs on (0.57 or later)'
-    'umbriel: a compositor Bioma runs on'
+    'umbriel: a compositor Bioma runs on (1.0 or later)'
     'stroma: the suite'"'"'s own compositor (AUR; the greeter in it from 0.1.0-beta.2)'
     'rizoma: the suite'"'"'s file manager, and every program'"'"'s Open and Save dialog from the first login (AUR, 1.2.0 or later)'
     'floema: the suite'"'"'s terminal (AUR)'

@@ -181,13 +181,36 @@ function M.supports(id: string): boolean
     return s ~= nil and s[name] ~= nil
 end
 
+-- Whether the Stroma that runs reads a piece of configuration newer than
+-- the first one Bioma was written for: it would refuse the whole file over
+-- it, so it is asked first (scripts/stroma-knows), and none of it is written
+-- until it answers.
+local function known(toml: string): () -> boolean
+    local yes = g.signal(false)
+    if name == "stroma" then
+        g.lasting(function()
+            local p = g.process {
+                command = { paths.script("stroma-knows") },
+                on_exit = function(code: number) yes.value = code == 0 end,
+            }
+            p:write(toml)
+            p:close_input()
+            return p
+        end)
+    end
+    return function() return yes.value end
+end
+local tissues_known = known('[[tissue]]\nname = "any"\napps = []\n')
+local group_known = known('[[rule]]\napp-id = "^any$"\ngroup = true\n')
+
 -- What a window rule can say here: Stroma's rules float a window, send it
 -- to a named workspace, give its column's width or its opacity with the
 -- focus, rack its dialogs and open its windows as tabs of one another. The
 -- last two are Stroma's alone: the others have no rack, and no rule that
 -- puts a window in the group of its program's.
 function M.rule_supports(field: string): boolean
-    if field == "rack" or field == "group" then return name == "stroma" end
+    if field == "group" then return group_known() end
+    if field == "rack" then return name == "stroma" end
     return true
 end
 
@@ -347,6 +370,12 @@ function M.workspace_of(which: string): any
     for _, ws in M.workspaces() do if ws.name == which then return ws end end
     return nil
 end
+-- Whether a workspace is the person's own file's to lay out: on Umbriel a
+-- name belongs to one `[[workspace]]`, and the whole configuration is refused
+-- when Bioma's file says a second for one that config.toml declares.
+function M.workspace_is_theirs(which: string): boolean
+    return name == "umbriel" and not string.match(which, ":%d+$") and M.workspace_of(which) == nil
+end
 -- Why a name cannot be given, or "". `except`: the one being renamed.
 function M.workspace_problem(wanted: string, except: string?): string
     wanted = string.match(wanted, "^%s*(.-)%s*$") or ""
@@ -452,15 +481,6 @@ local function umbriel_workspaces(): { string }
         local output, index = string.match(which, "^(.*):(%d+)$")
         if output then
             rule({ "index = " .. index }, "output", output, M.layout_for("workspaces", which))
-        elseif not M.workspace_of(which) then
-            -- Named in the person's own files: where it is now, since a rule
-            -- by name alone makes one on every monitor.
-            for _, ws in require("services/compositor").workspace_list() do
-                if ws.name == which and ws.output ~= "" then
-                    rule({ "name = " .. toml_value(which) }, "home_output", ws.output, M.layout_for("workspaces", which))
-                    break
-                end
-            end
         end
     end
     return out
@@ -501,22 +521,8 @@ end
 -- order of `apps`, when two of them or more are in one workspace. The other
 -- compositors have no tissues.
 
--- A Stroma older than its `[[tissue]]` would refuse the whole file: it is
--- asked first (scripts/stroma-knows), and none is written until it answers.
-local tissues_known = g.signal(false)
-if name == "stroma" then
-    g.lasting(function()
-        local p = g.process {
-            command = { paths.script("stroma-knows") },
-            on_exit = function(code: number) tissues_known.value = code == 0 end,
-        }
-        p:write('[[tissue]]\nname = "any"\napps = []\n')
-        p:close_input()
-        return p
-    end)
-end
 function M.has_tissues(): boolean return name == "stroma" end
-function M.tissues_known(): boolean return tissues_known.value end
+function M.tissues_known(): boolean return tissues_known() end
 local function tissues_key(): string return "compositor." .. name .. ".tissues" end
 function M.tissues(): { any } return config.get(tissues_key(), {}) end
 function M.tissue_of(which: string): any
@@ -565,7 +571,7 @@ local function stroma_rooms_and_rules(): { string }
         -- every window's.
         if r.opacity then table.insert(parts, "opacity = " .. number_text(r.opacity)) end
         if r.width then table.insert(parts, "width = " .. number_text(r.width)) end
-        if r.group then table.insert(parts, "group = true") end
+        if r.group and group_known() then table.insert(parts, "group = true") end
         local function rule(extra: { string })
             table.insert(out, "[[rule]]")
             table.insert(out, "app-id = " .. toml_value(app_pattern(r.app)))
@@ -576,7 +582,7 @@ local function stroma_rooms_and_rules(): { string }
         -- Its dialogs alone: a plugin's windows, a palette's.
         if r.rack then rule({ 'kind = "dialog"', "rack = true" }) end
     end
-    if tissues_known.value then
+    if tissues_known() then
         for _, t in M.tissues() do
             -- One application alone is bound to nothing.
             if #t.apps > 1 then
