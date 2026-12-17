@@ -435,6 +435,9 @@ return {
                 }
             end,
             around = organic.around,
+            -- Organic, it opens in the middle of the screen wherever its
+            -- tissue is anchored: its clusters need room on every side.
+            centred = chosen,
             withdrawal = function() return if chosen() then organic.withdrawal() else 0 end,
             on_key = function(name: string, typed: string?, mods: { [string]: boolean }): boolean
                 return pick().on_key(name, typed, mods)

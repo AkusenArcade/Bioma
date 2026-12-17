@@ -50,6 +50,10 @@
 --                      side, from its centre (the quick actions' ring); a
 --                      host summoning it at the pointer keeps all of it on
 --                      the screen
+--   centred()          true while it opens only in the middle of the
+--                      screen: a floating tissue holding it is centred
+--                      while it is shown, wherever it is anchored (the
+--                      organic launcher, whose clusters need room all round)
 --   around()           a node drawn in the cell's own frame, past its pill
 --                      (the ring's capsules and threads)
 --   claims_focus()     false while what it opened is only shown, not asked

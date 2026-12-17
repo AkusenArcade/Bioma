@@ -50,6 +50,7 @@ function M.new(t: { [string]: any }): any
     local function index_width(): number return 26 * f() end
     local function note_padding(): number return 10 * f() end
     local function note_gap(): number return 6 * f() end
+    local ORGANIC_NOTE = "The organic launcher always opens in the middle of the screen, wherever its tissue is placed."
 
     -- The row whose condition is being read, by type.
     local explained = g.signal("")
@@ -333,10 +334,46 @@ function M.new(t: { [string]: any }): any
             },
         }
 
+        -- What the organic form costs, said under the launcher's row while
+        -- it is chosen: it opens in the middle of the screen, wherever its
+        -- tissue is placed (structure/float.luau `centred`).
+        local function organic(): boolean
+            return kind() == "launcher" and config.get("launcher.style", "simple") == "organic"
+        end
+        local function form_height(): number
+            return g.text_height {
+                text = ORGANIC_NOTE,
+                font = typography.expressive(),
+                size = m().font_secondary,
+                width = note_width(),
+            }
+        end
+        local form = g.box {
+            present = function() return kind() == "launcher" end,
+            padding_left = index_width,
+            width = width,
+            align = "start",
+            height = function() return if organic() then form_height() + note_gap() * 2 else 0 end,
+            direction = "column",
+            clip = true,
+            transition = { height = function() return if organic() then "grow" else "close" end },
+            g.text {
+                text = ORGANIC_NOTE,
+                color = theme.text_muted,
+                font = typography.expressive,
+                size = function() return m().font_secondary end,
+                max_width = note_width,
+                wrap = true,
+                opacity = function() return if organic() then 1 else 0 end,
+                transition = { opacity = function() return if organic() then "content_enter" else "content_leave" end },
+            },
+        }
+
         return g.box {
             width = width,
             direction = "column",
             line,
+            form,
             note,
         }
     end

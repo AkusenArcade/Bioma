@@ -1,7 +1,8 @@
 --!strict
 -- The organic launcher: the same search as the simple one
 -- (cells/launcher_search.luau), drawn the way Genoma can draw it. Chosen
--- in Settings → Cells; asked for in the middle of the screen only.
+-- in Settings → Cells; always opened in the middle of the screen, wherever
+-- its floating tissue is anchored (cells/launcher.luau `centred`).
 --
 -- It starts as the field alone, a pill. As the query finds things, the
 -- results gather in clusters by kind (the application's freedesktop main

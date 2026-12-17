@@ -583,7 +583,11 @@ function M.new(t: { [string]: any }): any
         local taken = placed_here()
         for _, pair in registry.catalogue do
             local kind = pair[1]
-            if not table.find(taken, kind) and not registry.internal[kind] and not registry.comes_to_pointer(kind) then
+            -- The organic launcher is not placed: it always opens in the
+            -- middle of the screen (Settings → Cells, its form).
+            local organic = kind == "launcher" and config.get("launcher.style", "simple") == "organic"
+            if not table.find(taken, kind) and not registry.internal[kind] and not registry.comes_to_pointer(kind)
+                and not organic then
                 table.insert(out, kind)
             end
         end

@@ -97,6 +97,22 @@ local function build(block: () -> { [string]: any }, output: string, size: { wid
         if t.visible() then held[axis] = if axis == "width" then t.width() else t.height() end
         return held[axis]
     end
+    -- A cell that opens only in the middle of the screen (the organic
+    -- launcher, whose clusters need room on every side) takes its tissue
+    -- there while it is shown, wherever the tissue is anchored. Held while
+    -- the tissue is visible, as its size is, so a cell still leaving does
+    -- not jump back to the anchor.
+    local held_centred = false
+    local function centred(): boolean
+        if not t.visible() then return held_centred end
+        local now = false
+        for _, c in t.cells() do
+            local wants = c.spec.centred
+            if wants and wants() and (c.shown() or c.open.value) then now = true end
+        end
+        held_centred = now
+        return now
+    end
     -- Centred on the point, and kept on the screen.
     local function around(axis: string, at: number, extent: number): number
         local edge = metrics().margin_edge
@@ -108,6 +124,7 @@ local function build(block: () -> { [string]: any }, output: string, size: { wid
 
     local position = {
         x = function(): number
+            if centred() then return (size.width - measured("width")) / 2 end
             if point then return around("x", point.x, size.width) end
             if at_left then return margin("left") end
             if at_right then return size.width - measured("width") - margin("right") end
@@ -116,6 +133,7 @@ local function build(block: () -> { [string]: any }, output: string, size: { wid
         -- Centred, the whole composition is centred: the tissue moves up by
         -- half of what hangs below it.
         y = function(): number
+            if centred() then return (size.height - measured("height") - t.reach()) / 2 end
             if point then return around("y", point.y, size.height) end
             if has("top") then return margin("top") end
             if has("bottom") then return size.height - measured("height") - margin("bottom") end
