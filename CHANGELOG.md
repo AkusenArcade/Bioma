@@ -5,6 +5,17 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.100 — 2026-12-17
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.41; what it says about Stroma needs Stroma 0.1.0-beta.14, and a new login after its update.
+
+### New
+- **Stroma's configuration says whether it was read.** When Stroma cannot read its configuration, the on-screen display says so, with the file, the place in it and the reason, and keeps saying it until a reading works. A reading after a change by hand, or the first after a failure, is said for a moment. What Bioma's Settings write says nothing.
+- **The keys pressed, shown for a video.** Settings → STROMA → SHOW THE KEYS PRESSED (off by default): each combination pressed with Super, Ctrl or Alt, a click or the wheel with them, is shown with what its bind does, and counted when repeated. Plain typing never is, nor anything while the screen is locked. Stroma's alone: on Wayland only the compositor sees the keys.
+
+### Fixed
+- **The login screen shows colours through the monitors' ICC profiles.** A profile lives in the home, which the login screen cannot read: each profile the compositor's configuration names is now copied beside it for the login screen.
+
 ## 1.0.0-beta.99 — 2026-12-16
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.40, as the one before.
