@@ -5,6 +5,16 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.101 — 2026-12-17
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.42; the scrolling speed on Stroma needs Stroma 0.1.0-beta.15, and a new login after its update.
+
+### New
+- **Scrolling speed for the mouse and the touchpad** on the Hyprland, Umbriel and Stroma pages of Settings, as the niri page already had: from 0.1 to 3 times as far a notch.
+
+### Fixed
+- **A high-resolution wheel no longer scrolls eight times too fast** in Bioma and in the suite's programs (Floema's terminal, Rizoma). Such a wheel sends each notch in parts, and every part was taken for a whole notch. Fixed in Genoma 0.1.42.
+
 ## 1.0.0-beta.100 — 2026-12-17
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.41; what it says about Stroma needs Stroma 0.1.0-beta.14, and a new login after its update.
