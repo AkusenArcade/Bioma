@@ -101,6 +101,13 @@ local SETTINGS: { [string]: any } = {
         stroma = { key = "input.mouse.accel-profile", from = function(v: any) return v == "flat" end,
             to = function(v: boolean) return if v then "flat" else "adaptive" end },
     },
+    -- How far a notch of the wheel scrolls, against what it sends.
+    mouse_scroll = {
+        kind = "number", default = 1,
+        hyprland = { read = "input:scroll_factor", write = function(v: number) return { input = { scroll_factor = v } } end },
+        umbriel = { key = "input.mouse.scroll_factor" },
+        stroma = { key = "input.mouse.scroll-factor" },
+    },
     mouse_natural = {
         kind = "bool", default = false,
         hyprland = { read = "input:natural_scroll", write = function(v: boolean) return { input = { natural_scroll = v } } end },
@@ -118,6 +125,12 @@ local SETTINGS: { [string]: any } = {
         hyprland = { read = "input:touchpad:tap_to_click", write = function(v: boolean) return { input = { touchpad = { tap_to_click = v } } } end },
         umbriel = { key = "input.touchpad.tap" },
         stroma = { key = "input.touchpad.tap" },
+    },
+    touchpad_scroll = {
+        kind = "number", default = 1,
+        hyprland = { read = "input:touchpad:scroll_factor", write = function(v: number) return { input = { touchpad = { scroll_factor = v } } } end },
+        umbriel = { key = "input.touchpad.scroll_factor" },
+        stroma = { key = "input.touchpad.scroll-factor" },
     },
     touchpad_natural = {
         kind = "bool", default = false,
@@ -176,8 +189,13 @@ SETTINGS.hot_corners = {
     stroma = { key = "hot-corners", own = true },
 }
 
+local SCROLL = { mouse_scroll = true, touchpad_scroll = true }
+local scroll_known: () -> boolean
+
 function M.supports(id: string): boolean
     local s = SETTINGS[id]
+    -- A Stroma older than its scroll factors would refuse the file.
+    if name == "stroma" and SCROLL[id] then return scroll_known() end
     return s ~= nil and s[name] ~= nil
 end
 
@@ -202,6 +220,7 @@ local function known(toml: string): () -> boolean
 end
 local tissues_known = known('[[tissue]]\nname = "any"\napps = []\n')
 local group_known = known('[[rule]]\napp-id = "^any$"\ngroup = true\n')
+scroll_known = known('[input.mouse]\nscroll-factor = 1.0\n\n[input.touchpad]\nscroll-factor = 1.0\n')
 
 -- What a window rule can say here: Stroma's rules float a window, send it
 -- to a named workspace, give its column's width or its opacity with the

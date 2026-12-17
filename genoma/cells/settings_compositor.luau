@@ -290,6 +290,10 @@ function M.new(t: { [string]: any }): any
 
     local mouse = section("MOUSE", nil, {
         labelled("SPEED", amount("mouse_speed", -1, 1, 0.1, "")),
+        g.box {
+            present = function() return settings.supports("mouse_scroll") end,
+            labelled("SCROLLING SPEED", amount("mouse_scroll", 0.1, 3, 0.1, "×")),
+        },
         p.row("FLAT ACCELERATION", toggle("mouse_flat")),
         p.row("NATURAL SCROLLING", toggle("mouse_natural")),
         p.row("LEFT-HANDED", toggle("mouse_left")),
@@ -299,13 +303,17 @@ function M.new(t: { [string]: any }): any
                 .. (if on("mouse_flat") then ", the pointer moving as far as the hand does at any pace. " else ", the pointer going further when the hand moves fast. ")
                 .. (if on("mouse_natural") then "Scrolling is reversed: the content moves with the hand. " else "Scrolling down goes down the page. ")
                 .. (if on("mouse_left") then "The buttons are swapped for the left hand. " else "")
-                .. written("mouse_speed", "mouse_flat", "mouse_natural", "mouse_left")
+                .. written("mouse_speed", "mouse_scroll", "mouse_flat", "mouse_natural", "mouse_left")
         end),
     }, function() return settings.supports("mouse_speed") end)
 
     local touchpad = section("TOUCHPAD", nil, {
         p.row("TAP TO CLICK", toggle("tap")),
         p.row("RIGHT CLICK WITH TWO FINGERS", toggle("two_finger_click")),
+        g.box {
+            present = function() return settings.supports("touchpad_scroll") end,
+            labelled("SCROLLING SPEED", amount("touchpad_scroll", 0.1, 3, 0.1, "×")),
+        },
         p.row("NATURAL SCROLLING", toggle("touchpad_natural")),
         p.row("OFF WHILE TYPING", toggle("typing")),
         line(function()
@@ -314,7 +322,7 @@ function M.new(t: { [string]: any }): any
                     else "Pressed in its bottom right corner, it is the right button. ")
                 .. (if on("touchpad_natural") then "Scrolling is reversed: the content moves with the fingers. " else "Scrolling down goes down the page. ")
                 .. (if on("typing") then "It goes quiet while the keyboard is in use. " else "")
-                .. written("tap", "two_finger_click", "touchpad_natural", "typing")
+                .. written("tap", "two_finger_click", "touchpad_scroll", "touchpad_natural", "typing")
         end),
     }, function() return settings.has_touchpad() and settings.supports("tap") end)
 
