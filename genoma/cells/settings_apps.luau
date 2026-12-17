@@ -120,6 +120,55 @@ local function default_of(type_: string): string
     return if ok and app then app.id else ""
 end
 
+-- ---- Files: "show in folder" too ------------------------------------------------
+--
+-- A program that shows a file in its folder (Telegram, a browser's
+-- downloads, Bioma's own) does not open the folder's default: it asks
+-- org.freedesktop.FileManager1 over D-Bus, and the bus starts whoever
+-- declares that name, Nautilus where it is installed. So choosing the files
+-- application chooses that too (Akusen, 2026-12-17): Rizoma serves the name
+-- when started with `--service`, and the user's own service file wins over
+-- the system's. Another choice takes Rizoma's file away and the name goes
+-- back to whoever the system has. Rizoma's own DEFAULT switch writes the
+-- same file.
+local FILE_MANAGER = "org.freedesktop.FileManager1"
+local SERVES_FILE_MANAGER = { ["dev.akusen.rizoma"] = "--service" } :: { [string]: string }
+local data_home = g.env("XDG_DATA_HOME") or ((g.env("HOME") or "") .. "/.local/share")
+local services_dir = data_home .. "/dbus-1/services"
+local file_manager_service = services_dir .. "/" .. FILE_MANAGER .. ".service"
+local file_manager_file = g.file { path = file_manager_service }
+
+-- The bus reads the services it starts only when told to.
+local function reload_bus()
+    g.dbus.call {
+        bus = "session",
+        destination = "org.freedesktop.DBus",
+        path = "/org/freedesktop/DBus",
+        interface = "org.freedesktop.DBus",
+        method = "ReloadConfig",
+        reply = function() end,
+    }
+end
+
+local function show_in_folder_with(id: string)
+    local flag = SERVES_FILE_MANAGER[id]
+    local app = if flag then apps:find(id) else nil
+    local command = if app and app.exec then string.match(app.exec, "^%s*(%S+)") else nil
+    if flag and command then
+        -- The bus starts what it is given by its path: the command looked
+        -- up as the launcher would.
+        g.process {
+            command = { "sh", "-c", 'exe=$(command -v "$1") || exit 1; mkdir -p "$2" && '
+                .. 'printf "[D-BUS Service]\\nName=%s\\nExec=%s %s\\n" "$4" "$exe" "$3" > "$2/$4.service"',
+                "sh", command, services_dir, flag, FILE_MANAGER },
+            on_exit = reload_bus,
+        }
+    elseif string.find(file_manager_file.text or "", "rizoma", 1, true) then
+        -- Only a file of ours is taken away: one the user wrote stays.
+        g.process { command = { "rm", "-f", "--", file_manager_service }, on_exit = reload_bus }
+    end
+end
+
 -- Chosen for a role: every type of it the application opens.
 local function choose(role: Role, id: string)
     for _, type_ in role.types do
@@ -130,7 +179,17 @@ local function choose(role: Role, id: string)
             end
         end
     end
+    if role.key == "files" then show_in_folder_with(id) end
     changed.value += 1
+end
+
+-- Folders already given to Rizoma (here, or before this page did the rest)
+-- without its service file: written once, as the page is first built.
+do
+    local folders = default_of("inode/directory")
+    if SERVES_FILE_MANAGER[folders] and not string.find(file_manager_file.text or "", "rizoma", 1, true) then
+        show_in_folder_with(folders)
+    end
 end
 
 -- ---- The terminal: xdg-terminals.list ---------------------------------------------
