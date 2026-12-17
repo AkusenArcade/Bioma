@@ -5,6 +5,16 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.102 — 2026-12-17
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.42.
+
+### Changed
+- **The organic launcher always opens in the middle of the screen**, wherever its floating tissue is anchored: its clusters need room on every side, and near an edge they came out off the screen. Settings → Cells says so under the launcher's row when Organic is chosen, and Structure no longer offers the launcher among the cells to place while it is organic.
+
+### Fixed
+- **"Show in folder" opens Rizoma when Rizoma is the files application.** Programs (Telegram, a browser's downloads, Bioma's own) ask a separate service for it, and Nautilus answered even with Rizoma chosen in Settings → Apps → FILES. Choosing Rizoma there now gives it that service too; choosing another application gives it back.
+
 ## 1.0.0-beta.101 — 2026-12-17
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.42; the scrolling speed on Stroma needs Stroma 0.1.0-beta.15, and a new login after its update.
