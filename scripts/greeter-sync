@@ -267,6 +267,23 @@ for part in bioma-monitors bioma-keyboard bioma-cursor; do
     if [ -f "$config/umbriel/$part.toml" ]; then cp "$config/umbriel/$part.toml" "$next/umbriel/"; else : > "$next/umbriel/$part.toml"; fi
     if [ -f "$config/stroma/$part.toml" ]; then cp "$config/stroma/$part.toml" "$next/stroma/"; else : > "$next/stroma/$part.toml"; fi
 done
+# A monitor's ICC profile lives in the home, which the greeter cannot read:
+# each one the monitors' files name there is copied beside them and named
+# there instead, so the login screen's colours are the desktop's (Stroma's
+# and Hyprland's `icc`, Umbriel's `color_profile`).
+mkdir -p "$next/icc"
+for file in "$next/stroma/bioma-monitors.toml" "$next/umbriel/bioma-monitors.toml" "$next/hypr/bioma-monitors.lua"; do
+    [ -s "$file" ] || continue
+    sed -nE 's/^[[:space:]]*(icc|color_profile)[[:space:]]*=[[:space:]]*"([^"]+)".*/\2/p' "$file" | sort -u | while IFS= read -r profile; do
+        case "$profile" in "$HOME"/*) ;; *) continue ;; esac
+        case "$profile" in *'|'* | *'\'*) continue ;; esac
+        [ -f "$profile" ] && [ -r "$profile" ] || continue
+        name="$(basename "$profile")"
+        cp "$profile" "$next/icc/$name"
+        sed -i "s|\"$profile\"|\"$live/icc/$name\"|g" "$file"
+    done
+done
+
 sed -e "s|@GREETER@|$live|g" -e "s#@START@#$start#" "$here/config/hyprland/greeter.lua.in" > "$next/hyprland.lua"
 sed -e "s|@GREETER@|$live|g" -e "s#@START@#$start#" "$here/config/umbriel/greeter.toml.in" > "$next/umbriel.toml"
 sed -e "s|@GREETER@|$live|g" -e "s#@START@#$start#" "$here/config/stroma/greeter.toml.in" > "$next/stroma.toml"
