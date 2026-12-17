@@ -249,6 +249,34 @@ function M.zoom(output: string): number
 end
 function M.zoom_to(times: number, output: string) pcall(function() c:zoom_to(times, output) end) end
 
+-- ---- What Stroma says of itself ------------------------------------------------
+--
+-- Its configuration as last read, and the combinations pressed while the
+-- shell shows them (services/osd.luau). niri, Hyprland and Umbriel tell
+-- neither: niri and Hyprland say a configuration they cannot read
+-- themselves, and on Wayland only the compositor sees the keys.
+
+-- { reloads, error?, changed } or nil (elsewhere, or a Genoma before it).
+function M.config_read(): { reloads: number, error: string?, changed: { string } }?
+    local ok, said = pcall(function() return c.config end)
+    return if ok then said else nil
+end
+-- { n, keys } of the last combination shown, or nil.
+function M.combo(): { n: number, keys: { string } }?
+    local ok, said = pcall(function() return c.combo end)
+    return if ok then said else nil
+end
+-- Whether the compositor can show the keys pressed: Stroma, on a Genoma
+-- that asks it.
+function M.can_show_keys(): boolean
+    return c.name == "stroma" and (pcall(function() return c.combo end))
+end
+function M.show_keys(on: boolean)
+    if not M.can_show_keys() then return end
+    local ok, problem = pcall(function() c:show_keys(on) end)
+    if not ok then print("Bioma: stroma refused show-keys — " .. tostring(problem)) end
+end
+
 -- ---- Actions ------------------------------------------------------------------
 --
 -- Each on a connection of its own, so a refused action cannot take the

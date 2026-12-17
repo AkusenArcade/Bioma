@@ -36,6 +36,7 @@ local settings = require("services/compositor_settings")
 local startup_mod = require("cells/settings_startup")
 local WORDS = require("cells/settings_words")
 local soften = require("structure/soften")
+local keys_shown = require("structure/keys_shown")
 local config = require("core/config")
 
 local M = {}
@@ -264,6 +265,20 @@ function M.new(t: { [string]: any }): any
                 else "The windows stay sharp while a cell is open in front of them."
         end),
     }, soften.offered)
+
+    -- The keys pressed said on the screen, for a video
+    -- (structure/keys_shown.luau): Stroma's alone.
+    local shown_keys = section("SHOW THE KEYS PRESSED", switch.new {
+        on = keys_shown.on,
+        factor = f,
+        on_toggle = function(value: boolean) config.set("keys_shown.on", value) end,
+    }, {
+        line(function()
+            return if keys_shown.on()
+                then "Each combination pressed with Super, Ctrl or Alt, a click or the wheel with them, is shown low in the middle of the screen with what it does. Typing is never shown, nor anything while the screen is locked."
+                else "The keys pressed are not shown. On, each combination is, for a video or a presentation."
+        end),
+    }, keys_shown.offered)
 
     local numlock = section("NUM LOCK AT START", toggle("numlock"), {
         line(function()
@@ -1453,7 +1468,7 @@ function M.new(t: { [string]: any }): any
     }, function() return settings.name == "stroma" end)
 
     settings.look()
-    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, softened, starting.startup, starting.services, numlock, mouse, touchpad, opacity, workspaces, rules, tissues, allowed }
+    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, softened, shown_keys, starting.startup, starting.services, numlock, mouse, touchpad, opacity, workspaces, rules, tissues, allowed }
 end
 
 return M

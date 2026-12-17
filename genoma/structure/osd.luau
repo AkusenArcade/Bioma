@@ -9,7 +9,10 @@
 -- same capsule with the sun in its dial. The layout has no travel, so no
 -- dial: the keyboard cell's face, glyph and code, with the layout's full
 -- name beside it; performance mode and focus mode the same, each with its
--- own glyph; a room's layout or zone preset too, its name the code. It grows
+-- own glyph; a room's layout or zone preset too, its name the code;
+-- Stroma's configuration read or not (the compositor page's glyph, or
+-- the error's in the alert colour, with the reason), and a combination
+-- pressed (its keycaps, what it does). It grows
 -- from its own centre, low in the middle of the screen, and takes no input:
 -- it answers a key, it is not a control.
 local g = require("@genoma")
@@ -50,6 +53,22 @@ function M.node(output: string, size: { width: number, height: number }): any
     local function plain(): boolean
         local k = kind.value
         return k == "layout" or k == "modifiers" or k == "performance" or k == "focus" or k == "arrangement" or k == "zones"
+            or k == "config" or k == "keys"
+    end
+    -- Stroma's configuration that could not be read: said in the alert
+    -- colour.
+    local function unread(): boolean return kind.value == "config" and not osd.config_word().ok end
+    -- A combination with a button or the wheel: the mouse's glyph.
+    local function by_mouse(): boolean
+        local c = osd.combo_word().code
+        return string.find(c, "CLICK", 1, true) ~= nil or string.find(c, "WHEEL", 1, true) ~= nil or string.find(c, "BUTTON", 1, true) ~= nil
+    end
+    -- At most this many characters of a reason: the rest is in the log,
+    -- and `stroma config check` says it all.
+    local REASON = 90
+    local function short(text: string): string
+        if utf8.len(text) <= REASON then return text end
+        return string.sub(text, 1, utf8.offset(text, REASON) - 1) .. "…"
     end
     -- A room's layout or preset: what was chosen, and whose.
     local function arranged(): boolean return kind.value == "arrangement" or kind.value == "zones" end
@@ -88,6 +107,11 @@ function M.node(output: string, size: { width: number, height: number }): any
 
     local function code(): string
         if arranged() then return osd.detail().code end
+        if kind.value == "config" then return if osd.config_word().ok then "READ" else "NOT READ" end
+        if kind.value == "keys" then
+            local w = osd.combo_word()
+            return if w.times > 1 then w.code .. "  ×" .. w.times else w.code
+        end
         if kind.value == "modifiers" then return kept_code() end
         if kind.value == "performance" then return if performance.active() then "ON" else "OFF" end
         if kind.value == "focus" then return if focus_mode.active() then "ON" else "OFF" end
@@ -95,6 +119,11 @@ function M.node(output: string, size: { width: number, height: number }): any
     end
     local function name(): string
         if arranged() then return osd.detail().name end
+        if kind.value == "config" then
+            local w = osd.config_word()
+            return if w.ok then w.text else short(w.text)
+        end
+        if kind.value == "keys" then return osd.combo_word().name end
         if kind.value == "modifiers" then return kept_words() end
         if kind.value == "performance" then
             local reason = performance.reason()
@@ -109,7 +138,10 @@ function M.node(output: string, size: { width: number, height: number }): any
         if plain() then
             local code_w = g.text_width { text = code(), font = typography.technical(), size = code_size(),
                 weight = typography.weight_value, tracking = typography.label_tracking }
-            local name_w = g.text_width { text = name(), font = typography.expressive(), size = name_size(),
+            local said = name()
+            -- A combination nothing is bound to says its keys alone.
+            if said == "" then return side * 2 + glyph_size + gap + code_w end
+            local name_w = g.text_width { text = said, font = typography.expressive(), size = name_size(),
                 weight = typography.weight_secondary }
             return side * 2 + glyph_size + gap + code_w + gap + name_w
         end
@@ -188,15 +220,20 @@ function M.node(output: string, size: { width: number, height: number }): any
                 if kind.value == "focus" then return "action-focus" end
                 if kind.value == "zones" then return "grid" end
                 if kind.value == "arrangement" then return "window" end
+                if kind.value == "config" then return if unread() then "error" else "window" end
+                if kind.value == "keys" and by_mouse() then return "mouse" end
                 return "keyboard"
             end,
-            -- Muted once the mode is off: an icon that is inactive.
+            -- Muted once the mode is off: an icon that is inactive. A
+            -- configuration not read: the alert's colour.
             gradient_top = function()
                 if mode_off() then return theme.text_muted() end
+                if unread() then return theme.gradient_top(theme.alert()) end
                 return theme.gradient_top(theme.primary())
             end,
             gradient_bottom = function()
                 if mode_off() then return theme.text_muted() end
+                if unread() then return theme.gradient_bottom(theme.alert()) end
                 return theme.gradient_bottom(theme.primary())
             end,
         },
@@ -207,6 +244,7 @@ function M.node(output: string, size: { width: number, height: number }): any
             tracking = typography.label_tracking,
         },
         g.text {
+            present = function() return name() ~= "" end,
             text = name, color = theme.text_muted, font = typography.expressive, size = name_size,
             weight = typography.weight_secondary,
         },

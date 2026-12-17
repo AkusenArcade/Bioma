@@ -11,15 +11,21 @@
 -- (2026-10-24), and focus mode the same (2026-11-07). It shows on the monitor the keyboard is pointed at, where
 -- the key that changed it was pressed. A room's layout or zone preset
 -- changed (Stroma's) is said on the monitor that room is on, by name
--- (2026-12-15).
+-- (2026-12-15). Stroma's configuration (2026-12-17, as niri says its
+-- own): a file it could not read is said until one is, and a reading
+-- after a change by hand, or the first after a failure, for a moment;
+-- what Bioma's Settings write (bioma-*.toml) says nothing. And the keys
+-- pressed, where chosen (structure/keys_shown.luau): each combination
+-- with what it does, where a bind says.
 local g = require("@genoma")
 local timing = require("core/timing")
 
 local M = {}
 
 -- "volume" | "brightness" | "layout" | "modifiers" | "performance" | "focus"
--- | "arrangement" (a room's layout) | "zones" (its preset) | "" while
--- nothing is said.
+-- | "arrangement" (a room's layout) | "zones" (its preset) | "config"
+-- (Stroma's configuration read, or not) | "keys" (a combination pressed)
+-- | "" while nothing is said.
 local kind = g.signal("")
 local output = g.signal("")
 -- What a room's change says: the name chosen, and whose.
@@ -28,6 +34,15 @@ function M.kind(): string return kind.value end
 function M.output(): string return output.value end
 function M.detail(): { code: string, name: string } return detail.value end
 
+-- Stroma's configuration: whether the last reading worked, and what to
+-- say of it.
+local config_word = g.signal({ ok = true, text = "" })
+function M.config_word(): { ok: boolean, text: string } return config_word.value end
+-- A combination pressed: its keycaps, what it does ("" where nothing is
+-- bound), and how many times in a row.
+local combo_word = g.signal({ code = "", name = "", times = 1 })
+function M.combo_word(): { code: string, name: string, times: number } return combo_word.value end
+
 -- The cell that already says each kind, where there is one.
 local SPEAKERS = { volume = "audio", layout = "keyboard" }
 
@@ -35,10 +50,20 @@ local SPEAKERS = { volume = "audio", layout = "keyboard" }
 -- is not a change anybody made.
 local settled = false
 local quiet: any = nil
+-- The monitor a configuration that could not be read is said on, until one
+-- is: what else is said meanwhile goes back to it.
+local held: string? = nil
+-- What is kept said, asked before the shell settled: said once it has.
+local early: { what: string, at: string? }? = nil
 
--- `at`: the monitor to say it on, where it is not the keyboard's.
-function M.say(what: string, at: string?)
-    if not settled then return end
+-- `at`: the monitor to say it on, where it is not the keyboard's. `keep`:
+-- said until `M.release`, not for a moment (a configuration not read, said
+-- from the start too).
+function M.say(what: string, at: string?, keep: boolean?)
+    if not settled then
+        if keep then early = { what = what, at = at } end
+        return
+    end
     local compositor = require("services/compositor")
     local focus = require("structure/focus")
     local where = at or g.untracked(compositor.focused_output)
@@ -50,17 +75,49 @@ function M.say(what: string, at: string?)
         output.value = where
     end)
     if quiet then quiet:stop() end
+    quiet = nil
+    if keep then
+        held = where
+        return
+    end
     quiet = g.after(timing.seconds.osd, function()
         quiet = nil
-        kind.value = ""
+        local back = held
+        g.batch(function()
+            kind.value = if back then "config" else ""
+            if back then output.value = back end
+        end)
     end)
+end
+
+-- What was kept said (`keep`) is no longer: gone at once, unless something
+-- else is being said for its moment.
+function M.release()
+    held = nil
+    early = nil
+    if not quiet and kind.value == "config" then kind.value = "" end
+end
+
+-- A combination as Stroma tells it ({ "Super", "Shift", "f" }) as a bind
+-- names it ("Super+Shift+f"): the wheel as niri's words.
+local WHEEL = { WheelUp = "WheelScrollUp", WheelDown = "WheelScrollDown", WheelLeft = "WheelScrollLeft", WheelRight = "WheelScrollRight" }
+function M.chord(keys: { string }): string
+    local out = table.clone(keys)
+    local last = out[#out]
+    if last and WHEEL[last] then out[#out] = WHEEL[last] end
+    return table.concat(out, "+")
 end
 
 local started = false
 function M.start()
     if started then return end
     started = true
-    g.after(timing.seconds.settle, function() settled = true end)
+    g.after(timing.seconds.settle, function()
+        settled = true
+        local e = early
+        early = nil
+        if e then M.say(e.what, e.at, true) end
+    end)
 
     local audio = require("services/audio")
     local before: any = nil
@@ -108,6 +165,65 @@ function M.start()
         if now ~= ";" then M.say("modifiers") end
     end)
 
+    -- Stroma's configuration read again, or not. A reading is new by its
+    -- count; the first known is the start's, said only if it failed.
+    local compositor = require("services/compositor")
+    local seen = -1
+    local was_wrong = false
+    local waiting = false
+    g.watch(function() return { compositor.config_read(), compositor.focused_output() } end, function(now: { any })
+        local read = now[1]
+        if not read then return end
+        if read.reloads == seen then
+            -- A failure said before any monitor was known: said now.
+            if waiting and now[2] ~= "" then
+                waiting = false
+                M.say("config", nil, true)
+            end
+            return
+        end
+        local first = seen < 0
+        seen = read.reloads
+        local wrong = read.error ~= nil
+        local by_hand = #read.changed == 0
+        for _, file in read.changed do
+            if string.sub(file, 1, 6) ~= "bioma-" then by_hand = true end
+        end
+        if wrong then
+            config_word.value = { ok = false, text = read.error :: string }
+            waiting = now[2] == ""
+            M.say("config", nil, true)
+        elseif was_wrong or (not first and by_hand) then
+            M.release()
+            waiting = false
+            config_word.value = { ok = true, text = "Stroma's configuration read" }
+            M.say("config")
+        end
+        was_wrong = wrong
+    end)
+
+    -- The keys pressed, where shown: each combination, what it does where
+    -- a bind says, and the same one again counted. What Stroma said last
+    -- before this shell started is no new press.
+    local last_n = -1
+    local primed = false
+    g.watch(compositor.combo, function(combo: any)
+        local first = not primed
+        primed = true
+        if not combo or combo.n == last_n then return end
+        last_n = combo.n
+        if first then return end
+        local chord = M.chord(combo.keys)
+        local caps = require("services/niri_kdl").keycaps(chord)
+        local code = string.upper(table.concat(caps, " + "))
+        local bind = require("services/keybinds_stroma").owner(chord)
+        local name = if bind then bind.label else ""
+        local was = combo_word.value
+        local again = kind.value == "keys" and was.code == code
+        combo_word.value = { code = code, name = name, times = if again then was.times + 1 else 1 }
+        M.say("keys")
+    end)
+
     -- The keyboard reports a switch only after its first reading.
     require("services/keyboard").on_switched(function() M.say("layout") end)
 
@@ -116,7 +232,6 @@ function M.start()
     -- change, and neither is the focus going to a zone laid out otherwise
     -- (the layout is its zone's with the focus): the focused window moves
     -- with it.
-    local compositor = require("services/compositor")
     local shown: { [string]: any } = {}
     g.watch(compositor.workspace_list, function(list: { any })
         local now: { [string]: any } = {}

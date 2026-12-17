@@ -254,6 +254,8 @@ require("services/polkit").start()
 require("services/permissions").start()
 -- Stroma's windows softened behind an open cell, where chosen.
 require("structure/soften").start()
+-- Stroma's keys pressed, said by the on-screen display, where chosen.
+require("structure/keys_shown").start()
 -- And a program waiting for a source to share, the share cell.
 require("services/share").start()
 
