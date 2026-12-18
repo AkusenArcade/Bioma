@@ -5,7 +5,7 @@
 -- the gaps, the border, the focus following the pointer, the hot corners
 -- (Stroma's by monitor), num lock, the mouse and the touchpad, the layouts (everywhere, by
 -- monitor and by workspace), the window opacity and the window rules; on
--- Stroma, the applications that bind into a tissue by themselves (TISSUES)
+-- Stroma, the title bars, the applications that bind into a tissue by themselves (TISSUES)
 -- and the programs allowed for good to capture or type (PERMISSIONS);
 -- what starts with the session (AT STARTUP, SERVICES:
 -- cells/settings_startup.luau). A search at the top keeps the wells that
@@ -325,6 +325,14 @@ function M.new(t: { [string]: any }): any
                 .. written("tap", "two_finger_click", "touchpad_scroll", "touchpad_natural", "typing")
         end),
     }, function() return settings.has_touchpad() and settings.supports("tap") end)
+
+    local title_bars = section("TITLE BARS", toggle("title_bars"), {
+        line(function()
+            return (if on("title_bars")
+                then "A window that draws no bar of its own gets one: its program's icon and title, and buttons to send it to the scratchpad, make it fullscreen and close it. Drag the bar to move the window, double-click it to maximize. "
+                else "Windows have no title bar; the keys and the overview move and close them. ") .. written("title_bars")
+        end),
+    }, function() return settings.supports("title_bars") end)
 
     local opacity = section("WINDOW OPACITY", nil, {
         labelled("IN FOCUS", amount("opacity_focused", 10, 100, 5, "%", 100)),
@@ -1476,7 +1484,7 @@ function M.new(t: { [string]: any }): any
     }, function() return settings.name == "stroma" end)
 
     settings.look()
-    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, softened, shown_keys, starting.startup, starting.services, numlock, mouse, touchpad, opacity, workspaces, rules, tissues, allowed }
+    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, softened, shown_keys, starting.startup, starting.services, numlock, mouse, touchpad, title_bars, opacity, workspaces, rules, tissues, allowed }
 end
 
 return M

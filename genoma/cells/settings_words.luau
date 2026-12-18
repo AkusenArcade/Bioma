@@ -15,6 +15,7 @@ return {
     ["NUM LOCK AT START"] = "numlock keypad keyboard numbers",
     ["MOUSE"] = "pointer acceleration speed sensitivity flat natural scroll left handed buttons",
     ["TOUCHPAD"] = "trackpad tap click natural scroll disable while typing pointer",
+    ["TITLE BARS"] = "decorations titlebar title bar buttons close fullscreen scratchpad mouse drag move maximize",
     ["WINDOW OPACITY"] = "transparency transparent alpha focus unfocused",
     ["LAYOUT"] = "scrolling dwindle monocle tiling columns monitor workspace",
     ["ZONES"] = "snap areas grid divide split preset",

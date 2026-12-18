@@ -80,6 +80,12 @@ local SETTINGS: { [string]: any } = {
         kind = "bool", default = false,
         stroma = { key = "session.restore" },
     },
+    -- Stroma's own: a title bar on each window that draws none of its own,
+    -- for those who reach for the mouse first (crate::bars).
+    title_bars = {
+        kind = "bool", default = false,
+        stroma = { key = "window.title-bars" },
+    },
     numlock = {
         kind = "bool", default = false,
         hyprland = { read = "input:numlock_by_default", write = function(v: boolean) return { input = { numlock_by_default = v } } end },
@@ -191,11 +197,13 @@ SETTINGS.hot_corners = {
 
 local SCROLL = { mouse_scroll = true, touchpad_scroll = true }
 local scroll_known: () -> boolean
+local bars_known: () -> boolean
 
 function M.supports(id: string): boolean
     local s = SETTINGS[id]
     -- A Stroma older than its scroll factors would refuse the file.
     if name == "stroma" and SCROLL[id] then return scroll_known() end
+    if name == "stroma" and id == "title_bars" then return bars_known() end
     return s ~= nil and s[name] ~= nil
 end
 
@@ -221,6 +229,7 @@ end
 local tissues_known = known('[[tissue]]\nname = "any"\napps = []\n')
 local group_known = known('[[rule]]\napp-id = "^any$"\ngroup = true\n')
 scroll_known = known('[input.mouse]\nscroll-factor = 1.0\n\n[input.touchpad]\nscroll-factor = 1.0\n')
+bars_known = known('[window]\ntitle-bars = false\n')
 
 -- What a window rule can say here: Stroma's rules float a window, send it
 -- to a named workspace, give its column's width or its opacity with the
