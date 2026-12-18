@@ -5,6 +5,14 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.103 — 2026-12-18
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.42; title bars need Stroma 0.1.0-beta.17, and a new login after its update.
+
+### New
+- **Title bars on Stroma, for those who reach for the mouse first**: a TITLE BARS switch on the STROMA page of Settings, off by default. A window that draws no bar of its own gets one drawn as Bioma's title cell, its program's icon and title, with buttons to send it to the scratchpad, make it fullscreen and close it; a drag on the bar moves the window, a double click maximizes it. The switch appears once Stroma knows it.
+- **Alt+Tab on Stroma, as niri's** (Stroma 0.1.0-beta.17): the windows in the order last used, shown live on the shell's glass, which grows from its middle as a cell's and softens the windows behind it.
+
 ## 1.0.0-beta.102 — 2026-12-17
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.42.
