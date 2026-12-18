@@ -95,6 +95,18 @@ end
 -- Games registered with GameMode now (0 while it is not followed).
 function M.games(): number return games.value end
 
+-- Whether a window's app-id is a game's: Steam's (`steam_app_<id>` under
+-- XWayland, `steam_proton` under Proton's Wayland driver), gamescope's, or
+-- an application in `performance.apps`.
+function M.is_game(id: string): boolean
+    if id == "" then return false end
+    if string.match(id, "^steam_app_") or id == "steam_proton" or id == "gamescope" then return true end
+    for _, test in matchers.value do
+        if test(id) then return true end
+    end
+    return false
+end
+
 -- What tells whether an app-id matches a pattern from the list (`*` for
 -- anything): made once for all the ids asked of it.
 M.matcher = application

@@ -14,6 +14,8 @@
 -- a restart of the shell in the middle of a film forgets nothing.
 local g = require("@genoma")
 local idle = require("@genoma/idle")
+local compositor = require("services/compositor")
+local workload = require("services/workload")
 
 local M = {}
 
@@ -21,7 +23,19 @@ type Held = { app: string, reason: string, sender: string }
 
 -- By cookie, as text: JSON's keys.
 local held = g.signal({} :: { [string]: Held })
-function M.held(): boolean return next(held.value) ~= nil end
+
+-- A game in focus holds the session awake as a film does: a game is played
+-- with a controller, or watched in a cutscene, with no input the compositor
+-- counts, and many never ask (Proton's through XWayland). Only in focus: a
+-- game left open behind the desktop keeps nobody's screens lit. Turning
+-- the monitors off under a game also made one crash as they came back.
+local playing = g.computed(function(): string?
+    local w = compositor.focused_window()
+    if w and workload.is_game(w.app_id) then return w.app_id end
+    return nil
+end)
+
+function M.held(): boolean return next(held.value) ~= nil or playing.value ~= nil end
 
 local file = g.file {
     path = `$XDG_RUNTIME_DIR/bioma-awake-{g.env("WAYLAND_DISPLAY") or "none"}.json`,
@@ -89,6 +103,11 @@ function M.status(): string
         any = true
         table.insert(lines, `held {cookie}: {h.app} ({h.reason}) by {h.sender}`)
     end
+    local game = g.untracked(function() return playing.value end)
+    if game then
+        any = true
+        table.insert(lines, `held by the game in focus: {game}`)
+    end
     if not any then table.insert(lines, "held: nothing") end
     return table.concat(lines, "\n")
 end
@@ -132,7 +151,7 @@ function M.start()
     -- Heard only while somebody holds it: names come and go on the bus all
     -- the time.
     g.effect(function()
-        if not M.held() then return end
+        if next(held.value) == nil then return end
         g.untracked(function()
             g.dbus.watch {
                 sender = BUS,
