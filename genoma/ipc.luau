@@ -426,6 +426,19 @@ function M.register()
         end,
     })
 
+    -- Another program's picture as the wallpaper (Fitocromo's "Set as
+    -- wallpaper"): `wallpaper set <path>`. Per-monitor wallpapers are left
+    -- as chosen: there is no one wallpaper to replace.
+    g.ipc("wallpaper", {
+        set = function(path: string?): string
+            if not path or string.sub(path, 1, 1) ~= "/" then return "usage: wallpaper set <full path>" end
+            local wallpaper = require("services/wallpaper")
+            if g.untracked(wallpaper.mode) == "per_monitor" then return "each monitor has its own: choose in Settings" end
+            wallpaper.set_path(path)
+            return "set"
+        end,
+    })
+
     g.ipc("performance", {
         on = function(): string require("core/performance").on() return performance_status() end,
         off = function(): string require("core/performance").off() return performance_status() end,
