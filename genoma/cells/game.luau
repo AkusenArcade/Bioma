@@ -81,8 +81,9 @@ return {
                 transition = { gradient_top = "theme", gradient_bottom = "theme" },
             }
         end
-        local function technical(text: any, size: () -> number, colour_of: any): any
+        local function technical(text: any, size: () -> number, colour_of: any, present: any?): any
             return g.text {
+                present = present,
                 text = text,
                 color = colour_of,
                 font = typography.technical,
@@ -130,8 +131,63 @@ return {
             end
             return false
         end
+        -- Each column as wide as its figure and label need ("INPUT TO
+        -- SCREEN" in the technical face is wider than a third), the room
+        -- left shared out evenly; if even the needs do not fit, they are
+        -- shrunk alike and the labels wrap.
+        local function column_widths(): { [string]: number }
+            local figs = figures()
+            local room = inner() - (#figs - 1) * 8 * f()
+            local needs, total = {}, 0
+            for _, fig in figs do
+                local need = 0
+                -- A figure's widest, not today's: the columns stay put.
+                local widest = if fig.key == "input" then "000 MS" else "000"
+                for _, t in { { widest, big() }, { fig.label, meta() } } do
+                    need = math.max(need, g.text_width {
+                        text = t[1], font = typography.technical(), size = t[2], tracking = typography.label_tracking,
+                    })
+                end
+                needs[fig.key] = math.ceil(need)
+                total += needs[fig.key]
+            end
+            local widths = {}
+            for key, need in needs do
+                widths[key] = if total <= room then need + (room - total) / #figs else need * room / total
+            end
+            return widths
+        end
+        local function column_width(fig: () -> any): number
+            return column_widths()[fig().key] or (inner() - 2 * 8 * f()) / 3
+        end
+
+        -- The labels' lines: one, unless the columns had to shrink.
+        local function label_lines(): number
+            local most = 1
+            for _, fig in figures() do
+                local w = g.text_width {
+                    text = fig.label, font = typography.technical(), size = meta(), tracking = typography.label_tracking,
+                }
+                most = math.max(most, math.ceil(w / math.max(1, column_widths()[fig.key] or w)))
+            end
+            return most
+        end
+        -- How many of the pictures made reached the screen, and the
+        -- monitor's rate: with no vsync a game makes more than it shows.
+        local function on_screen(): string
+            local r = session.report()
+            local n, hz
+            if ending() and r then
+                n, hz = r.shown, r.hz
+            else
+                n, hz = session.shown(), session.hz()
+            end
+            if not n or n <= 0 then return "" end
+            return "ON SCREEN " .. whole(n) .. (if hz and hz > 0 then " · " .. whole(hz) .. " HZ" else "")
+        end
+
         local function figures_height(): number
-            return big() * 1.3 + 4 * f() + line(meta()) + (if notes() then line(meta()) * 2 else 0)
+            return big() * 1.3 + 4 * f() + label_lines() * line(meta()) + (if notes() then line(meta()) * 2 else 0)
         end
 
         -- ---- The last minute, a thread --------------------------------------
@@ -219,6 +275,7 @@ return {
             local h = line(secondary())
             if measured() then
                 h += gap + figures_height()
+                if on_screen() ~= "" then h += gap + line(meta()) end
                 if not ending() then h += gap + trace_height() end
             end
             if #heat_rows() > 0 then h += gap + heat_height() end
@@ -232,16 +289,24 @@ return {
                 direction = "column",
                 align = "start",
                 gap = function() return 4 * f() end,
-                width = function() return (inner() - 2 * 8 * f()) / 3 end,
+                width = function() return column_width(fig) end,
                 technical(function() return fig().value end, big, theme.text),
-                technical(function() return fig().label end, meta, theme.text_muted),
+                g.text {
+                    text = function() return fig().label end,
+                    color = theme.text_muted,
+                    font = typography.technical,
+                    size = meta,
+                    tracking = typography.label_tracking,
+                    max_width = function() return column_width(fig) end,
+                    wrap = true,
+                },
                 g.text {
                     present = function() return fig().note ~= "" end,
                     text = function() return fig().note end,
                     color = theme.text_muted,
                     font = typography.expressive,
                     size = meta,
-                    max_width = function() return (inner() - 2 * 8 * f()) / 3 end,
+                    max_width = function() return column_width(fig) end,
                     wrap = true,
                 },
             }
@@ -268,6 +333,7 @@ return {
                     key = function(fig: any) return fig.key end,
                     row = figure,
                 },
+                technical(on_screen, meta, theme.text_muted, function() return measured() and on_screen() ~= "" end),
                 g.box {
                     present = function() return measured() and not ending() end,
                     width = inner,

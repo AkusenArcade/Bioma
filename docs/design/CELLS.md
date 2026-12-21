@@ -1395,8 +1395,12 @@ while its report is there to be read.
 **What is measured, and by whom.** Frames and latency are Stroma's: it alone sees when each of the
 game's pictures reached the monitor (the vertical blank of wp-presentation, `presentation.rs`)
 and when each key and pointer event came in. A shell asks Stroma to follow a window and is sent,
-once a second, what it saw — frames shown, frame times (median, 99th percentile, worst), and the
-time from an input to the first new picture of that window on screen. That last figure is a
+once a second, what it saw — each picture the game made, each one shown, and the time from an
+input to the first new picture of that window on screen. **FPS is the pictures made**, as
+MangoHud counts them (Akusen, 2026-12-21): a game with no vsync makes more than the monitor
+shows — two in one refresh, and the first is never seen (132 made, 99 shown at 165 Hz) — and
+those shown are told apart, never as FPS. The 1% low is the slowest 1% of the last ten seconds'
+frames, as an overlay reads it; the report's is the whole session's. The input figure is a
 **floor**: the real latency cannot be shorter, and it leaves out the device and the panel; the
 cell calls it *input to screen*, never latency alone. Heat and load are `system_monitor`'s (CPU
 package sensor; the GPU's own hwmon sensor, which the service adds). Bioma's cost is one IPC
@@ -1411,7 +1415,10 @@ CPU and GPU against its critical point). No figure, ever.
 
 **Expanded** — GAME SESSION in the header with the game's name (its desktop entry; for Steam,
 the app's name from its manifest). Then in a well:
-- three figures in Orbitron: FPS, 1% LOW, INPUT TO SCREEN (ms), each with its label muted;
+- three figures in Orbitron: FPS, 1% LOW, INPUT TO SCREEN (ms), each with its label muted; each
+  column as wide as its label and a three-digit figure need, the room left shared out evenly; a
+  label wraps only when the three do not fit (the report's AVERAGE FPS);
+- a muted line ON SCREEN 99 · 165 HZ: the pictures that reached the monitor a second, and its rate;
 - a frame-time trace, the last 60 s as a 1.3 px thread, the monitor's refresh interval a faint
   hairline across it, stutters standing out of it;
 - CPU and GPU: temperature and load, as two small rows;
@@ -1420,7 +1427,7 @@ the app's name from its manifest). Then in a well:
 **The report** — when the last window goes, after at least a minute of play, the cell opens by
 itself, once, on the monitor the game was on, or, with no game session cell there, on the
 first monitor that has one (Akusen keeps it on his second monitor, to watch it while he plays
-on the first): AVERAGE FPS, 1% LOW, INPUT TO SCREEN on average,
+on the first): AVERAGE FPS, 1% LOW, INPUT TO SCREEN on average, ON SCREEN,
 the hottest CPU and GPU reached, the length; beside each, muted, the difference from this game's
 earlier sessions ("+6 over usual", "same as usual"), once there are earlier ones. Closing it ends
 the cell. Sessions under a minute (a crash at launch, a launcher) leave no report and no record.

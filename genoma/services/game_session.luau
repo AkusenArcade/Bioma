@@ -6,7 +6,10 @@
 -- its first window to its last, and a few seconds more, so a launcher
 -- making way for its game is one session. Frames and input to screen are
 -- Stroma's: the window followed (the focused game's) is told once a second
--- (`compositor.frames`, services/compositor.luau). Heat and load are
+-- (`compositor.frames`, services/compositor.luau). The frame rate is the
+-- pictures the game makes, as MangoHud counts them (`made`); with no vsync
+-- it makes more than the monitor shows, and those shown are told apart
+-- (`M.shown`, Akusen 2026-12-21: 132 made, 99 shown). Heat and load are
 -- system_monitor's. Nothing here polls: the second is Stroma's beat.
 --
 -- When the session ends after a minute or more of play, its report is
@@ -63,6 +66,7 @@ local minutes = g.signal(0)
 local function fresh(): { [string]: any }
     return {
         frames = 0, frame_time = 0, -- count and µs, for the average
+        shown = 0, shown_time = 0, -- the same of those on screen
         bins = table.create(BINS, 0), long = {} :: { number },
         inputs = 0, input_time = 0,
         cpu = 0, gpu = 0, -- the hottest, °C
@@ -72,6 +76,7 @@ end
 local gathered = fresh()
 
 local fps = g.signal(0)
+local shown = g.signal(0) -- on screen a second
 local refresh = g.signal(0) -- µs
 local low = g.signal(0)
 local input_ms = g.signal(0) -- 0: none heard lately
@@ -103,6 +108,17 @@ local function one_percent_low(): number
     return if sum > 0 then 1e6 * count / sum else 0
 end
 
+-- The same of a list of frame times (µs), as frames a second.
+local function slowest_percent(list: { number }): number
+    if #list < 100 then return 0 end
+    local copy = table.clone(list)
+    table.sort(copy, function(a, b) return a > b end)
+    local want = math.max(1, math.floor(#copy / 100))
+    local sum = 0
+    for i = 1, want do sum += copy[i] end
+    return if sum > 0 then 1e6 * want / sum else 0
+end
+
 local function median(list: { number }): number
     if #list == 0 then return 0 end
     local copy = table.clone(list)
@@ -111,9 +127,16 @@ local function median(list: { number }): number
 end
 
 local function take_second(f: { [string]: any })
-    local frames: { number } = f.frames or {}
+    local on_screen: { number } = f.frames or {}
+    -- The pictures made; a Stroma that does not tell them, those shown.
+    local frames: { number } = if f.made and #f.made > 0 then f.made else on_screen
     refresh.value = f.refresh or 0
     gathered.measured = true
+    local shown_sum = 0
+    for _, v in on_screen do shown_sum += v end
+    gathered.shown += #on_screen
+    gathered.shown_time += shown_sum
+    shown.value = if shown_sum > 0 then 1e6 * #on_screen / shown_sum else 0
     local sum, worst = 0, 0
     for _, v in frames do
         sum += v
@@ -124,7 +147,6 @@ local function take_second(f: { [string]: any })
         if bin <= BINS then gathered.bins[bin] += 1 else table.insert(gathered.long, v) end
     end
     fps.value = if sum > 0 then 1e6 * #frames / sum else 0
-    low.value = one_percent_low()
     for _, v in f.inputs or {} do
         gathered.inputs += 1
         gathered.input_time += v
@@ -137,6 +159,9 @@ local function take_second(f: { [string]: any })
     if #recent_inputs > 5 then table.remove(recent_inputs, 1) end
     local all = {}
     for _, second in recent do table.move(second, 1, #second, #all + 1, all) end
+    -- The 1% low of the last seconds, as MangoHud's: a loading screen
+    -- minutes ago is no part of it (the report's is the whole session's).
+    low.value = slowest_percent(all)
     table.sort(all)
     if #all >= 10 then
         local mid = all[math.floor((#all + 1) / 2)]
@@ -239,7 +264,7 @@ end
 local function begin(w: any)
     gathered = fresh()
     recent, recent_inputs = {}, {}
-    fps.value, low.value, input_ms.value, pacing.value, refresh.value = 0, 0, 0, 0, 0
+    fps.value, low.value, input_ms.value, pacing.value, refresh.value, shown.value = 0, 0, 0, 0, 0, 0
     trace.value = {}
     app_id.value = w.app_id
     title.value = w.title
@@ -266,6 +291,8 @@ local function finish()
         n = 0, app_id = app_id.value, name = M.name(), output = output.value, seconds = seconds,
         measured = measured,
         fps = if measured then 1e6 * gathered.frames / gathered.frame_time else nil,
+        shown = if measured and gathered.shown_time > 0 then 1e6 * gathered.shown / gathered.shown_time else nil,
+        hz = if refresh.value > 0 then 1e6 / refresh.value else nil,
         low = if measured then one_percent_low() else nil,
         input = if gathered.inputs > 0 then gathered.input_time / gathered.inputs / 1000 else nil,
         cpu = if gathered.cpu > 0 then gathered.cpu else nil,
@@ -344,7 +371,12 @@ function M.measured(): boolean return compositor.can_watch_frames() end
 -- The output the game is on ("" unknown).
 function M.output(): string return output.value end
 function M.minutes(): number return minutes.value end
+-- The pictures the game made a second (MangoHud's figure).
 function M.fps(): number return fps.value end
+-- Those that reached the screen a second: fewer than made when the game,
+-- with no vsync, makes two in one refresh.
+function M.shown(): number return shown.value end
+function M.hz(): number return if refresh.value > 0 then 1e6 / refresh.value else 0 end
 function M.low(): number return low.value end
 -- Input to screen, ms, over the last seconds; 0 while none was heard.
 function M.input_ms(): number return input_ms.value end
@@ -352,7 +384,7 @@ function M.refresh_ms(): number return refresh.value / 1000 end
 -- The frames shown over the monitor's refresh, 0…1.
 function M.arc(): number
     if refresh.value <= 0 then return 0 end
-    return math.clamp(fps.value * refresh.value / 1e6, 0, 1)
+    return math.clamp(shown.value * refresh.value / 1e6, 0, 1)
 end
 -- Counted up each second that held a stutter.
 function M.jolts(): number return jolts.value end
@@ -375,8 +407,8 @@ function M.load(): number
     return math.max(if M.measured() then pacing.value else 0, M.heat())
 end
 
--- { n, app_id, name, output, seconds, measured, fps?, low?, input?, cpu?,
--- gpu?, usual? } once a session of a minute or more has ended, until it is
+-- { n, app_id, name, output, seconds, measured, fps?, shown?, hz?, low?,
+-- input?, cpu?, gpu?, usual? } once a session of a minute or more has ended, until it is
 -- dismissed; `usual` the game's earlier sessions' averages, nil the first
 -- time.
 function M.report(): { [string]: any }? return report.value end
