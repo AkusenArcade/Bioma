@@ -8,9 +8,26 @@ warning = "#{{colors.terminal_normal_yellow.default.hex_stripped}}FF"
 error = "#{{colors.error.default.hex_stripped}}FF"
 insert_hint = "#{{colors.primary.default.hex_stripped}}80"
 backdrop = "#{{colors.surface_variant.default.hex_stripped}}FF"
+shadow = "{{bioma.float_shadow}}"
 
 [appearance]
 corner_radius = {{bioma.window_radius}}
+
+# A floating window casts the floating shadow (the style guide's
+# --shadow-float: 24 below, 52 soft), focused or not (Akusen, 2026-12-21).
+# Umbriel's shadow is one for every window: the tiled ones out of focus are
+# kept flat by a rule; the focused one casts it too, where niri and Hyprland
+# raise it by a smaller, centred one.
+[appearance.shadow]
+enabled = true
+softness = 52
+offset_x = 0
+offset_y = 24
+
+[[window_rule]]
+match.is_floating = false
+match.is_focused = false
+shadow = false
 
 [colors.border]
 focused = "#{{colors.rim.default.hex_stripped}}FF"

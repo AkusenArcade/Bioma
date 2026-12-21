@@ -174,11 +174,13 @@ function M.terminal(): { colours: { string }, selection: string }
 end
 
 -- niri's template also carries the shell's corners to the windows (20 at
--- 100 % of RADIUS), the focus ring's width, and an invoked cell's shadow to
--- the focused window.
+-- 100 % of RADIUS), the focus ring's width, an invoked cell's shadow to
+-- the focused window, and the floating shadow (--shadow-float) to every
+-- floating window (Akusen, 2026-12-21).
 local function window_radius(): number return math.floor(20 * metrics.radius_percent() / 100 + 0.5) end
 local function focus_width(): number return config.get("niri.focus_ring", 2) end
 local function window_shadow(): string return theme.shadow_of(theme.target_is_dark()) end
+local function float_shadow(): string return colour.alpha("#000000", if theme.target_is_dark() then 0.60 else 0.30) end
 
 -- Everything a render depends on, as one string: a render follows a change.
 local signature = g.computed(function(): string
@@ -189,6 +191,7 @@ local signature = g.computed(function(): string
     table.insert(parts, tostring(window_radius()))
     table.insert(parts, tostring(focus_width()))
     table.insert(parts, window_shadow())
+    table.insert(parts, float_shadow())
     table.insert(parts, tostring(theme.target_is_dark()))
     return table.concat(parts, " ")
 end)
@@ -210,7 +213,7 @@ local function render()
         return g.to_json({
             colors = colors.value,
             mode = if theme.target_is_dark() then "dark" else "light",
-            vars = { window_radius = window_radius(), window_shadow = window_shadow(), focus_width = focus_width() },
+            vars = { window_radius = window_radius(), window_shadow = window_shadow(), float_shadow = float_shadow(), focus_width = focus_width() },
             enabled = g.array(table.clone(M.enabled())),
             -- A hook that failed ran against a file that is now written,
             -- so the file will not change again to run it: it is asked again.

@@ -57,6 +57,21 @@ recent-windows {
     }
 }
 
+// Bioma: a floating window casts the floating shadow (the style guide's
+// --shadow-float: 24 below, 52 soft, 60 % on a dark palette, 30 % on a light
+// one), focused or not, so it reads as above the tiles (Akusen, 2026-12-21).
+window-rule {
+    match is-floating=true
+    shadow {
+        on
+        softness 52
+        spread 0
+        offset x=0 y=24
+        color "{{bioma.float_shadow}}"
+        inactive-color "{{bioma.float_shadow}}"
+    }
+}
+
 // Bioma: the windows take the shell's corner radius — 20 px at 100 % of the
 // RADIUS slider in the settings cell, and in proportion below it. Written last
 // in the file that is included last, so it overrides a radius set earlier.

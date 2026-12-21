@@ -18,6 +18,13 @@ local on_error = "rgb({{colors.on_error.default.hex_stripped}})"
 local rim = "rgb({{colors.rim.default.hex_stripped}})"
 local outline = "rgb({{colors.outline.default.hex_stripped}})"
 local shadow = "rgba(" .. string.sub("{{bioma.window_shadow}}", 2) .. ")"
+-- A floating window casts its shadow focused or not (the style guide's
+-- --shadow-float, Akusen 2026-12-21). Hyprland's shadow is one for every
+-- window: so the unfocused ones cast the floating shadow's colour and a
+-- rule keeps the tiled ones among them flat; its size and offset stay the
+-- focused window's, centred and 28 soft, not --shadow-float's 24 below and
+-- 52 soft as on niri, Umbriel and Stroma.
+local float_shadow = "rgba(" .. string.sub("{{bioma.float_shadow}}", 2) .. ")"
 
 local function apply_theme()
     hl.config({
@@ -35,7 +42,7 @@ local function apply_theme()
                 render_power = 3,
                 offset = { 0, 0 },
                 color = shadow,
-                color_inactive = "rgba(00000000)",
+                color_inactive = float_shadow,
             },
         },
         group = {
@@ -60,6 +67,7 @@ local function apply_theme()
             },
         },
     })
+    hl.window_rule({ name = "bioma tiled out of focus flat", match = { float = false, focus = false }, no_shadow = true })
 end
 
 return {
