@@ -35,16 +35,22 @@ local COLOURS = 48
 -- A range: at most this many colours, at most this far apart in lightness
 -- (Oklab L). A long one would carry dark into light and turn the picture
 -- inside out.
-local LONGEST, WIDEST = 8, 0.12
+local LONGEST, WIDEST = 10, 0.18
 -- Hue sectors for ranges; under this chroma a colour is grey.
 local HUES, GREY = 12, 0.03
 -- While the person works, and at full idle: how far the colours move
 -- towards their cycled ones, and the clock's rate (a range turns by about
--- a place a second at rate 1). A place every four seconds at rest, a little
--- under one a second at full idle: faster read as flicker, not as water
--- (Akusen, 2026-12-21: "troppo veloce e scattoso").
-local FAINT, FULL = 0.35, 1
-local SLOW, FAST = 0.25, 0.8
+-- a place a second at rate 1). The "too fast and jerky" of 2026-12-21 was
+-- the shader's wrap reading another range's colour, not the rate; slowed
+-- as far as a place every four seconds it was then hard to see (Akusen,
+-- 2026-12-22). Measured on his wallpapers over 6 s at rest: a visible
+-- change (over 10 of 255) on 73 % of the pixels here, against 25 %.
+local FAINT, FULL = 0.6, 1
+local SLOW, FAST = 0.5, 1.5
+-- The cycled difference, a little more than the palette's own steps: a
+-- grey picture's ranges are close, and moved only as far they barely show.
+-- Much more and the picture breaks into flat patches.
+local GAIN = 1.3
 
 local can = (g :: any).palette ~= nil
 
@@ -125,8 +131,9 @@ local function numbers(colours: { any }): { number }
     -- order. A colour in no range stands still.
     local v: { number } = table.create(4 + 9 * k, 0)
     v[1] = k
-    -- Wholly cycled: the pass's opacity says how much of it is seen.
-    v[2] = 1
+    -- Wholly cycled, a little more: the pass's opacity says how much of it
+    -- is seen.
+    v[2] = GAIN
     local order: { number } = {}
     local place: { [number]: any } = {}
     for r, range in ranges do
