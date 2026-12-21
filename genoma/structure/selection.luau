@@ -67,6 +67,11 @@ local function remember(output: string, x: number, y: number, w: number, h: numb
     }
 end
 
+-- Each monitor's way to take the region it offers: Enter reaches the
+-- selection surface holding the keyboard, which may be another monitor's
+-- than the one the region is offered on.
+local takers: { [string]: () -> boolean } = {}
+
 function M.node(output: string, size: { width: number, height: number }): any
     local m = metrics_mod.step("normal")
     local anchor = g.signal({ x = 0, y = 0 })
@@ -138,6 +143,20 @@ function M.node(output: string, size: { width: number, height: number }): any
         return string.format("%d,%d %dx%d", math.floor(ox + x + 0.5), math.floor(oy + y + 0.5),
             math.floor(w + 0.5), math.floor(h + 0.5))
     end
+
+    -- The region offered here taken, if one is: true when it was.
+    local function take(): boolean
+        if not g.untracked(function() return offered.value end) then return false end
+        offered.value = false
+        local x, y, w, h = sel_now()
+        remember(output, x, y, w, h)
+        capture.region_chosen(region())
+        return true
+    end
+    takers[output] = take
+    g.cleanup(function()
+        if takers[output] == take then takers[output] = nil end
+    end)
 
     local veil_values = g.computed(function(): { number }
         local c = colour.parse(colour.alpha(theme.background(), 0.45))
@@ -257,10 +276,11 @@ function M.node(output: string, size: { width: number, height: number }): any
             end,
             on_key = function(name: string)
                 if name == "Escape" then capture.cancel_selection() end
-                if (name == "Return" or name == "KP_Enter") and g.untracked(function() return offered.value end) then
-                    offered.value = false
-                    remember(output, g.untracked(sel_x), g.untracked(sel_y), g.untracked(sel_w), g.untracked(sel_h))
-                    capture.region_chosen(region())
+                if name == "Return" or name == "KP_Enter" then
+                    if take() then return end
+                    for _, other in takers do
+                        if other() then return end
+                    end
                 end
             end,
 
