@@ -50,10 +50,15 @@ fn cycled(i: i32) -> vec3<f32> {
     let s = shader.time * value(at + 6);
     let whole = floor(s);
     let f = s - whole;
-    let place = value(at + 5) + whole;
-    let j0 = place - n * floor(place / n);
-    let j1 = j0 + 1.0 - n * floor((j0 + 1.0) / n);
-    return mix(colour(ordered(first + i32(j0))), colour(ordered(first + i32(j1))), f);
+    // In whole numbers: a GPU's float division is not exact, and
+    // `place - n * floor(place / n)` came out as n about one time in five,
+    // which read the next range's colour, of another hue, for a moment at
+    // the turn of the cycle (Akusen, 2026-12-22: "uno scatto").
+    let count = i32(round(n));
+    let place = i32(round(value(at + 5))) + i32(whole);
+    let j0 = ((place % count) + count) % count;
+    let j1 = (j0 + 1) % count;
+    return mix(colour(ordered(first + j0)), colour(ordered(first + j1)), f);
 }
 
 fn decoded(c: vec3<f32>) -> vec3<f32> {
