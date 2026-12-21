@@ -1418,7 +1418,9 @@ the app's name from its manifest). Then in a well:
 - the session's length, ticking by the minute.
 
 **The report** — when the last window goes, after at least a minute of play, the cell opens by
-itself, once, on the monitor the game was on: AVERAGE FPS, 1% LOW, INPUT TO SCREEN on average,
+itself, once, on the monitor the game was on, or, with no game session cell there, on the
+first monitor that has one (Akusen keeps it on his second monitor, to watch it while he plays
+on the first): AVERAGE FPS, 1% LOW, INPUT TO SCREEN on average,
 the hottest CPU and GPU reached, the length; beside each, muted, the difference from this game's
 earlier sessions ("+6 over usual", "same as usual"), once there are earlier ones. Closing it ends
 the cell. Sessions under a minute (a crash at launch, a launcher) leave no report and no record.

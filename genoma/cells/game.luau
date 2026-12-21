@@ -23,6 +23,22 @@ local function whole(v: number?): string
     return tostring(math.floor(v + 0.5))
 end
 
+-- The monitors a game cell is placed on now, and how many there: the
+-- report opens on the game's monitor when one is there, else on the first
+-- that has one (a cell kept on a second monitor while the game takes the
+-- first, Akusen's own layout, 2026-12-21).
+local placed_on = g.signal({} :: { [string]: number })
+local function home_of(output: string): string
+    local on = placed_on.value
+    if (on[output] or 0) > 0 then return output end
+    local names = {}
+    for name, n in on do
+        if n > 0 then table.insert(names, name) end
+    end
+    table.sort(names)
+    return names[1] or ""
+end
+
 -- A share, as read: 0 is a figure too.
 local function percent(v: number): string return tostring(math.floor(math.max(0, v) + 0.5)) end
 
@@ -307,13 +323,25 @@ return {
 
         -- ---- The report: opened once where the game was, gone once closed --
 
+        local here = cell.output or ""
+        local counted = false
+        local function count(placed: boolean)
+            if placed == counted then return end
+            counted = placed
+            local on = table.clone(g.untracked(function() return placed_on.value end))
+            on[here] = math.max(0, (on[here] or 0) + (if placed then 1 else -1))
+            placed_on.value = on
+        end
+        g.watch(function() return cell.placed.value end, count)
+        g.cleanup(function() count(false) end)
+
         local shown_report = 0
         local opened_for = 0
         g.effect(function()
             local r = session.report()
             local placed = cell.placed.value
             if not r or not placed or r.n == shown_report then return end
-            if r.output ~= "" and cell.output and cell.output ~= r.output then return end
+            if home_of(r.output) ~= here then return end
             g.untracked(function()
                 shown_report = r.n
                 opened_for = r.n
