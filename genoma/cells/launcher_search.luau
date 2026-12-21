@@ -33,7 +33,17 @@ local entries = g.lasting(function()
         local out = {}
         for _, e in apps.entries() do
             local name = if e.name ~= "" then e.name else e.id
-            table.insert(out, { entry = e, name = name, letters = M.letters_of(string.lower(name)) })
+            -- What it is, besides what it is called: "File manager" and
+            -- "files" find Rizoma, "Terminal" Floema (its desktop entry's
+            -- GenericName and Keywords, Akusen's request 2026-12-21).
+            local described = {}
+            local generic = string.lower(e.generic_name or "")
+            if generic ~= "" then table.insert(described, generic) end
+            for _, k in e.keywords or {} do
+                local word = string.lower(tostring(k))
+                if word ~= "" then table.insert(described, word) end
+            end
+            table.insert(out, { entry = e, name = name, letters = M.letters_of(string.lower(name)), described = described })
         end
         return out
     end)
@@ -97,8 +107,21 @@ end
 function M.applications(wanted: { string }, cap: number): { any }
     local counts = M.uses()
     local out = {}
+    local typed = table.concat(wanted)
     for _, item in entries.value do
         local hit, at, score = M.match(item.letters, wanted)
+        local why: string? = nil
+        if not hit and #typed >= 2 then
+            -- Not in its name: the start of what it is, or of a word of it.
+            -- Worth less than the name typed whole, more than its letters
+            -- scattered; the detail says what was found.
+            for _, said in item.described do
+                if string.sub(said, 1, #typed) == typed or string.find(said, " " .. typed, 1, true) then
+                    hit, at, score, why = true, {}, 4 * #wanted, said
+                    break
+                end
+            end
+        end
         if hit then
             local categories = item.entry.categories or {}
             table.insert(out, {
@@ -108,7 +131,7 @@ function M.applications(wanted: { string }, cap: number): { any }
                 name = item.name,
                 at = at,
                 icon = item.entry.icon or "",
-                detail = if #categories > 0 then string.upper(tostring(categories[1])) else "",
+                detail = if why then string.upper(why) elseif #categories > 0 then string.upper(tostring(categories[1])) else "",
                 score = score,
                 used = counts[item.entry.id] or 0,
             })
