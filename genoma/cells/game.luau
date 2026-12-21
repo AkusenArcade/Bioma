@@ -71,13 +71,16 @@ return {
             return session.measured()
         end
 
+        -- No game and no report: the cell shown always (its rest) has
+        -- nothing to say, and its glyph is muted.
+        local function idle(): boolean return not session.running() and session.report() == nil end
         local function mark(size: () -> number): any
             return g.icon {
                 width = size,
                 height = size,
                 icon = "action-game",
-                gradient_top = function() return theme.gradient_top(theme.state_for(session.load())) end,
-                gradient_bottom = function() return theme.gradient_bottom(theme.state_for(session.load())) end,
+                gradient_top = function() return if idle() then theme.text_muted() else theme.gradient_top(theme.state_for(session.load())) end,
+                gradient_bottom = function() return if idle() then theme.text_muted() else theme.gradient_bottom(theme.state_for(session.load())) end,
                 transition = { gradient_top = "theme", gradient_bottom = "theme" },
             }
         end
@@ -279,6 +282,7 @@ return {
                 if not ending() then h += gap + trace_height() end
             end
             if #heat_rows() > 0 then h += gap + heat_height() end
+            if idle() then return h end
             h += gap + line(meta())
             if not measured() then h += gap + note_lines() * line(meta()) end
             return h
@@ -323,7 +327,8 @@ return {
                 fill = function() return colour.alpha(theme.lift(theme.background(), -0.01), 0.8) end,
                 rim_top = "#00000000",
                 rim_bottom = "#00000000",
-                prose(session.name, secondary, theme.text),
+                prose(function() return if idle() then "No game is running." else session.name() end, secondary,
+                    function() return if idle() then theme.text_muted() else theme.text() end),
                 g.each {
                     present = measured,
                     direction = "row",
@@ -379,9 +384,9 @@ return {
                         }
                     end,
                 },
-                technical(length, meta, theme.text_muted),
+                technical(length, meta, theme.text_muted, function() return not idle() end),
                 g.box {
-                    present = function() return not measured() end,
+                    present = function() return not measured() and not idle() end,
                     prose(unmeasured_note, meta, theme.text_muted),
                 },
             }

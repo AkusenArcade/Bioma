@@ -527,7 +527,7 @@ function M.new(t: { [string]: any }): any
             table.insert(tissue.cells, {
                 type = kind,
                 enabled = true,
-                visibility = { type = if registry.allows(kind, "always") then "always" else "conditional" },
+                visibility = { type = registry.placed_visibility(kind) },
             })
             return true
         end)

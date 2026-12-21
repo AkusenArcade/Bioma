@@ -187,8 +187,19 @@ M.visibilities = {
     tray = { "conditional", "always" }, clipboard = { "always", "conditional" },
     keyboard = { "always", "conditional" }, privacy = { "conditional" }, timer = { "conditional" },
     download = { "conditional" }, drives = { "conditional" }, polkit = { "invoked" }, permission = { "invoked" }, share = { "invoked" },
-    emoji = { "always", "invoked" }, actions = { "invoked" }, performance = { "conditional", "always" }, game = { "conditional" }, nearby = { "conditional" },
+    emoji = { "always", "invoked" }, actions = { "invoked" }, performance = { "conditional", "always" }, game = { "conditional", "always" }, nearby = { "conditional", "always" },
 } :: { [string]: { string } }
+
+-- What a cell placed fresh wears at rest: the first of its own that it
+-- can rest in, so a cell listed conditional first starts conditional.
+function M.placed_visibility(kind: string): string
+    local list = M.visibilities[M.canonical(kind)]
+    if list == nil then return "always" end
+    for _, v in list do
+        if v == "always" or v == "conditional" then return v end
+    end
+    return "conditional"
+end
 
 function M.allows(kind: string, visibility: string): boolean
     local list = M.visibilities[M.canonical(kind)]

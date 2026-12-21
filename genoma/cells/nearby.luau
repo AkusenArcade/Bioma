@@ -511,7 +511,9 @@ return {
             }
         end
 
-        local function lit(): boolean return true end
+        -- Muted with nobody nearby: the cell shown always (its rest) is
+        -- the domain's form, and nothing is there to send to.
+        local function lit(): boolean return #nearby.devices() > 0 or #nearby.transfers() > 0 end
 
         return {
             panel = {
