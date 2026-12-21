@@ -1444,3 +1444,54 @@ the date, the length and the report's figures, the last 50 per game. Nothing els
 | figures | Orbitron 22 | labels Orbitron 11 muted |
 | trace | 1.3 px thread, 60 s | refresh hairline faint |
 | report | same well, deltas IBM Plex Serif 13 muted | at least 60 s of play |
+
+---
+
+## 25 · Nearby
+
+*Conditional on a device nearby or a transfer · a glyph per device · the download's thread while
+bytes move.*
+
+*Built 2026-12-21, from the list ("cellula LocalSend", high priority); awaits Akusen's look.* Files
+to and from phones and computers on the same network in LocalSend's protocol, spoken by Genoma
+itself (`@genoma/localsend`): no LocalSend program on this machine, the LocalSend app on the other
+device. A device is nearby while its app is open: it says so when it opens, this machine says so
+every half minute, and one silent for a minute and a quarter is gone.
+
+Contracted it is a glyph per device — `phone` for a phone, `screen` for anything else — so the width
+is the count, as in drives; while bytes move, the download's thread beside them at their rate.
+No figure at rest. Files dropped on it go to the one device there; with several, the cell opens
+with the files waiting and a SEND on each device's row. Held over it, the glyphs take the text's
+light.
+
+**A transfer coming in is a question.** The cell opens by itself on the focused monitor's nearby
+cell (else the first monitor with one): "Pixel 8 wants to send 3 files." in IBM Plex Serif 15, what
+and how much in Orbitron 11 muted, DECLINE and ACCEPT (primary). Closing it is no, as with the
+permission cell. One comes in at a time; a second sender is told the machine is busy.
+
+**Expanded** — NEARBY; the question when there is one; then each device (glyph, its name in IBM
+Plex Serif 14, `PIXEL 8 · PHONE` in Orbitron 11 muted; a drop on the row sends to it); then each
+transfer: what (the file's name, the folder's, or "3 files"), `TO STUDIO · 35% · 23 MB/S` with the
+thread while it moves, else DONE, DECLINED, BUSY WITH ANOTHER, CANCELLED or FAILED with why in the
+alert colour under it. CANCEL while it runs; OPEN on a received one shows it in its folder. A
+muted line at the bottom says what to do: "Drop files on a device to send them." An ended transfer
+stays `nearby_dwell` (8 s) closed, and while the panel is open until it closes.
+
+**Behaviour**
+- Received files go to the downloads folder (`nearby.folder`), each renamed into place only whole
+  and, when the sender gave its SHA-256, only matching; a taken name is numbered, a folder keeps
+  its path inside the folder, and nothing is written outside it.
+- `nearby.alias` is the name the others see (the host's name when empty); `nearby.receive` false
+  refuses every transfer at once.
+- The port (53317, TCP and UDP) opens only once a nearby cell is built, and stays open until the
+  shell ends. A firewall has to let it through (`sudo ufw allow 53317`); the catalogue says so.
+- Not in the default layout: a server on the network is the person's choice.
+- Every compositor alike: nothing here touches the compositor.
+
+| Measure | Value | Note |
+|---|---|---|
+| glyph | 18 px, 6 apart | primary's light gradient; one is a round cell |
+| thread | 44 × 6 px | the download's (`components/rate_thread.luau`) |
+| panel | 380 px | a well; question 104, rows of 52, 20 more for a reason, note 30 |
+| dwell | 8 s | an ended transfer, closed |
+

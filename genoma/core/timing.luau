@@ -87,6 +87,9 @@ local fixed = {
     -- 1.4 s, the rest from 70% of it over 0.6 s). And how long it waits for
     -- a wallpaper that does not come (Stroma's own wait).
     arrival_wait = 300, arrival_wait_stroma = 1400, arrival_give_up = 3000,
+    -- How long a transfer to or from a device nearby stays in its cell once
+    -- it ended (cells/nearby.luau), closed: long enough to read DONE.
+    nearby_dwell = 8000,
 }
 
 -- When the greeter's welcome begins to darken, from the moment the

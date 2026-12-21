@@ -17,7 +17,7 @@ end
 
 -- The cells written on Genoma so far, every one of which answers to its
 -- name; and those that are the engine's own, never offered to a keybind.
-M.ported = { "window_title", "workspaces", "vitals", "clock", "media", "theme", "utility", "audio", "connectivity", "system", "dock", "tray", "download", "privacy", "timer", "keyboard", "drives", "performance", "clipboard", "emoji", "actions", "notifications", "settings", "launcher", "game" } :: { string }
+M.ported = { "window_title", "workspaces", "vitals", "clock", "media", "theme", "utility", "audio", "connectivity", "system", "dock", "tray", "download", "privacy", "timer", "keyboard", "drives", "performance", "clipboard", "emoji", "actions", "notifications", "settings", "launcher", "game", "nearby" } :: { string }
 -- The polkit cell comes when polkit asks for a password, the permission
 -- cell when a program asks the compositor (Stroma), never by a key.
 M.internal = { probe = true, polkit = true, permission = true, share = true }
@@ -47,7 +47,7 @@ M.minimums = {
     clock = 72, window_title = 0, workspaces = 96, vitals = 90, media = 81, audio = 40,
     utility = 40, theme = 120, system = 40, dock = 52, notifications = 220, connectivity = 64,
     launcher = 40, settings = 40, tray = 40, clipboard = 40, keyboard = 76, privacy = 64,
-    timer = 40, download = 90, drives = 40, emoji = 40, actions = 40, performance = 40, game = 40,
+    timer = 40, download = 90, drives = 40, emoji = 40, actions = 40, performance = 40, game = 40, nearby = 40,
 }
 function M.minimum_of(kind: string): number
     return M.minimums[M.canonical(kind)] or 24
@@ -77,6 +77,7 @@ M.grammar = {
     drives = { enter = 1, exit = 1, confirm = 0, dwell = 0 },
     performance = { enter = 1, exit = 1, confirm = 0, dwell = 0 },
     game = { enter = 1, exit = 1, confirm = 0, dwell = 0 },
+    nearby = { enter = 1, exit = 1, confirm = 0, dwell = 0 },
 }
 M.default_grammar = { enter = 1, exit = 1, confirm = 0, dwell = 2000 }
 function M.grammar_of(kind: string): { [string]: number }
@@ -124,7 +125,7 @@ M.catalogue = {
     { "connectivity", "Connectivity" }, { "launcher", "Launcher" }, { "settings", "Settings" },
     { "tray", "Tray" }, { "clipboard", "Clipboard" }, { "keyboard", "Keyboard" }, { "privacy", "Privacy" },
     { "timer", "Timer" }, { "download", "Downloads" }, { "drives", "Drives" }, { "emoji", "Emoji" },
-    { "actions", "Quick actions" }, { "performance", "Performance" }, { "game", "Game session" },
+    { "actions", "Quick actions" }, { "performance", "Performance" }, { "game", "Game session" }, { "nearby", "Nearby devices" },
 } :: { { string } }
 
 function M.name_of(kind: string): string
@@ -164,6 +165,7 @@ M.conditions = {
     actions = "Never by itself: it comes to the pointer when its keybind asks for it.",
     performance = "While performance mode is on: turned on by its key, or by a game or an application on its list.",
     game = "While a game runs, and after it ends until its report is closed. Frames and input to screen on Stroma only.",
+    nearby = "While a device with LocalSend open is nearby, or files are moving to or from one. Port 53317 must be open in the firewall.",
 } :: { [string]: string }
 
 function M.condition_of(kind: string): string
@@ -185,7 +187,7 @@ M.visibilities = {
     tray = { "conditional", "always" }, clipboard = { "always", "conditional" },
     keyboard = { "always", "conditional" }, privacy = { "conditional" }, timer = { "conditional" },
     download = { "conditional" }, drives = { "conditional" }, polkit = { "invoked" }, permission = { "invoked" }, share = { "invoked" },
-    emoji = { "always", "invoked" }, actions = { "invoked" }, performance = { "conditional", "always" }, game = { "conditional" },
+    emoji = { "always", "invoked" }, actions = { "invoked" }, performance = { "conditional", "always" }, game = { "conditional" }, nearby = { "conditional" },
 } :: { [string]: { string } }
 
 function M.allows(kind: string, visibility: string): boolean
