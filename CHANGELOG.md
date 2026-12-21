@@ -5,6 +5,15 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.104 — 2026-12-21
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.42. On Stroma, 0.1.0-beta.18 comes with it: a new login after its update.
+
+### Fixed
+- **An edge with no cell left takes no space and no clicks.** A membrane or floating tissue whose last cell was taken away kept its surface; an auto-hidden one kept its strip on the edge and, once revealed, covered the windows below with nothing drawn on it. Now a membrane or tissue exists only while it holds a cell, and taking the last cell out of a tissue in Settings → Structure takes the tissue with it, and the membrane with its last tissue.
+- **A game in focus keeps the screens lit.** Only programs that asked the session to stay awake held it: a game played with a controller, or watched in a cutscene, without Steam's overlay or GameMode (many Proton games) saw the monitors go off under it. Now a focused game window (a Steam or Proton game, gamescope, or one listed under Performance mode's applications) holds blanking, the lock and sleep; `idle status` names it.
+- **On Stroma 0.1.0-beta.18**: a Wine or Proton game keeps its keys when you come back to it; a window dropped into a full zone changes places with the one there; in the overview a divided room unfolds, each zone's windows in a row, none hidden or cut, and windows moved there no longer vanish; a window sent to another room keeps its width.
+
 ## 1.0.0-beta.103 — 2026-12-18
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.42; title bars need Stroma 0.1.0-beta.17, and a new login after its update.
