@@ -402,6 +402,30 @@ function M.register()
         local performance = require("core/performance")
         return if g.untracked(performance.active) then "on, " .. g.untracked(performance.reason) else "off"
     end
+    -- The devices nearby (services/nearby.luau), for another program's
+    -- "Send to": `nearby send <device id> <path>…` sends files and folders,
+    -- as a drop on the device's row would; `nearby devices` lists them.
+    g.ipc("nearby", {
+        send = function(id: string?, ...: string): string
+            local nearby = require("services/nearby")
+            if not nearby.started() then return "no nearby cell" end
+            local paths = { ... }
+            if not id or #paths == 0 then return "usage: nearby send <device id> <path>…" end
+            local transfer, why = nearby.send(id, paths)
+            return if transfer then "sending" else (why or "not sent")
+        end,
+        devices = function(): string
+            local nearby = require("services/nearby")
+            local out = {}
+            if nearby.started() then
+                for _, d in g.untracked(nearby.devices) do
+                    table.insert(out, { id = d.id, alias = d.alias, model = d.model, type = d.type })
+                end
+            end
+            return g.to_json(out)
+        end,
+    })
+
     g.ipc("performance", {
         on = function(): string require("core/performance").on() return performance_status() end,
         off = function(): string require("core/performance").off() return performance_status() end,

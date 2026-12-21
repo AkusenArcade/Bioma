@@ -19,6 +19,13 @@ local M = {}
 
 local started = false
 
+-- The devices, for other programs (Rizoma's "Send to"): rewritten as they
+-- change, while the service runs. What sends is `genoma ipc nearby send`
+-- (ipc.luau).
+local runtime = g.env("XDG_RUNTIME_DIR") or "/tmp"
+M.DEVICES_FILE = runtime .. "/bioma-nearby.json"
+local devices_file = g.file { path = M.DEVICES_FILE, watch = false }
+
 function M.start()
     if started then return end
     started = true
@@ -29,7 +36,18 @@ function M.start()
             receive = config.get("nearby.receive", true) ~= false,
         })
     end)
+    g.effect(function()
+        local out = {}
+        for _, d in native.devices do
+            table.insert(out, { id = d.id, alias = d.alias, model = d.model, type = d.type })
+        end
+        local text = g.to_json({ devices = out })
+        g.untracked(function() pcall(function() devices_file:write(text) end) end)
+    end)
 end
+
+-- Whether a nearby cell started it: what another program can be offered.
+function M.started(): boolean return started end
 
 function M.running(): boolean return native.running end
 -- Why it does not run, in words, or "".
