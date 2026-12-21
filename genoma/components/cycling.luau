@@ -40,9 +40,11 @@ local LONGEST, WIDEST = 8, 0.12
 local HUES, GREY = 12, 0.03
 -- While the person works, and at full idle: how far the colours move
 -- towards their cycled ones, and the clock's rate (a range turns by about
--- a place a second at rate 1).
+-- a place a second at rate 1). A place every four seconds at rest, a little
+-- under one a second at full idle: faster read as flicker, not as water
+-- (Akusen, 2026-12-21: "troppo veloce e scattoso").
 local FAINT, FULL = 0.35, 1
-local SLOW, FAST = 1, 3
+local SLOW, FAST = 0.25, 0.8
 
 local can = (g :: any).palette ~= nil
 
@@ -189,7 +191,9 @@ function M.pass(t: { [string]: any }): any
         -- moves. A new picture's colours are there at once, under the
         -- wallpaper's own crossfade.
         opacity = function() return FAINT + (FULL - FAINT) * level() end,
-        fps = timing.cycling_fps,
+        -- The ambient rate: at 30 a slow, even drift met a 165 Hz screen's
+        -- frames unevenly, and stuttered.
+        fps = timing.ambient_fps,
         clock = running,
         clock_rate = function() return SLOW + (FAST - SLOW) * level() end,
         transition = { clock_rate = ease, opacity = ease },
