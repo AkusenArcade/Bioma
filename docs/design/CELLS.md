@@ -1378,3 +1378,67 @@ how to choose it in the secondary size, muted, and CANCEL.
 |---|---|---|
 | panel | 380 px | icon circle 36 px; question IBM Plex Serif 15; how muted, secondary size |
 | buttons | Choice | CANCEL plain |
+
+---
+
+## 24 · Game session
+
+*Conditional on a game · a ring of frames beside the game glyph · opens by itself once, at the end.*
+
+*Designed 2026-12-21, at Akusen's request, approved by him the same day.* While a game runs, how
+it runs: frames, latency, heat; when it ends, a short report, compared with the game's earlier
+sessions. A game is what `services/workload.luau` calls one (`is_game`: `steam_app_*`,
+`steam_proton`, gamescope, or an application in `performance.apps`), and the session lasts from
+its first window to its last. The cell exists from the first window, and after the last only
+while its report is there to be read.
+
+**What is measured, and by whom.** Frames and latency are Stroma's: it alone sees when each of the
+game's pictures reached the monitor (the vertical blank of wp-presentation, `presentation.rs`)
+and when each key and pointer event came in. A shell asks Stroma to follow a window and is sent,
+once a second, what it saw — frames shown, frame times (median, 99th percentile, worst), and the
+time from an input to the first new picture of that window on screen. That last figure is a
+**floor**: the real latency cannot be shorter, and it leaves out the device and the panel; the
+cell calls it *input to screen*, never latency alone. Heat and load are `system_monitor`'s (CPU
+package sensor; the GPU's own hwmon sensor, which the service adds). Bioma's cost is one IPC
+message a second; nothing is polled for the cell.
+
+**At rest** — the `action-game` glyph, and beside it a 26 px ring of the vitals' family: its arc
+is the frames shown over the monitor's refresh (a game held at the refresh closes it), and it
+jolts, a short kink in the arc, for each frame that took more than twice the median — the
+stutters are seen as they happen, and a steady game is a still ring. Colour is the state:
+`stateFor` of the worse of frame pacing (1% low under half the median) and heat (the hotter of
+CPU and GPU against its critical point). No figure, ever.
+
+**Expanded** — GAME SESSION in the header with the game's name (its desktop entry; for Steam,
+the app's name from its manifest). Then in a well:
+- three figures in Orbitron: FPS, 1% LOW, INPUT TO SCREEN (ms), each with its label muted;
+- a frame-time trace, the last 60 s as a 1.3 px thread, the monitor's refresh interval a faint
+  hairline across it, stutters standing out of it;
+- CPU and GPU: temperature and load, as two small rows;
+- the session's length, ticking by the minute.
+
+**The report** — when the last window goes, after at least a minute of play, the cell opens by
+itself, once, on the monitor the game was on: AVERAGE FPS, 1% LOW, INPUT TO SCREEN on average,
+the hottest CPU and GPU reached, the length; beside each, muted, the difference from this game's
+earlier sessions ("+6 over usual", "same as usual"), once there are earlier ones. Closing it ends
+the cell. Sessions under a minute (a crash at launch, a launcher) leave no report and no record.
+
+**History** — each session is kept, per game (by app-id), in `~/.local/state/bioma/games.json`:
+the date, the length and the report's figures, the last 50 per game. Nothing else reads it.
+
+**Behaviour**
+- Performance mode does not quieten the measurement (Stroma makes it); the jolts and the
+  expanded trace follow the `motion` lever, the ring's arc stays.
+- **Stroma only** for frames and input to screen. On niri, Hyprland and Umbriel no compositor says
+  when a window's picture reached the screen: there the ring is not drawn, the glyph alone takes
+  the heat's colour, the expanded form has heat, load and length, with a muted line saying frames
+  are measured on Stroma, and the report has the same three.
+- It is a placed cell like the others, conditional by default: one config block.
+
+| Measure | Value | Note |
+|---|---|---|
+| contracted | glyph 20 px + ring 26 px | 10 px apart, in a 40 px cell |
+| ring | 1.5 px | arc = frames / refresh; jolt 120 ms (`Timing`) |
+| figures | Orbitron 22 | labels Orbitron 11 muted |
+| trace | 1.3 px thread, 60 s | refresh hairline faint |
+| report | same well, deltas IBM Plex Serif 13 muted | at least 60 s of play |

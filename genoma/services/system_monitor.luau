@@ -219,6 +219,18 @@ end
 local temperature_file: any = nil
 local cpu_temperature = g.signal(0) -- °C
 
+-- The graphics card's own sensor, under its device (hwmon): the hottest
+-- point it reports (`junction` on AMD), else its `edge`, else its first;
+-- and the point it calls critical, where it says one. Read with the rest,
+-- for the game session cell (CELLS.md §24).
+local gpu_temperature_file: any = nil
+local gpu_temperature = g.signal(0) -- °C
+local gpu_temperature_critical = g.signal(0) -- °C, 0 when unsaid
+local function sample_gpu_temperature()
+    local value = tonumber(trim(gpu_temperature_file:read() or ""))
+    if value then gpu_temperature.value = value / 1000 end
+end
+
 local function sample_temperature()
     local text = temperature_file:read()
     local value = tonumber(trim(text or ""))
@@ -283,6 +295,7 @@ local function read_all()
     if info then read_clock(info) end
     if gpu_files.busy or gpu_helper then sample_gpu() end
     if temperature_file then sample_temperature() end
+    if gpu_temperature_file then sample_gpu_temperature() end
     local net = netdev_file:read()
     if net then read_network(net) end
     local avg = loadavg_file:read()
@@ -349,6 +362,29 @@ do
             end
             gpu_path.value = chosen.path
             sample_gpu()
+            local sensors = {}
+            g.process {
+                command = { "sh", "-c", "for i in \"$1\"/hwmon/hwmon*/temp*_input; do [ -e \"$i\" ] || continue; "
+                    .. "printf '%s\\t%s\\t%s\\n' \"$(cat \"${i%_input}_label\" 2>/dev/null)\" \"$(cat \"${i%_input}_crit\" 2>/dev/null || echo 0)\" \"$i\"; done",
+                    "sh", chosen.path },
+                on_line = function(line: string)
+                    local label, critical, path = string.match(line, "^([^\t]*)\t([^\t]*)\t(.*)$")
+                    if path then table.insert(sensors, { label = label, critical = tonumber(critical) or 0, path = path }) end
+                end,
+                on_exit = function()
+                    local picked = nil
+                    for _, want in { "junction", "edge" } do
+                        for _, s in sensors do
+                            if not picked and s.label == want then picked = s end
+                        end
+                    end
+                    picked = picked or sensors[1]
+                    if not picked then return end
+                    gpu_temperature_critical.value = picked.critical / 1000
+                    gpu_temperature_file = file(picked.path)
+                    sample_gpu_temperature()
+                end,
+            }
         end,
     }
 end
@@ -453,6 +489,14 @@ function M.vram_percent(): number
 end
 
 function M.cpu_temperature(): number return cpu_temperature.value end
+-- The graphics card's hottest point, °C, and where it says it is critical
+-- (0 when it does not say); known once its sensor is found.
+function M.gpu_temperature(): number return gpu_temperature.value end
+function M.gpu_temperature_critical(): number return gpu_temperature_critical.value end
+function M.gpu_temperature_known(): boolean
+    local _ = gpu_temperature.value
+    return gpu_temperature_file ~= nil
+end
 function M.cpu_temperature_known(): boolean
     local _ = cpu_temperature.value
     return temperature_file ~= nil

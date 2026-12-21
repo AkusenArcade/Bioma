@@ -277,6 +277,22 @@ function M.show_keys(on: boolean)
     if not ok then print("Bioma: stroma refused show-keys — " .. tostring(problem)) end
 end
 
+-- A window's pictures followed (services/game_session.luau): Stroma's, on
+-- a Genoma that asks it. { n, window, frames, inputs, refresh } of the
+-- second just gone, all in microseconds, or nil.
+function M.can_watch_frames(): boolean
+    return c.name == "stroma" and (pcall(function() return c.frames end))
+end
+function M.window_frames(): { [string]: any }?
+    local ok, said = pcall(function() return c.frames end)
+    return if ok then said else nil
+end
+function M.watch_frames(id: string?)
+    if not M.can_watch_frames() then return end
+    local ok, problem = pcall(function() c:watch_frames(id) end)
+    if not ok then print("Bioma: stroma refused watch-frames — " .. tostring(problem)) end
+end
+
 -- ---- Actions ------------------------------------------------------------------
 --
 -- Each on a connection of its own, so a refused action cannot take the

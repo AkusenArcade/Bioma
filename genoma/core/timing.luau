@@ -56,6 +56,9 @@ local moved = {
     -- edge and the organisms receding, and how long that takes before the
     -- cells on the folded membranes go quiet.
     fold = 420,
+    -- The game session's ring kinking at a stutter (cells/game.luau): out,
+    -- then back, each this long.
+    jolt = 120,
 }
 local scaled = { stagger = 16, debounce = 180, auto_hide = 500, notification = 5000, loader = 1200, welcome = 900 }
 local fixed = {
@@ -257,6 +260,7 @@ g.effect(function()
         alarm = { duration = 0.9, curve = c.out_quad },
         alarm_fade = { duration = 0.405, curve = c.out_quad },
         full_pulse = { duration = 0.45, curve = c.in_out_quad },
+        jolt = { duration = s.jolt, curve = c.out_quad },
         -- A mark stepping once (WorkspaceBars), small, so it may overshoot.
         shift = { duration = s.transition, curve = c.open },
         -- Shapes budding out of a panel once it has grown, a stagger apart
