@@ -29,6 +29,7 @@ local focus_mode = require("core/focus_mode")
 local paths = require("core/paths")
 local timing = require("core/timing")
 local compositor = require("services/compositor")
+local idleness = require("core/idleness")
 
 local M = {}
 
@@ -56,50 +57,15 @@ local SMELL, TURN = 60, 0.12
 -- The points one hypha may have: what fits in its shader's numbers, three
 -- each, with every run's lead (hypha()).
 local POINTS = 220
--- Seconds without input before idle begins, and from then until full.
-local IDLE_AFTER, RAMP = 20, 300
 
 function M.on(): boolean return config.get("appearance.mycelium", false) == true end
 
 -- ---- Idle -------------------------------------------------------------------------
 
--- 0 while the person works, rising to 1 over RAMP seconds of idle.
-local level = g.signal(0)
-local rising = g.signal(false)
-g.lasting(function()
-    local idle = require("@genoma/idle")
-    g.effect(function()
-        local wanted = if M.on() then IDLE_AFTER else 0
-        g.untracked(function() idle:watch("mycelium", wanted) end)
-    end)
-    local ticking: any = nil
-    g.watch(function() return idle:is_idle("mycelium") end, function(now_idle: boolean)
-        if ticking then
-            ticking:stop()
-            ticking = nil
-        end
-        if not now_idle then
-            rising.value = false
-            level.value = 0
-            return
-        end
-        local began = g.now()
-        rising.value = true
-        ticking = g.lasting(function()
-            return g.timer {
-                every = 2,
-                on_tick = function()
-                    local next_level = math.clamp((g.now() - began) / RAMP, 0, 1)
-                    level.value = next_level
-                    if next_level >= 1 and ticking then
-                        ticking:stop()
-                        ticking = nil
-                    end
-                end,
-            }
-        end)
-    end)
-end)
+-- 0 while the person works, rising to 1 with idle time (core/idleness.luau).
+local level = idleness.level
+local rising = idleness.rising
+idleness.read_while(M.on)
 
 -- ---- The picture's outlines ---------------------------------------------------------
 
@@ -158,6 +124,8 @@ local function covered(output: string, size: { width: number, height: number }):
     end
     return any and across >= size.width * 0.9
 end
+-- The colour cycling stops under windows the same way.
+M.covered = covered
 
 -- ---- Growing a hypha ------------------------------------------------------------------
 

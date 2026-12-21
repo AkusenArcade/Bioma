@@ -289,7 +289,9 @@ function M.new(t: { [string]: any }): any
     -- following something live. The lock screen and the greeter take the
     -- lights too.
 
-    local function effect(title: string, key: string, said: () -> string, extra: any?): any
+    -- `instead`: the key of an effect it never runs with; switching this
+    -- one on switches that one off.
+    local function effect(title: string, key: string, said: () -> string, extra: any?, instead: string?): any
         local function on(): boolean return config.get(key, false) == true end
         local body = {}
         if extra then table.insert(body, extra(on)) end
@@ -297,7 +299,10 @@ function M.new(t: { [string]: any }): any
         return p.section(title, switch.new {
             on = on,
             factor = f,
-            on_toggle = function(value: boolean) config.set(key, value) end,
+            on_toggle = function(value: boolean)
+                if value and instead and config.get(instead, false) == true then config.set(instead, false) end
+                config.set(key, value)
+            end,
         }, body)
     end
     -- How strong the light at the pointer is: a percentage of the drawn
@@ -395,8 +400,11 @@ function M.new(t: { [string]: any }): any
             return "The desktop gains depth under the pointer: the organisms and the wallpaper move against it, the organisms faster, as nearer things do, every screen together. For that, the desktop takes the pointer where no window is."
         end, depth_windows_row),
         effect("MYCELIUM", "appearance.mycelium", function()
-            return "Streaks of light run out along the outlines of the wallpaper and divide at every branch, as a mould spreads. A few faint ones while you work; the longer nothing is touched, the more of them, brighter and faster, until they are a screensaver. They stop while windows cover the screen. A heavy effect: recommended only on a powerful computer."
-        end),
+            return "Streaks of light run out along the outlines of the wallpaper and divide at every branch, as a mould spreads. A few faint ones while you work; the longer nothing is touched, the more of them, brighter and faster, until they are a screensaver. They stop while windows cover the screen. A heavy effect: recommended only on a powerful computer. Never with colour cycling."
+        end, nil, "appearance.colour_cycling"),
+        effect("COLOUR CYCLING", "appearance.colour_cycling", function()
+            return "The wallpaper's own colours turn in place, as in the colour-cycling pictures of old games: water, light and leaves shimmer while the picture holds still. Faint and slow while you work; the longer nothing is touched, the wider and faster, until it is a screensaver. It stops while windows cover the screen. It moves every pixel, which spares an OLED screen better than the mycelium. Never with the mycelium."
+        end, nil, "appearance.mycelium"),
         effect("SHADOWS", "appearance.shadows", function()
             return "An open cell casts a soft shadow on what is under it, its panel and everything that buds out of it, so it reads as standing above the desktop. Only while it is open; not on the lock screen or the greeter."
         end),

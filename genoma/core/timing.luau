@@ -35,6 +35,10 @@ M.curves = {
 -- own rate, at a third of the cost on a fast one. What the hand moves, and
 -- every transition, has the screen's whole rate (Akusen, 2026-12-16).
 M.ambient_fps = 60
+-- The wallpaper's colour cycling (components/cycling.luau): every pixel of
+-- the screen drawn again each frame, and a cycle blended between its steps
+-- is as smooth at half the ambient rate.
+M.cycling_fps = 30
 
 -- Seconds, after the speed setting: what timers and the cascade read.
 -- Updated, with the set, whenever the configuration moves.

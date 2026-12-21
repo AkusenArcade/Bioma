@@ -40,6 +40,7 @@ local monitors = require("services/monitors")
 local depth = require("structure/depth")
 local arrival = require("structure/arrival")
 local mycelium = require("components/mycelium")
+local cycling = require("components/cycling")
 
 local M = {}
 
@@ -200,6 +201,14 @@ function M.node(output: string, size: { width: number, height: number }, backdro
             fit = fit,
             offset_x = lean("x"),
             offset_y = lean("y"),
+            present = function() return true end,
+        },
+        -- Or its colours cycling (components/cycling.luau): a pass over
+        -- all of the above, never on the backdrop.
+        if backdrop then nil else cycling.pass {
+            output = output,
+            size = size,
+            source = source,
             present = function() return true end,
         },
     }
