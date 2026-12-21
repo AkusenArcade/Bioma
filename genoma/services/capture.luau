@@ -209,6 +209,10 @@ end
 
 local frozen = g.signal({} :: { [string]: string })
 local freezes = 0
+-- This load's mark in the pictures' names: the count starts again at each
+-- reload while Genoma's image cache lives on, and a name used before
+-- showed the screen frozen then (a game closed since, Akusen 2026-12-21).
+local load_mark = string.format("%d-%d", os.time(), math.floor(os.clock() * 1e6))
 
 -- The picture a screen was frozen as, while a region is chosen on it.
 function M.frozen(output: string): string? return frozen.value[output] end
@@ -240,7 +244,7 @@ local function freeze_then(done: () -> ())
     local left, pictures = #screens, {}
     for _, o in screens do
         local name = o.name
-        local path = string.format("%s/bioma-freeze-%d-%s.png", runtime, serial, name)
+        local path = string.format("%s/bioma-freeze-%s-%d-%s.png", runtime, load_mark, serial, name)
         capture:screenshot({ output = name, path = path }, function(taken: string?, why: string?)
             if taken then
                 pictures[name] = path
