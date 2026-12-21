@@ -115,6 +115,12 @@ function M.node(output: string, size: { width: number, height: number }): any
     local function sel_y(): number local _, y = sel() return y end
     local function sel_w(): number local _, _, w = sel() return w end
     local function sel_h(): number local _, _, _, h = sel() return h end
+    -- The selection now, untracked: g.untracked gives back one value, so
+    -- the four come through a table.
+    local function sel_now(): (number, number, number, number)
+        local r = g.untracked(function() return { sel() } end)
+        return r[1], r[2], r[3], r[4]
+    end
 
     -- One radius for the hole and the border round it.
     local function corner(): number
@@ -178,7 +184,7 @@ function M.node(output: string, size: { width: number, height: number }): any
             end,
             on_hover = function(on: boolean) hovered.value = on end,
             on_move = function(x: number, y: number)
-                local sx, sy, sw, sh = g.untracked(sel)
+                local sx, sy, sw, sh = sel_now()
                 local now = x >= sx and x <= sx + sw and y >= sy and y <= sy + sh
                 if now ~= g.untracked(function() return inside.value end) then inside.value = now end
             end,
@@ -199,7 +205,7 @@ function M.node(output: string, size: { width: number, height: number }): any
                 -- Inside the region offered: held, it moves; let go where it
                 -- was pressed, it is taken.
                 if g.untracked(function() return offered.value end) then
-                    local sx, sy, sw, sh = g.untracked(sel)
+                    local sx, sy, sw, sh = sel_now()
                     if x >= sx and x <= sx + sw and y >= sy and y <= sy + sh then
                         local a, p = g.untracked(function() return anchor.value end), g.untracked(function() return pointer.value end)
                         grip = { x = x, y = y, from_x = x, from_y = y, ax = a.x, ay = a.y, px = p.x, py = p.y }
