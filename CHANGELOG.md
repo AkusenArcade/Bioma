@@ -5,6 +5,23 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.105 — 2026-12-22
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.45. On Stroma, 0.1.0-beta.19 comes with it: a new login after its update.
+
+### New
+- **Colour cycling, the wallpaper's other living effect.** Settings → Appearance → COLOUR CYCLING: your own wallpaper's colours are read once and laid in short ranges of one hue, and those ranges turn, as in the colour-cycled pictures of old games, while the picture itself stays sharp. It follows the idle time as the mycelium does: gentle while you work, wider and faster after 20 seconds without input, back at the first touch. It is the mycelium's alternative, never both: switching one on switches the other off. Still with a fullscreen window, in performance mode and in focus mode.
+- **The game session cell.** While a game runs, a ring of its frames: the frames shown against the monitor's refresh, a kink at each second that held a stutter, its colour the worse of pacing and heat. Opened: FPS and 1% low as MangoHud counts them (the pictures the game makes), what reaches the screen, input to screen, the last minute as a thread, CPU and GPU heat and load. After a game of a minute or more it opens once with a report, compared with that game's earlier sessions. Frames and input to screen on Stroma; heat, load and length everywhere. Add it from Settings → Cells.
+- **Nearby: files to and from phones and computers, in LocalSend's protocol.** A cell there while a device with LocalSend open is near, or files move: drop files on it to send them, and a file coming in asks first (ACCEPT, DECLINE). Other programs can send through it too (`genoma ipc nearby send`): Rizoma's "Send to" does. Not in the default layout: add it from Settings → Cells.
+- **Every floating window casts a shadow**, the floating cells' one, focused or not, so it reads as above the tiles: on Stroma (0.1.0-beta.19) and niri as the style guide has it; on Umbriel and Hyprland's Lua configuration as near as one shadow for every window allows.
+- **A region capture offers the last region again**, on that monitor, as if just drawn: Enter or a click inside takes it, a drag moves it, a press outside draws a new one.
+- **The launchers find applications by what they are**: "files" finds Rizoma, "terminal" Floema, from the start of an application's generic name or its keywords; the result says what was found.
+- `wallpaper set <path>` over IPC, for Fitocromo's "Set as wallpaper".
+
+### Fixed
+- **Region capture**: the region offered again takes a click and Enter on any monitor, and a region chosen after the shell reloaded no longer shows the screen as it was frozen before.
+- **The game and nearby cells may be shown always**, muted with nothing to say, as Settings → Cells now offers.
+
 ## 1.0.0-beta.104 — 2026-12-21
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.42. On Stroma, 0.1.0-beta.18 comes with it: a new login after its update.
