@@ -533,14 +533,6 @@ function M.new(t: { [string]: any }): any
         end)
         picking.value = false
     end
-    local function remove_cell(index: number)
-        edit_chosen(function(tissue: any): boolean
-            if not tissue.cells or not tissue.cells[index] then return false end
-            table.remove(tissue.cells, index)
-            return true
-        end)
-    end
-
     local function add_float_at(anchor: string)
         if float_at(anchor) then return end
         local at = #floats() + 1
@@ -558,6 +550,26 @@ function M.new(t: { [string]: any }): any
             return true
         end)
         unchoose()
+    end
+
+    -- Taking out the last cell takes the tissue with it, and the membrane
+    -- when it was its last tissue, as clearing the slot does: a tissue left
+    -- with nothing in it was a strip on the edge that showed nothing and
+    -- still took the pointer (a tester, 2026-12-18; Akusen chose this over
+    -- keeping it as a placeholder, 2026-12-21). A slot lit and not filled
+    -- yet stays: that one is on its way to having a cell.
+    local function remove_cell(index: number)
+        local tissue = chosen()
+        if not tissue or not tissue.cells or not tissue.cells[index] then return end
+        if #tissue.cells == 1 then
+            if floating_chosen() then remove_float(chosen_slot()) else clear(chosen_edge(), chosen_place()) end
+            return
+        end
+        edit_chosen(function(copy: any): boolean
+            if not copy.cells or not copy.cells[index] then return false end
+            table.remove(copy.cells, index)
+            return true
+        end)
     end
 
     -- **One place per cell per monitor.** A cell is in one tissue of one

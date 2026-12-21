@@ -46,9 +46,28 @@ end
 -- goes or changes is followed as it happens: a tissue copied to the other
 -- monitor did not appear until a reload, and Fixed/Auto-hide did nothing
 -- (Akusen, 2026-11-03).
+--
+-- A block with no cell to show is no block: an edge whose last cell was
+-- taken away kept its surface, and an auto-hidden one kept its reveal strip
+-- and, once revealed, its whole height over the windows below, with nothing
+-- drawn there to say why (a tester, 2026-12-18). The test is the tissue's
+-- own (tissue.luau, `entries`): enabled and of a type that is built.
+local function cells_in(tissue: any): boolean
+    if type(tissue) ~= "table" then return false end
+    for _, entry in tissue.cells or {} do
+        if type(entry) == "table" and entry.enabled ~= false and registry.type_of(entry.type) then return true end
+    end
+    return false
+end
+local function membrane_has_cells(entry: { [string]: any }): boolean
+    for _, tissue in entry.tissues or {} do
+        if cells_in(tissue) then return true end
+    end
+    return false
+end
 local function membrane_for(output: string, edge: string): { [string]: any }?
     for _, entry in config.get("membranes", {}) do
-        if type(entry) == "table" and (entry.edge or "top") == edge and on_output(entry, output) then
+        if type(entry) == "table" and (entry.edge or "top") == edge and on_output(entry, output) and membrane_has_cells(entry) then
             return entry
         end
     end
@@ -104,7 +123,7 @@ end
 local function floats_on(output: string): { any }
     local out = {}
     for _, entry in config.get("floating", {}) do
-        if type(entry) == "table" and on_output(entry, output) then table.insert(out, entry) end
+        if type(entry) == "table" and on_output(entry, output) and cells_in(entry) then table.insert(out, entry) end
     end
     return out
 end
