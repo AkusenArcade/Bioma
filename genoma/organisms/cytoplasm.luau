@@ -11,6 +11,7 @@
 -- to the application's load, so an idle one is still and a busy one turns.
 -- The grouping of processes into applications is AppLoad's.
 local g = require("@genoma")
+local formats = require("core/formats")
 local colour = require("core/colour")
 local theme = require("core/theme")
 local typography = require("core/typography")
@@ -94,7 +95,7 @@ return {
                 end
                 table.insert(tag_list, {
                     index = i, x = slot.x, y = slot.y, name = slot.name,
-                    figure = if slot.ram >= 1024 then string.format("%.1f GB", slot.ram / 1024) else math.round(slot.ram) .. " MB",
+                    figure = if slot.ram >= 1024 then formats.format("%.1f GB", slot.ram / 1024) else math.round(slot.ram) .. " MB",
                     shown = show and not slot.leaving and slot.radii[1] > 0 and slot.extent >= labelled,
                 })
             end

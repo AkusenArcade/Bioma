@@ -931,7 +931,12 @@ screenshots, OCR and recording. The Utility cell reads both.
 
 - **Contracted.** The Bioma logo (once defined).
 - **Expanded.** Covers:
-  - appearance — opacity, blur, radius, scale, timing
+  - appearance — opacity, blur, radius, scale, timing; FORMATS (added
+    2026-12-22, asked by users for a 12-hour clock): time (24 hours or 12 with
+    AM/PM), the order of day and month, the decimal separator, each Auto by
+    default, which is what the system's locale says (LC_TIME, LC_NUMERIC).
+    One module writes them everywhere (`genoma/core/formats.luau`), lock and
+    greeter included; the words stay English
   - structure — membranes per monitor and edge, tissues with anchors and
     percentages, which cells each contains and in what order
   - per-cell settings where available, including visibility conditions

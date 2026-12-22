@@ -11,6 +11,7 @@
 -- empty), `nearby.folder` (where received files go; the downloads folder
 -- when empty), `nearby.receive` (false: every transfer is refused).
 local g = require("@genoma")
+local formats = require("core/formats")
 local config = require("core/config")
 local timing = require("core/timing")
 local native = require("@genoma/localsend")
@@ -130,7 +131,7 @@ function M.kind_words(kind: string): string
 end
 
 function M.bytes(value: number): string
-    if value >= 1e9 then return string.format(if value >= 10e9 then "%.0f GB" else "%.1f GB", value / 1e9) end
+    if value >= 1e9 then return formats.format(if value >= 10e9 then "%.0f GB" else "%.1f GB", value / 1e9) end
     if value >= 1e6 then return string.format("%d MB", math.floor(value / 1e6 + 0.5)) end
     if value >= 1e3 then return string.format("%d KB", math.floor(value / 1e3 + 0.5)) end
     return string.format("%d B", math.floor(value + 0.5))

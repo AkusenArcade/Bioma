@@ -9,6 +9,7 @@
 -- A check without a stick in the machine mocks the service:
 -- `genoma snapshot --mock @genoma/drives=<file>`.
 local g = require("@genoma")
+local formats = require("core/formats")
 local config = require("core/config")
 local paths = require("core/paths")
 local native = require("@genoma/drives")
@@ -145,7 +146,7 @@ function M.eject(d: any)
 end
 
 function M.bytes(value: number): string
-    if value >= 1e9 then return string.format(if value >= 10e9 then "%.0f GB" else "%.1f GB", value / 1e9) end
+    if value >= 1e9 then return formats.format(if value >= 10e9 then "%.0f GB" else "%.1f GB", value / 1e9) end
     if value >= 1e6 then return string.format("%d MB", math.floor(value / 1e6 + 0.5)) end
     if value >= 1e3 then return string.format("%d KB", math.floor(value / 1e3 + 0.5)) end
     return string.format("%d B", math.floor(value + 0.5))

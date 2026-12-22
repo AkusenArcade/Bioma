@@ -14,28 +14,22 @@ local typography = require("core/typography")
 local time = require("services/time")
 local dial = require("components/dial")
 local expansion = require("cells/clock_expansion")
+local formats = require("core/formats")
 
 return {
     new = function(cell: any)
         local function f(): number return cell.metrics().factor end
-        local function twenty_four(): boolean return cell.option("format", "24h") == "24h" end
         local function size(): number return 19 * f() end
 
-        local function reading(): string
-            local h = clock.hour
-            if not twenty_four() then
-                h = if h % 12 == 0 then 12 else h % 12
-                return string.format("%d:%02d", h, clock.minute)
-            end
-            return string.format("%02d:%02d", h, clock.minute)
-        end
+        -- As FORMATS writes it: "14:05", or "2:05 PM".
+        local function reading(): string return formats.time(clock.hour, clock.minute) end
 
         local function text_width(): number
             return g.text_width { text = reading(), font = typography.expressive(), size = size(),
                 weight = typography.weight_value, tabular = true }
         end
 
-        local opened = expansion.new(cell, twenty_four)
+        local opened = expansion.new(cell)
         return {
             panel = opened.panel,
             on_key = opened.on_key,

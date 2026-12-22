@@ -43,6 +43,7 @@
 local g = require("@genoma")
 local clock = require("@genoma/clock")
 local colour = require("core/colour")
+local formats = require("core/formats")
 local config = require("core/config")
 local metrics_mod = require("core/metrics")
 local theme = require("core/theme")
@@ -64,9 +65,6 @@ local M = {}
 -- in the middle of the screen.
 local MARK_BELOW = 302
 
-local DAYS = { "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY" }
-local MONTHS = { "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER",
-    "OCTOBER", "NOVEMBER", "DECEMBER" }
 
 -- What the keypad's keys mean with num lock off, read as the figures
 -- printed on them. niri turns num lock on only when it starts, and every
@@ -85,21 +83,8 @@ function M.density(): string
     end
     return "normal"
 end
--- The clock says the time the way the clock cell does, wherever it is.
-function M.twenty_four(): boolean
-    for _, list in { config.get("membranes", {}), config.get("floating", {}) } do
-        for _, block in list do
-            for _, group in (block.tissues or { block }) do
-                for _, cell in (group.cells or {}) do
-                    if cell.type == "clock" and type(cell.options) == "table" and cell.options.format then
-                        return cell.options.format == "24h"
-                    end
-                end
-            end
-        end
-    end
-    return true
-end
+-- The clock says the time as FORMATS writes it (core/formats.luau).
+function M.twenty_four(): boolean return formats.twenty_four() end
 
 -- `t`: gate (above), output, size { width, height }, welcomes (leaving with
 -- the welcome), returns (the welcome ends back on the desktop, the lock's,
@@ -211,14 +196,12 @@ function M.new(t: { [string]: any }): (any, any)
     local function spacer(h: () -> number): any return g.box { height = h } end
 
     local function time(): string
-        local h = clock.hour
-        local hours = if gate.twenty_four() then string.format("%02d", h) else tostring(if h % 12 == 0 then 12 else h % 12)
-        return hours .. ":" .. string.format("%02d", clock.minute)
+        local _ = gate.twenty_four()
+        return formats.time(clock.hour, clock.minute, nil, true)
     end
     local function date(): string
         local _ = clock.hour
-        local d = os.date("*t") :: any
-        return DAYS[d.wday] .. " " .. d.day .. " " .. MONTHS[d.month]
+        return string.upper(formats.date(os.date("*t") :: any))
     end
     local function time_size(): number return math.round(112 * f()) end
 

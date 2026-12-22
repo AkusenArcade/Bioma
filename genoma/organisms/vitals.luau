@@ -7,6 +7,7 @@
 -- them in their state's colour, because a surface put on the desktop to be
 -- read may say what it measures. In a row, or a 2 × 2 square.
 local g = require("@genoma")
+local formats = require("core/formats")
 local theme = require("core/theme")
 local typography = require("core/typography")
 local system = require("services/system_monitor")
@@ -50,11 +51,11 @@ return {
         end
         local function detail_of(key: string): string
             if key == "cpu" then
-                return if system.cpu_clock() > 0 then string.format("%.1f GHz", system.cpu_clock() / 1000) else ""
+                return if system.cpu_clock() > 0 then formats.format("%.1f GHz", system.cpu_clock() / 1000) else ""
             elseif key == "ram" then
                 return tostring(system.ram_used_gb()) .. " / " .. tostring(system.ram_total_gb()) .. " GB"
             elseif key == "gpu" then
-                return if system.gpu_clock() > 0 then string.format("%.1f GHz", system.gpu_clock() / 1000) else ""
+                return if system.gpu_clock() > 0 then formats.format("%.1f GHz", system.gpu_clock() / 1000) else ""
             end
             return system.battery_detail()
         end

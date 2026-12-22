@@ -13,6 +13,7 @@
 -- it is closed, and the freedesktop alarm sound.
 local g = require("@genoma")
 local config = require("core/config")
+local formats = require("core/formats")
 
 local M = {}
 
@@ -214,7 +215,7 @@ local function at_minute()
     local alarm = g.untracked(M.alarm)
     local now = os.date("*t") :: any
     if alarm and alarm.on and now.hour == alarm.hour and now.min == alarm.minute then
-        ring("Alarm", string.format("It is %02d:%02d.", alarm.hour, alarm.minute))
+        ring("Alarm", "It is " .. formats.time(alarm.hour, alarm.minute) .. ".")
     end
 end
 

@@ -21,6 +21,7 @@ local typography = require("core/typography")
 local page = require("components/page")
 local hint_mod = require("components/hint")
 local segmented = require("components/segmented")
+local formats = require("core/formats")
 local slider = require("components/slider")
 local switch = require("components/switch")
 local choice_mod = require("components/choice")
@@ -772,8 +773,48 @@ function M.new(t: { [string]: any }): any
         line(function() return ROLE_LINES[role.value] end, theme.text_muted),
     }, palettes.editable)
 
+    -- How times, dates and numbers are written, everywhere: the shell, the
+    -- lock, the greeter (core/formats.luau). Each choice is shown as what it
+    -- writes; Auto is what the system's locale says, spelled out under them.
+    local function format_row(name: string, options: () -> { any }, current: () -> string, key: string): any
+        return g.box {
+            width = p.inner,
+            height = row_height,
+            direction = "row",
+            align = "center",
+            gap = function() return 12 * f() end,
+            label(name),
+            segmented.new {
+                metrics = m,
+                font_size = function() return m().font_meta end,
+                options = options,
+                current = current,
+                on_choose = function(choice: string) config.set(key, choice) end,
+            },
+        }
+    end
+    local function auto_said(): string
+        return "Auto follows the system: "
+            .. (if formats.system_twelve() then "2:05 PM" else "14:05") .. ", "
+            .. (if formats.system_month_first() then "December 22" else "22 December") .. ", "
+            .. (if formats.system_comma() then "1,5" else "1.5")
+    end
+    local formats_well = section("FORMATS", nil, {
+        format_row("TIME", function()
+            return { { key = "auto", label = "Auto" }, { key = "24h", label = "14:05" }, { key = "12h", label = "2:05 PM" } }
+        end, formats.time_choice, "formats.time"),
+        format_row("DATE", function()
+            return { { key = "auto", label = "Auto" }, { key = "day_month", label = "22 Dec" }, { key = "month_day", label = "Dec 22" } }
+        end, formats.date_choice, "formats.date"),
+        format_row("NUMBERS", function()
+            return { { key = "auto", label = "Auto" }, { key = "point", label = "1.5" }, { key = "comma", label = "1,5" } }
+        end, formats.numbers_choice, "formats.numbers"),
+        line(auto_said, theme.text_muted),
+    }, nil, "time date clock 12 24 hour am pm month day decimal comma point number locale region format")
+
     local column: { any } = {}
     table.insert(column, g.box { direction = "column", table.unpack(numbers) })
+    table.insert(column, formats_well)
     for _, well in effects do table.insert(column, well) end
     table.insert(column, palette_well)
     table.insert(column, yours)

@@ -10,6 +10,7 @@
 -- Not yet: the keyboard's travel through the sources (KeyMark), which
 -- comes with keyboard travel inside an open cell (genoma/PORT.md).
 local g = require("@genoma")
+local formats = require("core/formats")
 local theme = require("core/theme")
 local colour = require("core/colour")
 local config = require("core/config")
@@ -171,7 +172,7 @@ function M.new(cell: any, t: { [string]: any }): { [string]: any }
                 zoom_label("THIS SCREEN"),
                 zoom_label(function()
                     local z = zoom()
-                    return if z < 1.01 then "OFF" else string.format("%.1f×", z)
+                    return if z < 1.01 then "OFF" else formats.format("%.1f×", z)
                 end),
             },
             slider.new {

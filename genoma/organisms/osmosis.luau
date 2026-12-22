@@ -8,6 +8,7 @@
 -- what the traffic says, on a logarithmic scale from an idle link to a
 -- gigabit one, and drops come at that rate on average, never on a beat.
 local g = require("@genoma")
+local formats = require("core/formats")
 local colour = require("core/colour")
 local theme = require("core/theme")
 local typography = require("core/typography")
@@ -147,7 +148,7 @@ return {
             if bytes < 1024 then return math.round(bytes) .. " B/s" end
             if bytes < 1024 * 1024 then return math.round(bytes / 1024) .. " KB/s" end
             local mb = bytes / (1024 * 1024)
-            return if mb < 10 then string.format("%.1f MB/s", mb) else math.round(mb) .. " MB/s"
+            return if mb < 10 then formats.format("%.1f MB/s", mb) else math.round(mb) .. " MB/s"
         end
         local function label(text: string): any
             return g.box {

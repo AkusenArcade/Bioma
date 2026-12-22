@@ -24,6 +24,7 @@ local clock = require("@genoma/clock")
 local theme = require("core/theme")
 local performance = require("core/performance")
 local colour = require("core/colour")
+local formats = require("core/formats")
 local typography = require("core/typography")
 local metrics_mod = require("core/metrics")
 local time = require("services/time")
@@ -40,7 +41,7 @@ local MONTHS = { "January", "February", "March", "April", "May", "June", "July",
     "October", "November", "December" }
 local WEEKDAYS = { "MO", "TU", "WE", "TH", "FR", "SA", "SU" }
 
-function M.new(cell: any, twenty_four: () -> boolean)
+function M.new(cell: any)
     local function m(): { [string]: any } return cell.metrics() end
     local function f(): number return m().factor end
     local function gap(): number return m().gap end
@@ -52,10 +53,7 @@ function M.new(cell: any, twenty_four: () -> boolean)
         return function() return width() - padding() * 2 end
     end
 
-    local function hhmm(hours: number, minutes: number): string
-        if twenty_four() then return string.format("%02d:%02d", hours, minutes) end
-        return string.format("%d:%02d", if hours % 12 == 0 then 12 else hours % 12, minutes)
-    end
+    local function hhmm(hours: number, minutes: number): string return formats.time(hours, minutes) end
 
     -- The machine's voice: Orbitron, tabular, tracked.
     local function technical(size: () -> number, weight: number?, t: { [any]: any }): any
@@ -618,7 +616,7 @@ function M.new(cell: any, twenty_four: () -> boolean)
         text = alarm_text,
         width = function()
             return g.text_width {
-                text = "88:88", font = typography.technical(), size = value_size(),
+                text = if formats.twenty_four() then "88:88" else "88:88 PM", font = typography.technical(), size = value_size(),
                 weight = typography.weight_value, tabular = true, tracking = typography.label_tracking,
             } + 2 * f()
         end,
@@ -661,7 +659,7 @@ function M.new(cell: any, twenty_four: () -> boolean)
     local function open_alarm()
         if g.untracked(function() return setting_alarm.value end) then return end
         local a = g.untracked(time.alarm)
-        alarm_field.set(string.format("%02d:%02d", a.hour, a.minute))
+        alarm_field.set(formats.time(a.hour, a.minute))
         alarm_field.select_all()
         alarm_wrong.value = false
         setting_alarm.value = true
@@ -800,7 +798,7 @@ function M.new(cell: any, twenty_four: () -> boolean)
                     open_alarm()
                 end,
                 technical(value_size, typography.weight_value, {
-                    text = function() return string.format("%02d", alarm().hour) end,
+                    text = function() return (formats.hour(alarm().hour)) end,
                     color = alarm_colour(over_hour),
                     transition = { color = "colour" },
                     on_hover = function(on: boolean) over_hour.value = on end,
@@ -818,6 +816,18 @@ function M.new(cell: any, twenty_four: () -> boolean)
                     on_wheel = function(_, dy: number)
                         local a = g.untracked(alarm)
                         if dy ~= 0 then time.set_alarm(a.hour, a.minute + step_of(dy) * 5, a.on) end
+                    end,
+                }),
+                -- The half of the day, in 12 hours: turned with the hour.
+                technical(value_size, typography.weight_value, {
+                    present = function() return not formats.twenty_four() end,
+                    text = function() local _, half = formats.hour(alarm().hour) return " " .. half end,
+                    color = alarm_colour(over_hour),
+                    transition = { color = "colour" },
+                    on_hover = function(on: boolean) over_hour.value = on end,
+                    on_wheel = function(_, dy: number)
+                        local a = g.untracked(alarm)
+                        if dy ~= 0 then time.set_alarm(a.hour + step_of(dy), a.minute, a.on) end
                     end,
                 }),
                 hint_mod.new {
@@ -899,14 +909,13 @@ function M.new(cell: any, twenty_four: () -> boolean)
         today()
     end)
 
-    local WEEKDAY_NAMES = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
     local function day_title(start: number): string
         local difference = math.round((start - calendar.today_start()) / 86400000)
         if difference == 0 then return "Today" end
         if difference == 1 then return "Tomorrow" end
         if difference == -1 then return "Yesterday" end
         local t = os.date("*t", start // 1000) :: any
-        return WEEKDAY_NAMES[t.wday] .. " " .. t.day .. " " .. MONTHS[t.month]
+        return formats.date(t)
     end
 
     local chosen_events = g.computed(function(): { any }

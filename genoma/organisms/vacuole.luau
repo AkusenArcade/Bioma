@@ -10,6 +10,7 @@
 -- Nothing moves but that. With nothing unread there is no vacuole. A body
 -- is primary; one holding a critical notification is alert.
 local g = require("@genoma")
+local formats = require("core/formats")
 local colour = require("core/colour")
 local theme = require("core/theme")
 local typography = require("core/typography")
@@ -18,7 +19,6 @@ local stepper = require("components/stepper")
 
 local SOURCE = require("core/paths").root .. "/genoma/organisms/cytoplasm.wgsl"
 local P = { drop = 0.2, ceiling = 0.45, growth = 3.0, nesting = 0.6, gap = 2, pull = 0.6, inset = 6, membrane = 1.5 }
-local MONTHS = { "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC" }
 
 return {
     new = function(o: any)
@@ -248,9 +248,9 @@ return {
         end
         local function since(at: number): string
             local d, now = os.date("*t", at) :: any, os.date("*t") :: any
-            local time = string.format("%02d:%02d", d.hour, d.min)
+            local time = formats.time(d.hour, d.min)
             if d.year == now.year and d.yday == now.yday then return time end
-            return d.day .. " " .. MONTHS[d.month] .. " " .. time
+            return string.upper(formats.day_month(d.day, d.month, true)) .. " " .. time
         end
         local function meta(text: () -> string, weight: number, alpha: number): any
             return g.text { text = text, color = function() return colour.alpha(theme.text(), alpha) end,

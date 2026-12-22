@@ -13,11 +13,8 @@ local colour = require("core/colour")
 local theme = require("core/theme")
 local typography = require("core/typography")
 local calendar = require("services/calendar")
-local organisms = require("structure/organisms")
+local formats = require("core/formats")
 
-local DAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
-local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September",
-    "October", "November", "December" }
 
 return {
     new = function(o: any)
@@ -45,18 +42,13 @@ return {
             local l = lead()
             return l ~= nil and not l.allDay and l.start <= calendar.now()
         end
-        local function twenty_four(): boolean return organisms.cell_option("clock", "format", "24h") == "24h" end
-        local function hhmm(ms: number): string
-            local d = os.date("*t", ms // 1000) :: any
-            local h = if twenty_four() then string.format("%02d", d.hour) else tostring(if d.hour % 12 == 0 then 12 else d.hour % 12)
-            return h .. string.format(":%02d", d.min)
-        end
+        local function hhmm(ms: number): string return formats.time_at(ms // 1000) end
         local function day_name(start: number): string
             local difference = math.round((start - calendar.today_start()) / 86400000)
             if difference == 0 then return "Today" end
             if difference == 1 then return "Tomorrow" end
             local d = os.date("*t", start // 1000) :: any
-            return DAYS[d.wday] .. " " .. d.day .. " " .. MONTHS[d.month]
+            return formats.date(d)
         end
         -- How far off, in the machine's voice.
         local function until_(start: number): string

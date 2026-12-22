@@ -19,6 +19,7 @@
 -- inner ones (they bud out of the panel; the matrix waits for a laptop to
 -- be checked on), the list's scroll bar.
 local g = require("@genoma")
+local formats = require("core/formats")
 local light = require("components/light")
 local theme = require("core/theme")
 local performance = require("core/performance")
@@ -109,11 +110,11 @@ function M.new(cell: any)
     end
     local function detail_of(key: string): string
         if key == "cpu" then
-            return if system.cpu_clock() > 0 then string.format("%.1f GHz", system.cpu_clock() / 1000) else ""
+            return if system.cpu_clock() > 0 then formats.format("%.1f GHz", system.cpu_clock() / 1000) else ""
         elseif key == "ram" then
             return tostring(system.ram_used_gb()) .. "/" .. tostring(system.ram_total_gb()) .. " GB"
         elseif key == "gpu" then
-            return if system.gpu_clock() > 0 then string.format("%.1f GHz", system.gpu_clock() / 1000) else ""
+            return if system.gpu_clock() > 0 then formats.format("%.1f GHz", system.gpu_clock() / 1000) else ""
         end
         return system.battery_detail()
     end
@@ -489,7 +490,7 @@ function M.new(cell: any)
                 g.text {
                     text = function()
                         local mb = p().mem_mb
-                        local mem = if mb >= 1024 then string.format("%.1f GB", mb / 1024) else mb .. " MB"
+                        local mem = if mb >= 1024 then formats.format("%.1f GB", mb / 1024) else mb .. " MB"
                         return mem .. " · " .. math.round(p().cpu) .. "%"
                     end,
                     font = typography.technical,

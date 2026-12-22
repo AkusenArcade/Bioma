@@ -6,6 +6,7 @@
 -- btrfs subvolumes are). Fill is used over what the user can use, as df's
 -- own percentage is.
 local g = require("@genoma")
+local formats = require("core/formats")
 
 local M = {}
 
@@ -86,7 +87,7 @@ function M.bytes(value: number): string
         value /= 1000
         unit += 1
     end
-    return string.format(if value < 10 and unit > 1 then "%.1f %s" else "%.0f %s", value, units[unit])
+    return formats.format(if value < 10 and unit > 1 then "%.1f %s" else "%.0f %s", value, units[unit])
 end
 
 return M

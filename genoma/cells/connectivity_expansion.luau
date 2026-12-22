@@ -15,6 +15,7 @@
 -- Not yet: the keyboard's travel through the rows (Tab goes from field to
 -- field).
 local g = require("@genoma")
+local formats = require("core/formats")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
 local theme = require("core/theme")
@@ -653,7 +654,7 @@ function M.new(cell: any): { [string]: any }
         local s = network.wired_speed()
         if s >= 1000 then
             local gb = s / 1000
-            return (if gb == math.floor(gb) then tostring(math.floor(gb)) else string.format("%.1f", gb)) .. " Gb/s"
+            return (if gb == math.floor(gb) then tostring(math.floor(gb)) else formats.format("%.1f", gb)) .. " Gb/s"
         end
         return if s > 0 then s .. " Mb/s" else "Connected"
     end

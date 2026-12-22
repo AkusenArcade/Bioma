@@ -12,6 +12,7 @@
 -- Drawn with a shader (organisms/photoperiod.wgsl), Genoma having no
 -- canvas: the paths are sampled into columns here.
 local g = require("@genoma")
+local formats = require("core/formats")
 local clock = require("@genoma/clock")
 local colour = require("core/colour")
 local config = require("core/config")
@@ -96,10 +97,7 @@ return {
             local h, mm = minutes // 60, minutes % 60
             return if h > 0 then string.format("%d H %02d M", h, mm) else mm .. " M"
         end
-        local function hhmm(ms: number): string
-            local d = os.date("*t", ms // 1000) :: any
-            return string.format("%02d:%02d", d.hour, d.min)
-        end
+        local function hhmm(ms: number): string return formats.time_at(ms // 1000) end
         local function headline(): string
             if not sky.value then return "" end
             if next_crossing() == nil then return if daylight() then "MIDNIGHT SUN" else "POLAR NIGHT" end

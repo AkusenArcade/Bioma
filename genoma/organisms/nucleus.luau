@@ -9,6 +9,7 @@
 -- the charge's state. The drops melt in with the cytoplasm's shader. Only a
 -- laptop has one; on a desktop it is absent.
 local g = require("@genoma")
+local formats = require("core/formats")
 local colour = require("core/colour")
 local theme = require("core/theme")
 local typography = require("core/typography")
@@ -151,7 +152,7 @@ return {
             return if h > 0 then string.format("%d H %02d M", h, mm) else mm .. " M"
         end
         local function flow(): string
-            local w = if watts() > 0.05 then string.format(" · %.1f W", watts()) else ""
+            local w = if watts() > 0.05 then formats.format(" · %.1f W", watts()) else ""
             if system.charging() then return "CHARGING" .. w end
             if system.discharging() then return "DISCHARGING" .. w end
             return if level() >= 0.995 then "FULL" else "ON MAINS"

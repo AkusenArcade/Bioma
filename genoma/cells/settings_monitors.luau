@@ -28,6 +28,7 @@
 -- size. A monitor switched off stays in the drawing as an outline, and is
 -- not dragged.
 local g = require("@genoma")
+local formats = require("core/formats")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
 local theme = require("core/theme")
@@ -449,6 +450,12 @@ function M.new(t: { [string]: any }): any
         text = string.gsub(text, "0+$", "")
         return (string.gsub(text, "%.$", ""))
     end
+    -- What is shown of it: the decimal separator FORMATS chose. The choice's
+    -- key stays `scale_text`, which tonumber reads back.
+    local function scale_label(v: number): string
+        local text = scale_text(v)
+        return if formats.comma() then (string.gsub(text, "%.", ",")) else text
+    end
     local function quiet(text: string | () -> string, color: any?, present: (() -> boolean)?, small: boolean?): any
         return g.text {
             present = present,
@@ -506,7 +513,7 @@ function M.new(t: { [string]: any }): any
         local fixed = monitors.busy()
         local out = {}
         for _, v in monitors.scales(chosen()) do
-            table.insert(out, { key = scale_text(v), label = scale_text(v), dimmed = fixed })
+            table.insert(out, { key = scale_text(v), label = scale_label(v), dimmed = fixed })
         end
         return out
     end, function()

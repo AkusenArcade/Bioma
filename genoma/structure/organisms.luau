@@ -16,6 +16,7 @@
 -- Bioma on Genoma draws the ones marked `"runtime": "genoma"`; Bioma on
 -- Quickshell skips them (genoma/PORT.md).
 local g = require("@genoma")
+local formats = require("core/formats")
 local colour = require("core/colour")
 local config = require("core/config")
 local metrics_mod = require("core/metrics")
@@ -540,7 +541,7 @@ function M.organism(a: { [string]: any }): (any, any)
     local function lit(): boolean return hovered.value or held.value ~= nil end
     local function counted(modules: number): string
         local squares = math.round(modules * arranging.grid() * 1000) / 1000
-        return if squares == math.floor(squares) then tostring(squares + 1) else string.format("%.1f", squares + 1)
+        return if squares == math.floor(squares) then tostring(squares + 1) else formats.format("%.1f", squares + 1)
     end
     -- Where it would land: the nearest point no other organism covers.
     -- Worked out once per movement, however many read it (the shape's

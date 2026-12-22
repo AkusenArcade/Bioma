@@ -8,13 +8,13 @@
 -- Names where a layer is thick enough to hold one. 8, 16 or 32 layers.
 -- Drawn with a shader (organisms/sediment.wgsl), Genoma having no canvas.
 local g = require("@genoma")
+local formats = require("core/formats")
 local colour = require("core/colour")
 local theme = require("core/theme")
 local typography = require("core/typography")
 local recent = require("services/recent")
 
 local SOURCE = require("core/paths").root .. "/genoma/organisms/sediment.wgsl"
-local MONTHS = { "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC" }
 
 return {
     new = function(o: any)
@@ -105,7 +105,7 @@ return {
             local list = shown()
             if #list == 0 then return "" end
             local d = os.date("*t", list[#list].at) :: any
-            return "SINCE " .. d.day .. " " .. MONTHS[d.month]
+            return "SINCE " .. string.upper(formats.day_month(d.day, d.month, true))
         end
 
         return {

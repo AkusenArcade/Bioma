@@ -4,6 +4,7 @@
 -- `scripts/downloads`, which watches it with inotify. Run only while a cell
 -- holds it.
 local g = require("@genoma")
+local formats = require("core/formats")
 local paths = require("core/paths")
 
 local M = {}
@@ -54,9 +55,9 @@ function M.rate(): number
 end
 
 function M.bytes(value: number): string
-    if value >= 1024 ^ 3 then return string.format("%.1f GB", value / 1024 ^ 3) end
+    if value >= 1024 ^ 3 then return formats.format("%.1f GB", value / 1024 ^ 3) end
     if value >= 1024 ^ 2 then
-        return string.format(if value >= 10 * 1024 ^ 2 then "%.0f MB" else "%.1f MB", value / 1024 ^ 2)
+        return formats.format(if value >= 10 * 1024 ^ 2 then "%.0f MB" else "%.1f MB", value / 1024 ^ 2)
     end
     if value >= 1024 then return string.format("%d KB", math.floor(value / 1024 + 0.5)) end
     return string.format("%d B", math.floor(value + 0.5))

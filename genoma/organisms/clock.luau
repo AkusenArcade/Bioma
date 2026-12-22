@@ -13,26 +13,17 @@ local theme = require("core/theme")
 local typography = require("core/typography")
 local time = require("services/time")
 local dial = require("components/dial")
-local organisms = require("structure/organisms")
-
-local DAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
-local MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September",
-    "October", "November", "December" }
+local formats = require("core/formats")
 
 return {
     new = function(o: any)
         local function f(): number return o.metrics().factor end
-        local function twenty_four(): boolean return organisms.cell_option("clock", "format", "24h") == "24h" end
-        local function figures(): string
-            local h = clock.hour
-            if twenty_four() then return string.format("%02d:%02d", h, clock.minute) end
-            return string.format("%d:%02d", if h % 12 == 0 then 12 else h % 12, clock.minute)
-        end
-        -- In English and spelled out, whatever the system locale.
+        -- The half of the day is drawn apart, smaller, beside the figures.
+        local function figures(): string return formats.time(clock.hour, clock.minute, nil, true) end
+        -- In English and spelled out, in the order FORMATS says.
         local function date(): string
             local _ = clock.hour -- a new day comes with a new hour
-            local d = os.date("*t") :: any
-            return DAYS[d.wday] .. " " .. d.day .. " " .. MONTHS[d.month]
+            return formats.date(os.date("*t") :: any)
         end
         return {
             node = function()
@@ -57,7 +48,7 @@ return {
                             tabular = true,
                         },
                         g.text {
-                            present = function() return not twenty_four() end,
+                            present = function() return not formats.twenty_four() end,
                             text = function() return if clock.hour >= 12 then "PM" else "AM" end,
                             color = theme.text_muted,
                             font = typography.technical,
