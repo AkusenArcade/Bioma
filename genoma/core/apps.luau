@@ -255,8 +255,14 @@ end
 -- already running is raised).
 function M.run(entry: any, environment: { [string]: string }?, files: { string }?)
     if not entry then return end
-    local command = M.command_of(entry, files)
-    if #command == 0 then return end
+    M.run_as(entry, M.command_of(entry, files), environment)
+end
+
+-- `command` started as `entry` is: in a service of its own, its window
+-- raised by the press's activation token. For arguments its Exec line has
+-- no field code for (Meristema given a sum).
+function M.run_as(entry: any, command: { string }, environment: { [string]: string }?)
+    if not entry or #command == 0 then return end
     local function start(token: string?)
         local launch = { paths.script("launch"), "--id", entry.id or "" }
         if entry.path and entry.path ~= "" then

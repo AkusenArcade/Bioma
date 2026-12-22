@@ -130,6 +130,9 @@ function M.ask(text: string)
     end)
 end
 
+-- The sum being answered, as qalc is asked it ("" when there is none).
+function M.asked(): string return M.question(g.untracked(function() return query.value end)) end
+
 -- The result alone, as it would be typed: a currency's symbol and a unit
 -- stay, because "34.2" without "$" is not what was asked for.
 function M.copy()

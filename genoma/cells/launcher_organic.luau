@@ -262,10 +262,10 @@ function M.new(cell: any): any
         query.value = ""
         focus.dismiss()
     end
-    local function launch(key: string, reveal: boolean)
+    local function launch(key: string, reveal: boolean, more: boolean?)
         local w = g.untracked(function() return find(key) end)
         if not w then return end
-        search.launch(w.result, reveal)
+        search.launch(w.result, reveal, more)
         dismiss()
     end
 
@@ -288,7 +288,7 @@ function M.new(cell: any): any
             return true
         end
         if name == "Return" or name == "KP_Enter" then
-            launch(g.untracked(chosen), mods.ctrl == true)
+            launch(g.untracked(chosen), mods.ctrl == true, mods.shift == true)
             return true
         end
         return if handle then handle.key(name, typed, mods) else false

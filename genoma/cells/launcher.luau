@@ -73,7 +73,10 @@ local function simple(cell: any): any
         -- was asked for, so it is the name, and Enter copies it.
         local sum = calculator.result()
         if sum ~= "" then
-            table.insert(out, { kind = "sum", group = "", name = sum, at = {}, icon = "accessories-calculator", detail = "CALCULATOR" })
+            -- With Meristema there, Shift+Enter goes on in it: said, or
+            -- nobody would find it.
+            local detail = if search.meristema() then "CALCULATOR · SHIFT ENTER: MERISTEMA" else "CALCULATOR"
+            table.insert(out, { kind = "sum", group = "", name = sum, at = {}, icon = "accessories-calculator", detail = detail })
         end
         -- With files to show, the applications are the few that answer
         -- best: the tail would push every file out of sight. The files
@@ -144,10 +147,10 @@ local function simple(cell: any): any
 
     -- A file is opened by whatever opens it; with Ctrl it is shown where
     -- it lives instead. Ctrl means nothing to an application.
-    local function launch(index: number, reveal: boolean)
+    local function launch(index: number, reveal: boolean, more: boolean?)
         local r = g.untracked(function() return results.value[index] end)
         if not r then return end
-        search.launch(r, reveal)
+        search.launch(r, reveal, more)
         dismiss()
     end
 
@@ -165,7 +168,7 @@ local function simple(cell: any): any
         if name == "Down" then move(1) return true end
         if name == "Up" then move(-1) return true end
         if name == "Return" or name == "KP_Enter" then
-            launch(g.untracked(function() return chosen.value end), mods.ctrl == true)
+            launch(g.untracked(function() return chosen.value end), mods.ctrl == true, mods.shift == true)
             return true
         end
         return if handle then handle.key(name, typed, mods) else false

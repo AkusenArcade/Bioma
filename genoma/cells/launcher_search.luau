@@ -154,12 +154,26 @@ function M.key_of(r: any): string
     return r.kind
 end
 
--- A sum is copied; a file is opened by whatever opens it, or with `reveal`
--- shown where it lives; an application is run and counted.
-function M.launch(r: any, reveal: boolean)
+-- Meristema, the suite's calculator, where it is installed: a sum can go
+-- on there.
+local MERISTEMA = "dev.akusen.meristema"
+function M.meristema(): any return apps.entry_for(MERISTEMA) end
+
+-- A sum is copied, or with `more` (Shift) given to Meristema to go on from;
+-- a file is opened by whatever opens it, or with `reveal` shown where it
+-- lives; an application is run and counted.
+function M.launch(r: any, reveal: boolean, more: boolean?)
     local environment = g.untracked(proxy.environment)
     if r.kind == "sum" then
-        calculator.copy()
+        local entry = if more then M.meristema() else nil
+        local sum = calculator.asked()
+        if entry and sum ~= "" then
+            local command = apps.command_of(entry)
+            table.insert(command, sum)
+            apps.run_as(entry, command, environment)
+        else
+            calculator.copy()
+        end
     elseif r.kind == "file" then
         if reveal then files.reveal(r.file.path, environment) else files.open(r.file.path, environment) end
     else
