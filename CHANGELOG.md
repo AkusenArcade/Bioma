@@ -5,6 +5,17 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.106 — 2026-12-22
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.46. On Stroma, 0.1.0-beta.20 comes with it: a new login after its update.
+
+### New
+- **Formats: the time, the date and the numbers as you write them.** Settings → Appearance → FORMATS: 24 hours or 12 with AM/PM, "22 December" or "December 22", a decimal point or comma. Each is Auto by default and follows your system's locale, so a US system reads 12 hours by itself. They reach every cell and organism, the alarm, the lock screen and the greeter.
+- **Meristema, the suite's calculator** (AUR: `meristema`): a tape of what you worked out, a line with the answer as you type it, units, currencies, variables and a keypad for touch. In the launcher, Shift+Enter on a sum goes on in it; Enter still copies the answer.
+
+### Fixed
+- **On Stroma 0.1.0-beta.20**: a floating window dragged onto another monitor goes there, and in the overview it lands where it is let go; a window's popups stay with it in the overview.
+
 ## 1.0.0-beta.105 — 2026-12-22
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.45. On Stroma, 0.1.0-beta.19 comes with it: a new login after its update.
