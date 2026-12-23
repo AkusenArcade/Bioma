@@ -83,14 +83,25 @@ end
 --
 -- A saved screenshot or recording is announced, with a way to its folder
 -- (Akusen, 2026-09-23): an ordinary notification, its action waited for in
--- a process of its own, so three captures in a row each still answer.
+-- a process of its own, so three captures in a row each still answer. A
+-- screenshot also offers Edit, in Stigma, where that is installed (Akusen,
+-- 2026-12-23).
+
+local ANNOUNCE = [[
+folder="$1"; still="$2"; shift 2
+if [ -n "$still" ] && command -v stigma >/dev/null; then set -- "$@" "--action=edit=Edit"; fi
+case "$("$@")" in
+    open) exec xdg-open "$folder" ;;
+    edit) exec stigma "$still" ;;
+esac
+]]
 
 local function announce(path: string, video: boolean)
     if config.get("capture.notify", true) ~= true or path == "" then return end
     local folder = string.match(path, "^(.*)/[^/]*$") or "."
     local name = string.match(path, "[^/]*$") or path
     local args = {
-        "sh", "-c", 'folder="$1"; shift; [ "$("$@")" = open ] && exec xdg-open "$folder"', "announce", folder,
+        "sh", "-c", ANNOUNCE, "announce", folder, if video then "" else path,
         "notify-send", "--app-name=Bioma", "--action=open=Open folder",
         if video then "--icon=video-x-generic" else "--hint=string:image-path:" .. path,
         if video then "Recording saved" else "Screenshot saved",
