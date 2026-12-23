@@ -6,7 +6,8 @@
 -- per question is cheaper than one kept alive all day for the few the
 -- launcher will ever ask. It runs in the C locale: a decimal comma in a
 -- result would be a different number once pasted somewhere that reads a
--- point.
+-- point. What is typed may have the comma, where the desktop writes numbers
+-- with it: it is read as one (M.read).
 --
 -- The hard part is whether there is a question. qalc makes something of
 -- anything ("firefox" comes back as a quantity of bytes), and the first row
@@ -16,6 +17,7 @@
 -- those, or a constant; a name with a figure in it (`gnome-2048`, `7zip`)
 -- is an application.
 local g = require("@genoma")
+local formats = require("core/formats")
 local timing = require("core/timing")
 
 local M = {}
@@ -61,6 +63,45 @@ function M.question(text: string): string
     return t
 end
 
+-- The expression as qalc is to read it, with a point for decimals. Where
+-- numbers have a comma both marks are taken, as Meristema takes them:
+--   12,5  12.5      12.5     one mark alone is a decimal one, always
+--   1.234.567       1234567  only thousands can repeat
+--   1.234,5         1234.5   the last mark is the decimal one
+--   1,234.5         1234.5
+-- Anything else (24.12.2026) stays as written; `;` divides a function's
+-- terms, or a comma with a space after it. Elsewhere nothing changes.
+local function thousands(whole: string, sep: string): string?
+    local parts = string.split(whole, sep)
+    if #parts < 2 or not string.find(parts[1], "^%d%d?%d?$") then return nil end
+    for i = 2, #parts do if not string.find(parts[i], "^%d%d%d$") then return nil end end
+    return table.concat(parts)
+end
+local function numeral(n: string): string
+    local _, points = string.gsub(n, "%.", "")
+    local _, commas = string.gsub(n, ",", "")
+    if points + commas <= 1 then return (string.gsub(n, ",", ".")) end
+    if commas == 0 then return thousands(n, ".") or n end
+    if points == 0 then return thousands(n, ",") or n end
+    local decimal = if commas == 1 then "," elseif points == 1 then "." else ""
+    -- With one of each, the last is the decimal one.
+    if commas == 1 and points == 1 then decimal = string.match(n, "([%.,])%d*$") or "" end
+    if decimal == "" then return n end
+    local whole, rest = string.match(n, `^(.*)%{decimal}(%d*)$`)
+    local plain = whole and thousands(whole, if decimal == "," then "." else ",")
+    return if plain then `{plain}.{rest}` else n
+end
+function M.read(expression: string, comma: boolean): string
+    if not comma then return expression end
+    return (string.gsub(expression, "%f[%w_%.,][%w_%.,]+", function(word)
+        local n, rest = string.match(word, "^([%d%.,]+)(.*)$")
+        if not n or not string.find(n, "%d") or string.find(word, "^0[xXbBoO]") then return word end
+        -- A comma that ends the word divides terms: `max(1, 2)`.
+        local ends = if rest == "" then string.match(n, ",$") or "" else ""
+        return numeral(string.sub(n, 1, #n - #ends)) .. ends .. rest
+    end))
+end
+
 local function asked(): boolean return M.question(query.value) ~= "" end
 function M.result(): string
     return if asked() and answered.value == query.value then answer.value else ""
@@ -96,7 +137,7 @@ local settle: any = nil
 local function ask()
     refresh_rates()
     local asking = g.untracked(function() return query.value end)
-    local expression = M.question(asking)
+    local expression = M.read(M.question(asking), g.untracked(formats.comma))
     local lines = {}
     g.process {
         command = { "qalc", "-t", "--", expression },
