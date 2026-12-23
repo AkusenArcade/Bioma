@@ -8,6 +8,9 @@ The machine is an organism. Bioma shows its vital signs: surfaces appear when
 they have something to say, animate in proportion to what they measure, and go
 quiet when nothing is happening.
 
+**[See the whole suite](https://akusenarcade.github.io/bioma-suite/)**: the shell,
+the compositor, the toolkit and the seven apps, with screenshots.
+
 - **Compositor**: [Stroma](https://github.com/AkusenArcade/Stroma) (the suite's own, beta), niri; Hyprland 0.57+ and Umbriel in preview
 - **Toolkit**: [Genoma](https://github.com/AkusenArcade/Genoma) (Rust, Luau); Quickshell until 1.0.0-beta.61
 - **Status**: **1.0 beta**. Every cell of the first version is built and in
