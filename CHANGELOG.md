@@ -5,6 +5,17 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.108 — 2026-12-23
+
+**Update:** `yay -Syu`. On Stroma, 0.1.0-beta.22 comes with it: a new login after its update.
+
+### New
+- **A monitor can mirror another**, for a projector or a television: Settings → Monitors → MIRROR, off or the monitor whose picture it shows. On Hyprland and on Stroma 0.1.0-beta.22; niri and Umbriel cannot mirror, and the row says so. Hyprland's side has not been tried on a real session yet: tell us how it goes.
+- **On Stroma 0.1.0-beta.22**, Mod+Shift+M (or a laptop's display key) makes every other monitor show the one in use, and gives each its own picture back.
+
+### Fixed
+- **On Stroma 0.1.0-beta.22** windows return to their monitor when it is plugged in or switched on again, and the first monitor gone and back no longer shows the other's windows.
+
 ## 1.0.0-beta.107 — 2026-12-23
 
 **Update:** `yay -Syu`. On Stroma, 0.1.0-beta.21 comes with it: a new login after its update.
