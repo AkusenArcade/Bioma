@@ -5,6 +5,17 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.109 — 2026-12-24
+
+**Update:** `yay -Syu`.
+
+### New
+- **Filloma, the suite's PDF viewer** (AUR: `filloma`): documents in tabs, reopened where they were left, with search, text to copy, links, the outline and passwords. Its second view lays the pages side by side to put them in another order, turn, take out or extract them, and joins the PDFs dropped on it. It always saves a new document; the original is never touched. Choose it for PDFs in Settings → Apps.
+
+### Fixed
+- **Settings → Apps lists an application installed while the shell runs**, for every kind of file: it waited for the next start.
+- **In Stigma 1.0.1** two fingers on a touchscreen zoom and move the picture.
+
 ## 1.0.0-beta.108 — 2026-12-23
 
 **Update:** `yay -Syu`. On Stroma, 0.1.0-beta.22 comes with it: a new login after its update.
