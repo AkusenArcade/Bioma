@@ -5,6 +5,15 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.110 — 2026-12-24
+
+**Update:** `yay -Syu`.
+
+### Fixed
+- **The launcher's sums read a decimal comma** where numbers are written with one: `(3+5)*12,5` was two numbers, now it is 100. A point is read too, and `1.234,5` keeps its thousands. A mark alone is always the decimal one, so `1.000` is 1. In a function, divide the terms with `;` or with a comma and a space: `max(1,5; 2)`. The answer keeps its point, to be pasted anywhere.
+- **In Meristema 1.0.2** the same: with a decimal comma, `12.5` was read as 125. The solutions of an equation (`x^2 = 81`) come on one line, without stray codes.
+- **In Rizoma 1.4.2 and Fitocromo 1.0.2** the settings button carries the app's own icon.
+
 ## 1.0.0-beta.109 — 2026-12-24
 
 **Update:** `yay -Syu`.
