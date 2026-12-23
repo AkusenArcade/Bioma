@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""One of Stroma's actions, asked of the Stroma of this session.
+
+    stroma-action NAME [JSON]     mirror-monitors true
+
+Over its socket and not through `stroma msg`: the one installed may be
+another version than the one that runs. Exit 1 when it is not done, with why
+on stderr.
+"""
+import json
+import os
+import socket
+import sys
+
+if len(sys.argv) not in (2, 3):
+    sys.exit("usage: stroma-action NAME [JSON]")
+action = {"action": sys.argv[1]}
+if len(sys.argv) == 3:
+    action["with"] = json.loads(sys.argv[2])
+try:
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(5)
+        s.connect(os.environ["STROMA_SOCKET"])
+        s.sendall(json.dumps({"action": action}).encode() + b"\n")
+        answer = json.loads(s.makefile().readline())
+except (KeyError, OSError, ValueError) as e:
+    sys.exit(f"Stroma did not answer: {e}")
+if "Err" in answer:
+    sys.exit(str(answer["Err"]))

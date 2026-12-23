@@ -140,10 +140,37 @@ local function icc_of(want: any): string?
     return if icc_known.value and want.icc and want.icc_on ~= false then want.icc else nil
 end
 
+-- A monitor that shows another's picture, for a projector or a television:
+-- Hyprland and Stroma mirror, niri and Umbriel have no such thing. A Stroma
+-- older than it would refuse the file that asks for one, so it is asked.
+local mirror_known = g.signal(running == "hyprland")
+if running == "stroma" then
+    g.lasting(function()
+        local p = g.process {
+            command = { paths.script("stroma-knows") },
+            on_exit = function(code: number) mirror_known.value = code == 0 end,
+        }
+        p:write('[[monitor]]\nname = "any"\nmirror = "other"\n')
+        p:close_input()
+        return p
+    end)
+end
+function M.mirror_offered(): boolean return mirror_known.value end
+function M.mirror_note(): string
+    if mirror_known.value then return "" end
+    if running == "stroma" then return "Needs a newer Stroma: update, then log in again" end
+    if running == "niri" then return "niri cannot mirror" end
+    if running == "umbriel" then return "Umbriel cannot mirror" end
+    return "No mirroring here"
+end
+
 -- What niri reports, one entry per output that is on; and the ones
 -- connected but switched off, which it lists with no geometry.
 local live = g.signal({})
 local dark = g.signal({})
+-- The ones that mirror another (`mirror`: which): lit, but no part of the
+-- layout, so in neither list.
+local copies = g.signal({} :: { any })
 -- Whether niri has answered, or given up on after a while.
 local answered = g.signal(false)
 
@@ -219,8 +246,29 @@ function M.off(): { any }
     return out
 end
 
+-- The ones that mirror another, drawn where they will be once they stop.
+function M.mirroring(): { any }
+    local right = 0
+    for _, o in live.value do right = math.max(right, o.x + o.width) end
+    local out = {}
+    for _, o in copies.value do
+        local record = with_sections(o, true)
+        local want = (wished().outputs or {})[o.name] or {}
+        local scale = want.scale or 1
+        record.scale = scale
+        record.width, record.height = o.pixels_x / scale, o.pixels_y / scale
+        record.x, record.y = want.x or right, want.y or 0
+        if want.x == nil then right += record.width end
+        table.insert(out, record)
+    end
+    return out
+end
+
 function M.output_of(name: string): any
     for _, o in outputs.value do
+        if o.name == name then return o end
+    end
+    for _, o in M.mirroring() do
         if o.name == name then return o end
     end
     for _, o in M.off() do
@@ -398,6 +446,7 @@ local function monitors_body(): string
                 local turned = want.transform or o.transform
                 if turned and turned ~= "normal" then table.insert(out, "    transform = " .. (HYPRLAND_TRANSFORM[turned] or 0) .. ",") end
                 table.insert(out, "    vrr = " .. (vrr[want.vrr or "off"] or 0) .. ",")
+                if want.mirror then table.insert(out, string.format("    mirror = %q,", want.mirror)) end
                 if any_hdr then
                     table.insert(out, "    sdr_eotf = \"gamma22\",")
                     -- What is not HDR, the desktop itself: white where
@@ -435,6 +484,7 @@ local function monitors_body(): string
             table.insert(out, "[[monitor]]")
             table.insert(out, string.format("name = \"%s\"", name))
             if want.x ~= nil and want.y ~= nil then table.insert(out, string.format("position = [%d, %d]", math.round(want.x), math.round(want.y))) end
+            if want.mirror and mirror_known.value then table.insert(out, "mirror = " .. quoted(want.mirror)) end
             if want.vrr then table.insert(out, "vrr = \"" .. (vrr[want.vrr] or "off") .. "\"") end
             if want.scale then table.insert(out, "scale = " .. number_text(want.scale)) end
             if want.transform then table.insert(out, "transform = \"" .. want.transform .. "\"") end
@@ -607,8 +657,8 @@ local switching = false
 -- A monitor being switched on or off, until niri has done it.
 function M.switching(): boolean return switching end
 function M.power(name: string, on: boolean): boolean
-    if not on and g.untracked(M.count) <= 1 then return false end
-    local output = M.output_of(name)
+    local output = g.untracked(function() return M.output_of(name) end)
+    if not on and g.untracked(M.count) <= 1 and not (output and output.mirror) then return false end
     if not output or output.on == on or switching then return true end
     if not on_niri then
         local ok, why = pcall(function() displays:apply({ [name] = { enabled = on } }) end)
@@ -642,6 +692,26 @@ function M.make_primary(name: string)
             return kdl.with_flag(added, last_output(added), "focus-at-startup", true)
         end
         return rewrite(text, output, function(t: string, section: any) return kdl.with_flag(t, section, "focus-at-startup", on) end)
+    end)
+end
+
+-- One monitor showing another's picture (`of`), or its own again (nil).
+-- Stroma may mirror, or not, by a key of its own whatever the file says
+-- (Mod+Shift+M): where the file would say nothing new, it is asked so.
+function M.set_mirror(name: string, of: string?)
+    if not g.untracked(M.mirror_offered) or of == name then return end
+    local had = ((g.untracked(wished).outputs or {})[name] or {}).mirror
+    if running == "stroma" and (of == nil or of == had) then
+        g.process {
+            command = { paths.script("stroma-action"), "mirror-monitors", if of then "true" else "false" },
+            on_error_line = function(line: string) own_error.value = line end,
+        }
+    end
+    if of == had then return end
+    wish(function(w: any)
+        local o = table.clone(w.outputs[name] or {})
+        o.mirror = of
+        w.outputs[name] = o
     end)
 end
 
@@ -982,7 +1052,11 @@ local function logical(d: any): (number, number)
 end
 
 local function from_displays()
-    local on, off = {}, {}
+    local on, off, mirrors = {}, {}, {}
+    -- A mirror is lit, and no program is told of it: that is how one is
+    -- known, its key's doing too.
+    local told = {}
+    for _, screen in g.outputs() do told[screen.name] = true end
     local heads = displays.heads
     table.sort(heads, function(a, b) return a.name < b.name end)
     for _, d in heads do
@@ -991,9 +1065,13 @@ local function from_displays()
             if m.preferred then preferred = m end
         end
         preferred = preferred or (d.modes or {})[1]
+        local mirrors_one = mirror_known.value and #g.outputs() > 0 and not told[d.name]
         if d.enabled and d.mode then
             local w, h = logical(d)
-            table.insert(on, {
+            local turned = string.find(transform_name(d.transform), "90") ~= nil or string.find(transform_name(d.transform), "270") ~= nil
+            table.insert(if mirrors_one then mirrors else on, {
+                pixels_x = if turned then d.mode.height else d.mode.width,
+                pixels_y = if turned then d.mode.width else d.mode.height,
                 name = d.name,
                 description = d.description,
                 x = d.x,
@@ -1019,7 +1097,15 @@ local function from_displays()
             })
         end
     end
+    -- Each shows the one it lies on; failing that, the one it was told to.
+    for _, copy in mirrors do
+        for _, o in on do
+            if copy.mirror == nil and o.x == copy.x and o.y == copy.y then copy.mirror = o.name end
+        end
+        copy.mirror = copy.mirror or ((wished().outputs or {})[copy.name] or {}).mirror or (if on[1] then on[1].name else "")
+    end
     dark.value = off
+    copies.value = mirrors
     live.value = on
     answered.value = true
 end
@@ -1033,6 +1119,8 @@ else
         g.effect(function()
             if not displays.available then return end
             local _ = displays.heads
+            local _ = g.outputs()
+            local _ = mirror_known.value
             g.untracked(from_displays)
         end)
     end)

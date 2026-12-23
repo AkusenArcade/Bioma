@@ -26,7 +26,9 @@
 -- GAMES puts Bioma's own rule for games in place, or takes it back. The
 -- well is as tall whichever monitor is chosen, so the drawing keeps its
 -- size. A monitor switched off stays in the drawing as an outline, and is
--- not dragged.
+-- not dragged. With more than one there is MIRROR too: whose picture it
+-- shows. One that mirrors is an outline that says so, where it will be when
+-- it stops, and has nothing else to set.
 local g = require("@genoma")
 local formats = require("core/formats")
 local colour = require("core/colour")
@@ -56,7 +58,11 @@ function M.new(t: { [string]: any }): any
     -- its size whichever monitor is chosen, and whether it is on.
     local function row_height(): number return 28 * f() end
     local function row_gap(): number return m().gap_row end
-    local function rows_height(): number return row_height() * 6 + row_gap() * 5 end
+    local function several(): boolean return #monitors.outputs() + #monitors.off() + #monitors.mirroring() > 1 end
+    local function rows_height(): number
+        local n = if several() then 7 else 6
+        return row_height() * n + row_gap() * (n - 1)
+    end
     local function footer_height(): number return p.inset() * 2 + p.header() + m().gap_row + rows_height() end
     -- Between the area and the well under it: the well is the chosen
     -- monitor's, not the drawing's.
@@ -70,6 +76,7 @@ function M.new(t: { [string]: any }): any
     -- what is drawn.
     local function all(): { any }
         local out = table.clone(monitors.outputs())
+        for _, o in monitors.mirroring() do table.insert(out, o) end
         for _, o in monitors.off() do table.insert(out, o) end
         return out
     end
@@ -273,7 +280,7 @@ function M.new(t: { [string]: any }): any
     local function monitor(o: () -> any): any
         local function name(): string return o().name end
         local function is_chosen(): boolean return chosen() == name() end
-        local function lit(): boolean return o().on end
+        local function lit(): boolean return o().on and o().mirror == nil end
         local function carried(): boolean return held.value == name() end
         local function at(): (number, number) return to_area(position_of(o())) end
         local function w(): number return o().width * fit.value.scale end
@@ -368,6 +375,7 @@ function M.new(t: { [string]: any }): any
                 g.text {
                     text = function()
                         local x = o()
+                        if x.mirror then return "Mirrors " .. x.mirror end
                         local turn = string.gsub(x.transform or "normal", "^flipped%-?", "")
                         local turned = if turn ~= "normal" and turn ~= "" then " · " .. turn .. "°" else ""
                         return math.round(x.refresh) .. " Hz" .. turned
@@ -441,6 +449,8 @@ function M.new(t: { [string]: any }): any
     -- controls are short, the whole width where they are long.
 
     local function power_lit(): boolean local o = chosen_output() return o ~= nil and o.on end
+    local function mirror_of(): string? local o = chosen_output() return if o then o.mirror else nil end
+    local function its_own(): boolean return power_lit() and mirror_of() == nil end
     local function role_fixed(): boolean return monitors.busy() or not power_lit() end
     local function vrr_offered(): boolean local o = chosen_output() return power_lit() and o.vrr_supported == true end
     local function vrr_mode(): string return if power_lit() then chosen_output().vrr else "off" end
@@ -752,13 +762,39 @@ function M.new(t: { [string]: any }): any
         },
     }
 
+    -- MIRROR: whose picture it shows, its own or another's.
+    local mirror = g.box {
+        direction = "row",
+        align = "center",
+        gap = function() return 10 * f() end,
+        quiet(monitors.mirror_note, nil, function() return monitors.mirror_note() ~= "" end, true),
+        g.box {
+            present = monitors.mirror_offered,
+            choices(function()
+                local fixed = monitors.busy()
+                local out = { { key = "", label = "Off", dimmed = fixed } }
+                for _, o in monitors.outputs() do
+                    if o.name ~= chosen() then table.insert(out, { key = o.name, label = o.name, dimmed = fixed }) end
+                end
+                return out
+            end, function() return mirror_of() or "" end, function(key: string)
+                if g.untracked(monitors.busy) or key == g.untracked(function() return mirror_of() or "" end) then return end
+                monitors.set_mirror(g.untracked(chosen), if key ~= "" then key else nil)
+            end),
+        },
+    }
+
     local rows = g.box {
         width = p.inner,
         height = rows_height,
         direction = "column",
         gap = row_gap,
         g.box {
-            present = power_lit,
+            present = function() return power_lit() and several() end,
+            cell("MIRROR", p.inner, mirror),
+        },
+        g.box {
+            present = its_own,
             direction = "column",
             gap = row_gap,
             pair(cell("ROLE", half, role), cell("ROTATION", half, rotation)),
@@ -768,6 +804,7 @@ function M.new(t: { [string]: any }): any
             cell("REFRESH (HZ)", p.inner, refresh),
             cell("VARIABLE REFRESH", p.inner, variable),
         },
+        quiet(function() return "It shows " .. (mirror_of() or "") .. "'s picture: MIRROR off to set the rest" end, nil, function() return mirror_of() ~= nil end),
         quiet("Switched off: switch it on to set it", nil, function() return not power_lit() end),
     }
 
@@ -787,7 +824,7 @@ function M.new(t: { [string]: any }): any
             on = power_lit,
             factor = f,
             settling = monitors.busy,
-            dimmed = function() return power_lit() and monitors.count() <= 1 end,
+            dimmed = function() return its_own() and monitors.count() <= 1 end,
             on_toggle = function(value: boolean)
                 if not g.untracked(chosen_output) or g.untracked(monitors.busy) then return end
                 refusal.value = if monitors.power(g.untracked(chosen), value) then "" else "The last monitor stays on"
