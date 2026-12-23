@@ -13,6 +13,7 @@
 local g = require("@genoma")
 local apps = require("@genoma/apps")
 local mime = require("@genoma/mime")
+local installed = require("core/apps")
 local typography = require("core/typography")
 local theme = require("core/theme")
 local metrics_mod = require("core/metrics")
@@ -79,6 +80,16 @@ local ROLES: { Role } = {
 
 -- What is written changes the answers: every reading follows it.
 local changed = g.signal(0)
+local function read_again()
+    apps:refresh()
+    changed.value = g.untracked(function() return changed.value end) + 1
+end
+-- An application installed or removed while the shell runs is in the lists,
+-- or out of them, without a restart.
+g.effect(function()
+    local _ = installed.entries()
+    g.untracked(read_again)
+end)
 
 -- An application's icon as a file, or "".
 local function picture_of(id: string): string
@@ -273,6 +284,9 @@ function M.new(t: { [string]: any }): any
             picture = picture_of,
             on_choose = function(key: string) if key ~= "" then on_choose(key) end end,
         }
+        -- Read again as it opens too: a package's types are told
+        -- (mimeinfo.cache) some time after its application is there.
+        g.watch(function() return handle.open.value end, function(on: boolean) if on then read_again() end end)
         table.insert(dropdowns, handle)
         return node
     end
