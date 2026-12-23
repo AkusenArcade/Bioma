@@ -5,6 +5,18 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.107 — 2026-12-23
+
+**Update:** `yay -Syu`. On Stroma, 0.1.0-beta.21 comes with it: a new login after its update.
+
+### New
+- **Edit, in a screenshot's notification**: the picture opens in **Stigma, the suite's screenshot editor** (AUR: `stigma`). Arrows, rectangles, a pen, a highlighter, text, numbered steps, crop, blur, and a solid cover for passwords. Every mark can be moved, resized or removed until you save; the original is never touched. The action is there where Stigma is installed.
+- **Sinestesia 1.2.0 plays music** (AUR: `sinestesia`): files and folders, one song after the other without silence between, and the effects in the cover's colours if you like. The media cell and the media keys command it.
+
+### Fixed
+- **In Fitocromo 1.0.1 and Rizoma 1.4.1** a video's timeline follows the hand while it is dragged, and so does an enlarged picture in Fitocromo.
+- **On Stroma 0.1.0-beta.21** the monitors power off again after a program that kept them on is killed.
+
 ## 1.0.0-beta.106 — 2026-12-22
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.46. On Stroma, 0.1.0-beta.20 comes with it: a new login after its update.
