@@ -15,7 +15,7 @@
 --
 -- The last region drawn is offered again on its monitor (kept in
 -- $XDG_STATE_HOME/bioma/last-region.json, Akusen's request 2026-12-21):
--- Enter or a click inside it takes it, a drag inside moves it, a press
+-- Space or a click inside it takes it, a drag inside moves it, a press
 -- outside draws a new one.
 local g = require("@genoma")
 local theme = require("core/theme")
@@ -67,7 +67,7 @@ local function remember(output: string, x: number, y: number, w: number, h: numb
     }
 end
 
--- Each monitor's way to take the region it offers: Enter reaches the
+-- Each monitor's way to take the region it offers: Space reaches the
 -- selection surface holding the keyboard, which may be another monitor's
 -- than the one the region is offered on.
 local takers: { [string]: () -> boolean } = {}
@@ -77,7 +77,7 @@ function M.node(output: string, size: { width: number, height: number }): any
     local anchor = g.signal({ x = 0, y = 0 })
     local pointer = g.signal({ x = 0, y = 0 })
     local drawing = g.signal(false)
-    -- The last region, offered: shown as drawn, taken by Enter or a click.
+    -- The last region, offered: shown as drawn, taken by Space or a click.
     local offered = g.signal(false)
     -- Moving it: where the press was, and how far it has gone.
     local moving = g.signal(false)
@@ -174,7 +174,7 @@ function M.node(output: string, size: { width: number, height: number }): any
     local readout_height = 26 * m.factor
     local function figure(): string
         local size_words = string.format("%d × %d", math.floor(sel_w() + 0.5), math.floor(sel_h() + 0.5))
-        return if offered.value and not moving.value then size_words .. " · ENTER" else size_words
+        return if offered.value and not moving.value then size_words .. " · SPACE" else size_words
     end
     local function readout_width(): number
         return g.text_width {
@@ -276,7 +276,7 @@ function M.node(output: string, size: { width: number, height: number }): any
             end,
             on_key = function(name: string)
                 if name == "Escape" then capture.cancel_selection() end
-                if name == "Return" or name == "KP_Enter" then
+                if name == "space" then
                     if take() then return end
                     for _, other in takers do
                         if other() then return end
