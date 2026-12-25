@@ -232,17 +232,22 @@ end)
 function M.binds(): { any } return binds.value end
 function M.count(): number return #binds.value end
 
-function M.owner(key: string, except: string?): any
+-- Every bind of a combination, in the order they are read (the last is the
+-- one that answers), but the one being edited.
+local function takers(key: string, except: string?): { any }
     local text = files[config_path].text or ""
     local modifier = mod_key(text)
     local spelled = string.gsub(key, "^Mod%+", modifier .. "+")
     local norm = kdl.normalize(spelled)
-    local list = binds.value
-    for i = #list, 1, -1 do
-        local b = list[i]
-        if b.norm == norm and b.id ~= except then return b end
+    local out = {}
+    for _, b in binds.value do
+        if b.norm == norm and b.id ~= except then table.insert(out, b) end
     end
-    return nil
+    return out
+end
+function M.owner(key: string, except: string?): any
+    local list = takers(key, except)
+    return list[#list]
 end
 
 function M.keycaps(key: string): { string } return kdl.keycaps(key) end
@@ -265,7 +270,7 @@ end
 
 -- One write at a time. Bioma's own file through umbriel-include; any other
 -- checked beside itself, so its includes resolve as they will, then moved
--- over the file (or the file a link points to).
+-- over the file (or the file a link points to). `after` once it is there.
 local CHECKED = [[
 set -u
 target=$(readlink -f "$1")
@@ -279,7 +284,7 @@ else
     exit 1
 fi
 ]]
-local function write(path: string, text: string)
+local function write(path: string, text: string, after: (() -> ())?)
     if g.untracked(function() return busy.value end) then
         refused.value = "Still writing the last change."
         return
@@ -293,6 +298,7 @@ local function write(path: string, text: string)
         on_exit = function(code: number)
             busy.value = false
             refused.value = if code == 0 then "" else reason(said)
+            if code == 0 and after then after() end
         end,
     }
     p:write(text)
@@ -333,14 +339,50 @@ local function action_text(action: { name: string, args: { string } }): string
     return action.name .. " " .. table.concat(action.args, " ")
 end
 
-function M.add(key: string, action: { name: string, args: { string } }, title: string)
-    local file = open(M.main)
-    local text = file.text or "[keybinds]\n"
+local function added(text: string, key: string, action: { name: string, args: { string } }, title: string): string
     if not string.find("\n" .. text, "\n%s*%[keybinds%]") then text ..= "\n[keybinds]\n" end
     if string.sub(text, -1) ~= "\n" then text ..= "\n" end
     local line = quoted(to_umbriel(key)) .. " = " .. quoted(action_text(action))
     if title ~= "" then line ..= " # " .. string.gsub(title, "\n", " ") end
-    write(M.main, text .. line .. "\n")
+    return text .. line .. "\n"
+end
+function M.add(key: string, action: { name: string, args: { string } }, title: string)
+    write(M.main, added(open(M.main).text or "[keybinds]\n", key, action, title))
+end
+
+-- One write a file, the edits of each from its end back, so that each finds
+-- its place; the file the combination goes to first, and the others only
+-- once Umbriel has accepted it. What goes into Bioma's own file is taken
+-- out of config.toml by umbriel-include.
+function M.replace(key: string, bind: any?, new: any?)
+    local target = if bind then bind.file else M.main
+    local order, edits = { target }, { [target] = if bind then { bind } else {} } :: { [string]: { any } }
+    for _, b in takers(key, if bind then bind.id else nil) do
+        if not (target == M.main and b.file == config_path) then
+            if not edits[b.file] then
+                edits[b.file] = {}
+                table.insert(order, b.file)
+            end
+            table.insert(edits[b.file], b)
+        end
+    end
+    local texts = {}
+    for _, path in order do
+        local text = open(path).text or "[keybinds]\n"
+        table.sort(edits[path], function(a: any, b: any) return a.line_start > b.line_start end)
+        for _, b in edits[path] do if not current(b) then return end end
+        for _, b in edits[path] do
+            text = if bind and b.id == bind.id then string.sub(text, 1, b.key_start - 1) .. quoted(to_umbriel(key)) .. string.sub(text, b.key_end)
+                else string.sub(text, 1, b.line_start - 1) .. string.sub(text, b.line_end + 1)
+        end
+        if path == target and new then text = added(text, key, new.action, new.title) end
+        texts[path] = text
+    end
+    local function next_one()
+        local path = table.remove(order, 1)
+        if path then write(path, texts[path], next_one) end
+    end
+    next_one()
 end
 
 -- ---- What a new bind can do -------------------------------------------------

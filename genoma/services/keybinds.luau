@@ -5,8 +5,10 @@
 -- (keybinds_stroma). All four answer the same: `binds()` in the order the compositor reads them,
 -- each with `id`, `file`, `key` (niri's spelling, "Mod+Shift+Space"),
 -- `label`, `caps`, `norm` and `shadowed`, and `fixed` when it is read but
--- cannot be rewritten here; `owner`, `rekey`, `remove`, `add`, `actions`
--- and `spawn_of`, `busy` and `error`; `main`, the file a new bind goes to;
+-- cannot be rewritten here; `owner`, `rekey`, `remove`, `add`, `replace`
+-- (a combination given to a bind, or to a new one, and taken from whatever
+-- has it: the giving first, so that one refused takes nothing away),
+-- `actions` and `spawn_of`, `busy` and `error`; `main`, the file a new bind goes to;
 -- `group`, the picker's heading for the compositor's own actions; and
 -- `where`, a line saying what the page reads and writes.
 --
@@ -34,6 +36,7 @@ function M.error(): string return "" end
 function M.rekey(_bind: any, _key: string) end
 function M.remove(_bind: any) end
 function M.add(_key: string, _action: any, _title: string) end
+function M.replace(_key: string, _bind: any?, _new: any?) end
 function M.actions(): { string } return {} end
 function M.ask_actions() end
 function M.spawn_of(_entry: any): any return nil end

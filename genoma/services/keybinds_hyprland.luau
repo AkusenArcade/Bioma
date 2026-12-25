@@ -192,14 +192,19 @@ end)
 function M.binds(): { any } return binds.value end
 function M.count(): number return #binds.value end
 
-function M.owner(key: string, except: string?): any
+-- Every bind of a combination, in the order they are read (the last is the
+-- one that answers), but the one being edited.
+local function takers(key: string, except: string?): { any }
     local norm = kdl.normalize(key)
-    local list = binds.value
-    for i = #list, 1, -1 do
-        local b = list[i]
-        if b.norm == norm and b.id ~= except then return b end
+    local out = {}
+    for _, b in binds.value do
+        if b.norm == norm and b.id ~= except then table.insert(out, b) end
     end
-    return nil
+    return out
+end
+function M.owner(key: string, except: string?): any
+    local list = takers(key, except)
+    return list[#list]
 end
 
 function M.keycaps(key: string): { string } return kdl.keycaps(key) end
@@ -267,15 +272,38 @@ end
 ]]
 
 -- Only commands: Hyprland's other actions are Lua calls, not words.
-function M.add(key: string, action: { name: string, args: { string } }, title: string)
+local function added(text: string, key: string, action: { name: string, args: { string } }, title: string): string?
     if action.name ~= "spawn" then
         refused.value = "Hyprland binds only commands here."
-        return
+        return nil
     end
-    local text = file.text or HEAD
     if string.sub(text, -1) ~= "\n" then text ..= "\n" end
     local options = if title ~= "" then string.format(", { description = %q }", title) else ""
-    write(text .. string.format("bind(%q, %q%s)\n", to_hyprland(key), spawn.command_line(action.args), options))
+    return text .. string.format("bind(%q, %q%s)\n", to_hyprland(key), spawn.command_line(action.args), options)
+end
+function M.add(key: string, action: { name: string, args: { string } }, title: string)
+    local text = added(file.text or HEAD, key, action, title)
+    if text then write(text) end
+end
+
+-- A bind of hyprland.lua's gives way by itself: the file's `bind` takes the
+-- key off it first. One of the file's own is its line taken out, from the
+-- end back, so that each edit finds its place.
+function M.replace(key: string, bind: any?, new: any?)
+    local edits = if bind then { bind } else {}
+    for _, b in takers(key, if bind then bind.id else nil) do
+        if not b.fixed then table.insert(edits, b) end
+    end
+    table.sort(edits, function(a: any, b: any) return a.line_start > b.line_start end)
+    local text: string? = file.text or HEAD
+    for _, b in edits do if not current(b) then return end end
+    for _, b in edits do
+        local t = text :: string
+        text = if bind and b.id == bind.id then string.sub(t, 1, b.key_start - 1) .. to_hyprland(key) .. string.sub(t, b.key_end)
+            else string.sub(t, 1, b.line_start - 1) .. string.sub(t, b.line_end + 1)
+    end
+    if new then text = added(text :: string, key, new.action, new.title) end
+    if text then write(text) end
 end
 
 function M.actions(): { string } return {} end

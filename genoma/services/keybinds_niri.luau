@@ -55,16 +55,21 @@ end)
 function M.binds(): { any } return binds.value end
 function M.count(): number return #binds.value end
 
+-- Every bind of a combination, in the order they are read (the last is the
+-- one that answers), but the one being edited.
+local function takers(key: string, except: string?): { any }
+    local norm = kdl.normalize(key)
+    local out = {}
+    for _, b in binds.value do
+        if b.norm == norm and b.id ~= except then table.insert(out, b) end
+    end
+    return out
+end
 -- The bind that answers a combination, leaving out the one being edited,
 -- which may keep its own key.
 function M.owner(key: string, except: string?): any
-    local norm = kdl.normalize(key)
-    local list = binds.value
-    for i = #list, 1, -1 do
-        local b = list[i]
-        if b.norm == norm and b.id ~= except then return b end
-    end
-    return nil
+    local list = takers(key, except)
+    return list[#list]
 end
 
 function M.keycaps(key: string): { string } return kdl.keycaps(key) end
@@ -97,16 +102,50 @@ function M.remove(bind: any)
 end
 -- A new bind goes into niri's own file, at the end of its block: the one
 -- file here nothing else rewrites.
+local function added(text: string, key: string, action: { name: string, args: { string } }, title: string): string
+    local scanned = kdl.scan(text)
+    local last = nil
+    for _, item in scanned.items do if item.kind == "bind" then last = item end end
+    return kdl.with_added(text, scanned.block, kdl.line(key, action, title), last)
+end
 function M.add(key: string, action: { name: string, args: { string } }, title: string)
     local text = niri_config.text_of(M.main)
     if not text then
         niri_config.set_error("niri's configuration could not be read.")
         return
     end
-    local scanned = kdl.scan(text)
-    local last = nil
-    for _, item in scanned.items do if item.kind == "bind" then last = item end end
-    commit(M.main, kdl.with_added(text, scanned.block, kdl.line(key, action, title), last))
+    commit(M.main, added(text, key, action, title))
+end
+
+-- One write a file, since niri refuses a key bound twice in one: the edits
+-- of a file from its end back, so that each finds its place. The file the
+-- combination goes to is written first, and one niri refuses drops the rest.
+function M.replace(key: string, bind: any?, new: any?)
+    local target = if bind then bind.file else M.main
+    local order, edits = { target }, { [target] = if bind then { bind } else {} } :: { [string]: { any } }
+    for _, b in takers(key, if bind then bind.id else nil) do
+        if not edits[b.file] then
+            edits[b.file] = {}
+            table.insert(order, b.file)
+        end
+        table.insert(edits[b.file], b)
+    end
+    local texts = {}
+    for _, file in order do
+        local text = niri_config.text_of(file)
+        if not text then
+            niri_config.set_error("niri's configuration could not be read.")
+            return
+        end
+        table.sort(edits[file], function(a: any, b: any) return a.start > b.start end)
+        for _, b in edits[file] do if not current(b) then return end end
+        for _, b in edits[file] do
+            text = if b == bind then kdl.with_key(text, b, key) else kdl.without(text, b)
+        end
+        if file == target and new then text = added(text, key, new.action, new.title) end
+        texts[file] = text
+    end
+    for _, file in order do commit(file, texts[file]) end
 end
 
 -- ---- What a new bind can do -------------------------------------------------

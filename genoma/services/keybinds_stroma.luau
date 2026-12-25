@@ -122,14 +122,19 @@ end)
 function M.binds(): { any } return binds.value end
 function M.count(): number return #binds.value end
 
-function M.owner(key: string, except: string?): any
+-- Every bind of a combination, in the order they are read (the last is the
+-- one that answers), but the one being edited.
+local function takers(key: string, except: string?): { any }
     local norm = kdl.normalize(key)
-    local list = binds.value
-    for i = #list, 1, -1 do
-        local b = list[i]
-        if b.norm == norm and b.id ~= except then return b end
+    local out = {}
+    for _, b in binds.value do
+        if b.norm == norm and b.id ~= except then table.insert(out, b) end
     end
-    return nil
+    return out
+end
+function M.owner(key: string, except: string?): any
+    local list = takers(key, except)
+    return list[#list]
 end
 
 function M.keycaps(key: string): { string } return kdl.keycaps(key) end
@@ -147,8 +152,8 @@ local refused = g.signal("")
 function M.busy(): boolean return busy.value end
 function M.error(): string return refused.value end
 
--- One change at a time, Stroma's own command.
-local function change(words: { string })
+-- One change at a time, Stroma's own command; `after` once it is made.
+local function change(words: { string }, after: (() -> ())?)
     if g.untracked(function() return busy.value end) then
         refused.value = "Still writing the last change."
         return
@@ -164,6 +169,7 @@ local function change(words: { string })
             busy.value = false
             refused.value = if code == 0 then "" elseif #said > 0 then "Stroma refused it: " .. said[1] else "Stroma refused it."
             ask()
+            if code == 0 and after then after() end
         end,
     }
 end
@@ -179,11 +185,29 @@ local function action_text(action: { name: string, args: { string } }): string
     return action.name .. " " .. table.concat(action.args, " ")
 end
 
-function M.add(key: string, action: { name: string, args: { string } }, title: string)
+local function bind_words(key: string, action: { name: string, args: { string } }, title: string): { string }
     local words = { "bind", OWN_FILE, key, action_text(action) }
     local t = string.match(string.gsub(title, "\n", " "), "^%s*(.-)%s*$") or ""
     if t ~= "" then table.insert(words, t) end
-    change(words)
+    return words
+end
+function M.add(key: string, action: { name: string, args: { string } }, title: string) change(bind_words(key, action, title)) end
+
+-- Stroma takes the combination from the file it writes in by itself (`bind`
+-- from config.toml too), and a key of its own (no file) gives way to a
+-- file's: taken away it would be written down as "none", for nothing.
+function M.replace(key: string, bind: any?, new: any?)
+    local others = {}
+    for _, b in takers(key, if bind then bind.id else nil) do
+        local dropped = if bind then b.file == (if bind.file ~= "" then bind.file else config_path)
+            else b.file == M.main or b.file == config_path
+        if b.file ~= "" and not dropped then table.insert(others, b) end
+    end
+    local function next_one()
+        local b = table.remove(others, 1)
+        if b then change({ "unbind", b.file, b.key }, next_one) end
+    end
+    change(if bind then { "rebind", bind.file, bind.key, key } else bind_words(key, new.action, new.title), next_one)
 end
 
 -- ---- What a new bind can do -------------------------------------------------

@@ -14,8 +14,9 @@
 -- without one the mouse is only the hand on the page. While the field
 -- listens the compositor's own shortcuts stand aside, or pressing a combination that
 -- is taken would do what it is taken for. A taken combination is refused
--- where it was pressed, saying by what; Escape leaves the bind as it was,
--- and the cross that replaces the pencil removes it.
+-- where it was pressed, saying by what, with REPLACE beside it: pressed, the
+-- combination changes hands, and what had it is left without. Escape leaves
+-- the bind as it was, and the cross that replaces the pencil removes it.
 --
 -- A new shortcut starts from what it does: the dashed chip opens a picker
 -- on a thread (the cells first, then the compositor's own actions, then the
@@ -197,6 +198,20 @@ function M.new(t: { [string]: any }): any
         local b = bind_of(id)
         stop()
         if b then keybinds.remove(b) end
+    end
+
+    -- The combination refused, given all the same: what had it loses it.
+    local function replace()
+        local combination = g.untracked(function() return refused.value end)
+        local which = g.untracked(function() return recording.value end)
+        if combination == "" or g.untracked(keybinds.busy) then return end
+        if which == "new" then
+            keybinds.replace(combination, nil, g.untracked(function() return adding.value end))
+        else
+            local b = bind_of(which)
+            if b then keybinds.replace(combination, b, nil) end
+        end
+        stop()
     end
 
     -- A combination heard in full: refused if it is taken by anything but
@@ -421,6 +436,7 @@ function M.new(t: { [string]: any }): any
     local function row(r: () -> any): any
         local hovered = g.signal(false)
         local slot_hovered = g.signal(false)
+        local replace_hovered = g.signal(false)
         local function live(): boolean return recording.value == r().id end
         local function is_new(): boolean return r().id == "new" end
         local function refusing(): boolean return refused.value ~= "" and #held.value == 0 end
@@ -521,6 +537,26 @@ function M.new(t: { [string]: any }): any
                         rim_bottom = CLEAR,
                     },
                 },
+            },
+            -- Taken, and wanted here all the same.
+            g.capsule {
+                present = function() return live() and refusing() end,
+                role = "button",
+                name = "Replace",
+                height = function() return 22 * f() end,
+                padding_x = function() return 10 * f() end,
+                align = "center",
+                justify = "center",
+                radius = function() return 11 * f() end,
+                fill = function() return colour.alpha(theme.alert(), if replace_hovered.value then 0.24 else 0.12) end,
+                rim_top = CLEAR,
+                rim_bottom = CLEAR,
+                transition = { fill = "colour" },
+                on_hover = function(on: boolean) replace_hovered.value = on end,
+                on_click = function()
+                    if not swallowed then replace() end
+                end,
+                meta("REPLACE", theme.alert),
             },
             -- The trash, under the hand, as on the other pages' rows: the
             -- cross a listening field shows was the only way to remove a
@@ -832,6 +868,7 @@ function M.new(t: { [string]: any }): any
             g.text {
                 text = function()
                     if keybinds.error() ~= "" then return keybinds.error() end
+                    if listening() and refused.value ~= "" then return "Replace takes it from " .. refused_by.value end
                     if listening() then return "Keys, or the mouse with a modifier · Esc leaves it" end
                     if picking.value then return "Enter takes the first" end
                     if hovered_file.value ~= "" then return short_path(hovered_file.value) end
