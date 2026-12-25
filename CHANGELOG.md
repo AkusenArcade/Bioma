@@ -5,6 +5,16 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.112 — 2026-12-26
+
+**Update:** `yay -Syu`. On Stroma, take 0.1.0-beta.24 with it and log in again.
+
+### New
+- **A key already taken can be replaced.** Settings → Keybinds only refused it: now REPLACE stands beside the refusal, and the line at the foot says what loses the key. If the compositor refuses the change, nothing is taken away.
+
+### Changed
+- **Space takes the region offered again** in a capture, where Enter did. A click inside it still does.
+
 ## 1.0.0-beta.111 — 2026-12-25
 
 **Update:** `yay -Syu`. To record the screen on an NVIDIA card, install `wf-recorder` too: `sudo pacman -S wf-recorder`.
