@@ -644,78 +644,168 @@ end
 --
 -- No audio (PRD §9.6), H.264, written to a temporary directory and moved
 -- into place only when the user saves: a discarded recording leaves nothing
--- among their files. wl-screenrec takes an output or a region, never a
+-- among their files. The recorders take an output or a region, never a
 -- window.
+--
+-- wl-screenrec first: it encodes on the card through VAAPI, and leaves the
+-- pointer out. NVIDIA's driver has no VAAPI encoder, and there it ends as
+-- soon as it starts, so wf-recorder follows, on NVENC and then on the
+-- processor (it draws the pointer: it has no switch for it). The one that
+-- worked is the first tried from then on.
 
 local temporary = runtime .. "/bioma-capture"
 local recorder: any = nil
 local counting: any = nil
 
-local function start_recorder(target: { string })
+local stopping = false
+local working = 1 -- the first of RECORDERS worth trying
+
+-- capture.codec, as wf-recorder's encoders are called.
+local NVENC = { avc = "h264_nvenc", hevc = "hevc_nvenc", av1 = "av1_nvenc" }
+local SOFTWARE = { avc = "libx264", hevc = "libx265", av1 = "libsvtav1" }
+
+-- capture.bitrate is wl-screenrec's, in bytes ("5 MB"); ffmpeg's is in bits.
+local function bits_per_second(): number
+    local amount, unit = string.match(tostring(config.get("capture.bitrate", "5 MB")), "^%s*([%d%.]+)%s*(%a?)")
+    local scale = ({ k = 1e3, m = 1e6, g = 1e9 } :: { [string]: number })[string.lower(unit or "")] or 1
+    local bits = (tonumber(amount) or 0) * scale * 8
+    return if bits > 0 then math.floor(bits) else 40000000
+end
+
+type Target = { output: string?, region: string?, resolution: string? }
+
+local function wl_screenrec(file: string, target: Target): { string }
+    local command = { "wl-screenrec", "--filename", file,
+        "--codec", config.get("capture.codec", "avc"),
+        "--max-fps", tostring(config.get("capture.fps", 60)),
+        "--bitrate", config.get("capture.bitrate", "5 MB"),
+        "--no-cursor" }
+    local function add(flag: string, value: string?)
+        if value and value ~= "" then
+            table.insert(command, flag)
+            table.insert(command, value)
+        end
+    end
+    add("-o", target.output)
+    add("-g", target.region)
+    add("--encode-resolution", target.resolution)
+    return command
+end
+
+local function wf_recorder(encoders: { [string]: string }): (string, Target) -> { string }
+    return function(file, target)
+        local command = { "wf-recorder", "-y", "-f", file,
+            "-c", encoders[config.get("capture.codec", "avc")] or encoders.avc,
+            "-x", "yuv420p",
+            "-r", tostring(config.get("capture.fps", 60)),
+            "-p", string.format("b=%d", bits_per_second()),
+            -- Even sides, as `encode_resolution` gives the other one.
+            "-F", "crop=trunc(iw/2)*2:trunc(ih/2)*2" }
+        if target.output and target.output ~= "" then
+            table.insert(command, "-o")
+            table.insert(command, target.output)
+        end
+        if target.region then
+            table.insert(command, "-g")
+            table.insert(command, target.region)
+        end
+        return command
+    end
+end
+
+local RECORDERS = { wl_screenrec, wf_recorder(NVENC), wf_recorder(SOFTWARE) }
+
+local function stop_counting()
+    if counting then counting:stop() end
+    counting = nil
+end
+
+-- Said where it can be seen: a failure only on the log looked like RECORD
+-- doing nothing.
+local function recording_failed(reason: string, title: string, body: string)
+    fail(reason)
+    pending_video.value = ""
+    g.process { command = { "notify-send", "--app-name=Bioma", "--icon=video-x-generic", title, body } }
+end
+
+-- The recorder at `index`, and on its failure the next. `installed`: whether
+-- one before it was there to be run.
+local function try_recorder(index: number, file: string, target: Target, installed: boolean)
+    local command = { "sh", "-c", 'mkdir -p "$1" && shift && exec "$@"', "record", temporary }
+    for _, a in RECORDERS[index](file, target) do table.insert(command, a) end
+    elapsed.value = 0
+    counting = g.timer {
+        every = 1,
+        on_tick = function()
+            elapsed.value += 1
+            emit("second", elapsed.value)
+        end,
+    }
+    -- Its last words, which are why it failed.
+    local said: { string } = {}
+    recorder = g.process {
+        command = command,
+        on_error_line = function(line: string)
+            table.insert(said, line)
+            if #said > 8 then table.remove(said, 1) end
+        end,
+        on_exit = function(code: number)
+            recorder = nil
+            stop_counting()
+            -- SIGINT is how a recording ends: 130 (or 2), not a failure.
+            if code == 0 or code == 130 or code == 2 then
+                working = index
+                recording.value = false
+                return
+            end
+            -- 127 is sh finding no such program: both are optional.
+            local present = installed or code ~= 127
+            if code ~= 127 then
+                print(string.format("Capture: %s failed (%d): %s", command[6], code, table.concat(said, " | ")))
+            end
+            -- One that failed after running a while was working: starting
+            -- another over its file would lose what it had.
+            if not stopping and elapsed.value < 3 and index < #RECORDERS then
+                try_recorder(index + 1, file, target, present)
+                return
+            end
+            recording.value = false
+            if present then
+                recording_failed("recording failed (" .. code .. ")", "Screen recording failed",
+                    "On an NVIDIA card it needs wf-recorder. The reason is in the log: journalctl --user -t bioma")
+            else
+                recording_failed("screen recording needs wl-screenrec or wf-recorder", "Screen recording needs a recorder",
+                    "Install wf-recorder, or wl-screenrec from the AUR (AMD and Intel cards), then record again.")
+            end
+        end,
+    }
+end
+
+local function start_recorder(target: Target)
     if recording.value or pending_video.value ~= "" then return end
     last_error.value = ""
     elapsed.value = 0
+    stopping = false
     local file = temporary .. "/recording-" .. timestamp() .. ".mp4"
     pending_video.value = file
     settle_then(function()
-        local command = { "sh", "-c", 'mkdir -p "$1" && shift && exec "$@"', "record", temporary,
-            "wl-screenrec", "--filename", file,
-            "--codec", config.get("capture.codec", "avc"),
-            "--max-fps", tostring(config.get("capture.fps", 60)),
-            "--bitrate", config.get("capture.bitrate", "5 MB"),
-            "--no-cursor" }
-        for _, a in target do table.insert(command, a) end
         recording.value = true
-        counting = g.timer {
-            every = 1,
-            on_tick = function()
-                elapsed.value += 1
-                emit("second", elapsed.value)
-            end,
-        }
-        recorder = g.process {
-            command = command,
-            on_exit = function(code: number)
-                recording.value = false
-                recorder = nil
-                if counting then counting:stop() end
-                counting = nil
-                -- SIGINT is how a recording ends: 130 (or 2), not a failure.
-                -- 127 is sh finding no wl-screenrec. The package leaves it
-                -- optional, so its absence is said where it can be seen: a
-                -- failure only on the log looked like RECORD doing nothing.
-                if code == 127 then
-                    fail("screen recording needs wl-screenrec (AUR)")
-                    pending_video.value = ""
-                    g.process { command = { "notify-send", "--app-name=Bioma", "--icon=video-x-generic",
-                        "Screen recording needs wl-screenrec",
-                        "Install it from the AUR (wl-screenrec), then record again." } }
-                elseif code ~= 0 and code ~= 130 and code ~= 2 then
-                    fail("recording failed (" .. code .. ")")
-                    pending_video.value = ""
-                end
-            end,
-        }
+        try_recorder(working, file, target, false)
     end)
 end
 
 function M.record_region(region: string)
-    local target = { "-g", region }
-    local resolution = M.encode_resolution(region, scale_for_region(region))
-    if resolution ~= "" then
-        table.insert(target, "--encode-resolution")
-        table.insert(target, resolution)
-    end
-    start_recorder(target)
+    start_recorder { region = region, resolution = M.encode_resolution(region, scale_for_region(region)) }
 end
 
 function M.record_output(output: string?)
-    start_recorder(if output and output ~= "" then { "-o", output } else {})
+    start_recorder { output = output }
 end
 
--- wl-screenrec finalises the container on SIGINT; killed outright the file
+-- The recorders finalise the container on SIGINT; killed outright the file
 -- has no moov atom and does not play.
 function M.stop_recording()
+    stopping = true
     if recorder then recorder:signal(2) end
 end
 

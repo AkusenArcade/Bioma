@@ -382,7 +382,8 @@ second table is left to you as well.
 | whisper.cpp, its model, python-evdev | `whisper-cpp`, `ggml-vulkan`, AUR `whisper.cpp-model-large-v3-turbo-q5_0`, `python-evdev` | dictation — see [Dictation](#dictation). The model alone is 547 MB. `python-evdev` alone is what lets the emoji cell paste; without it the emoji is left on the clipboard |
 | GNOME Online Accounts | `gnome-online-accounts`, `gnome-online-accounts-gtk` | the clock's calendars from Google, Microsoft, Nextcloud and WebDAV accounts; the second adds an account outside GNOME Settings. iCalendar feeds need neither |
 | GameMode | `gamemode` | performance mode coming on by itself while a game runs |
-| wl-screenrec | AUR `wl-screenrec` | screen recording in the capture cell (VAAPI). Without it the cell still takes screenshots and reads text, and a notification says what RECORD needs |
+| wl-screenrec | AUR `wl-screenrec` | screen recording in the capture cell, on AMD and Intel cards (VAAPI) |
+| wf-recorder | `wf-recorder` | the same on NVIDIA cards (NVENC, else the processor), and wherever wl-screenrec fails. Without either the cell still takes screenshots and reads text, and a notification says what RECORD needs |
 | Business Network Wizard | AUR `business-network-wizard` | a company network — NTLM proxy, VPN, 802.1X Wi-Fi, shares, printers. When it is installed the connectivity cell's proxy well offers COMPANY NETWORK, which opens it |
 
 ## Install

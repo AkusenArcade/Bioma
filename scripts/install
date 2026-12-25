@@ -222,7 +222,9 @@ want_part "$([ -w /dev/uinput ] && echo yes)" "/dev/uinput" \
     "dictation: pasting; without it the text stays on the clipboard" \
     "packaging/system/70-bioma-uinput.rules into /etc/udev/rules.d"
 want_part "$(has wl-screenrec)" "wl-screenrec" \
-    "screen recording in the capture cell" "AUR wl-screenrec"
+    "screen recording in the capture cell, on AMD and Intel cards" "AUR wl-screenrec"
+want_part "$(has wf-recorder)" "wf-recorder" \
+    "screen recording in the capture cell, on NVIDIA cards" "wf-recorder"
 want_part "$(has bnw)" "network wizard" \
     "company network setup, from the connectivity cell" "AUR business-network-wizard"
 
