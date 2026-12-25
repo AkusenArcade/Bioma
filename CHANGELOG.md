@@ -5,6 +5,17 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.111 — 2026-12-25
+
+**Update:** `yay -Syu`. To record the screen on an NVIDIA card, install `wf-recorder` too: `sudo pacman -S wf-recorder`.
+
+### Fixed
+- **NVIDIA cards in the vitals cell:** load, clock, temperature and video memory, read through the driver's own library. Only AMD and Intel cards were seen. On a laptop with two cards the integrated one stays the one shown, so that the NVIDIA card can sleep; `vitals.gpu_card` chooses another.
+- **Screen recording on NVIDIA cards.** It closed as soon as it started: wl-screenrec encodes through VAAPI, which NVIDIA's driver does not offer. When it fails, `wf-recorder` now takes its place, on the card (NVENC) or else on the processor. The pointer is in the picture with it.
+- **A recording that fails says so** in a notification, and why in the log (`journalctl --user -t bioma`).
+
+These were written without an NVIDIA card to try them on: reports are welcome.
+
 ## 1.0.0-beta.110 — 2026-12-24
 
 **Update:** `yay -Syu`.
