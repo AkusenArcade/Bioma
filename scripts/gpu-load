@@ -3,8 +3,9 @@
 
     gpu-load /sys/class/drm/cardN/device
 
-amdgpu writes its load in `gpu_busy_percent`; Intel's drivers (i915, xe) do
-not. They write what each client used in the client's fdinfo instead
+amdgpu writes its load in `gpu_busy_percent`; Intel's drivers (i915, xe) and
+NVIDIA's do not. NVIDIA's is asked through NVML, the library `nvidia-smi`
+itself reads (nvidia-utils). Intel's write what each client used in the client's fdinfo instead
 (Documentation/gpu/drm-usage-stats.rst): nanoseconds on an engine
 (`drm-engine-<class>`, i915) or engine cycles against the card's own
 timestamp (`drm-cycles-<class>` / `drm-total-cycles-<class>`, xe). This adds
@@ -16,6 +17,11 @@ It samples when asked: one line on stdin, one line out,
     <busy %> <clock MHz> <lowest MHz> <highest MHz>
 
 the load being the busiest engine class, the clock 0 when it is not known.
+For an NVIDIA card four more follow, which sysfs has no file for either:
+
+    <°C> <critical °C> <VRAM used MiB> <VRAM total MiB>
+
+each 0 when the card does not say. Without NVML it ends with status 1.
 The first answer is 0: a load is a difference between two readings.
 
 Looking through every process's descriptors for the card's is the costly
@@ -23,6 +29,7 @@ part, so it is done every few samples; in between only the descriptors
 already found are read again. A client that starts is counted a few
 samples late, never wrongly.
 """
+import ctypes
 import glob
 import os
 import sys
@@ -135,6 +142,63 @@ def load(before, after, seconds):
     shares = [b / max(1, capacity.get(cls, 1)) for cls, b in busy.items()]
     return max(0.0, min(1.0, max(shares, default=0.0))) * 100
 
+
+class Utilization(ctypes.Structure):
+    _fields_ = [("gpu", ctypes.c_uint), ("memory", ctypes.c_uint)]
+
+
+class Memory(ctypes.Structure):
+    _fields_ = [("total", ctypes.c_ulonglong), ("free", ctypes.c_ulonglong), ("used", ctypes.c_ulonglong)]
+
+
+def nvidia():
+    """Answers for an NVIDIA card, until stdin closes."""
+    GRAPHICS_CLOCK = 0  # nvmlClockType_t
+    GPU_SENSOR = 0  # nvmlTemperatureSensors_t
+    SLOWDOWN = 1  # nvmlTemperatureThresholds_t
+    try:
+        nvml = ctypes.CDLL("libnvidia-ml.so.1")
+    except OSError as e:
+        sys.exit(f"gpu-load: no NVML: {e}")
+    card = ctypes.c_void_p()
+
+    def ask(name, value, *args):
+        """One figure through its out parameter, None where the card has none."""
+        function = getattr(nvml, name, None)
+        if function is None or function(card, *args, ctypes.byref(value)) != 0:
+            return None
+        return value
+
+    def whole(name, *args):
+        value = ask(name, ctypes.c_uint(), *args)
+        return value.value if value else 0
+
+    for _ in sys.stdin:
+        if not card:
+            # Asking a sleeping card wakes it: it is left alone until
+            # something else does.
+            if read(os.path.join(device, "power/runtime_status")) == "suspended":
+                print("0 0 0 0 0 0 0 0", flush=True)
+                continue
+            status = nvml.nvmlInit_v2()
+            if status == 0:
+                status = nvml.nvmlDeviceGetHandleByPciBusId_v2(pdev.encode(), ctypes.byref(card))
+            if status != 0:
+                sys.exit(f"gpu-load: NVML error {status}")
+        use = ask("nvmlDeviceGetUtilizationRates", Utilization())
+        memory = ask("nvmlDeviceGetMemoryInfo", Memory())
+        print(use.gpu if use else 0,
+              whole("nvmlDeviceGetClockInfo", GRAPHICS_CLOCK), 0,
+              whole("nvmlDeviceGetMaxClockInfo", GRAPHICS_CLOCK),
+              whole("nvmlDeviceGetTemperature", GPU_SENSOR),
+              whole("nvmlDeviceGetTemperatureThreshold", SLOWDOWN),
+              memory.used >> 20 if memory else 0,
+              memory.total >> 20 if memory else 0, flush=True)
+
+
+if os.path.basename(os.path.realpath(os.path.join(device, "driver"))) == "nvidia":
+    nvidia()
+    sys.exit()
 
 paths = []
 previous = {}

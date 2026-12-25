@@ -131,7 +131,8 @@ end
 --
 -- Every figure a sysfs read on AMD. Intel's cards (i915, xe) write no load
 -- in sysfs: there `scripts/gpu-load` adds up what each client used, from
--- its fdinfo, and reads the clock, once a sample. Utilisation and clock
+-- its fdinfo, and reads the clock, once a sample. NVIDIA's writes nothing
+-- there at all: the same helper asks NVML. Utilisation and clock
 -- stay separate: a card at 30% can sit at full clock, and the cell says
 -- one as colour and the other as rotation. The load is the busy time
 -- weighed by the clock (`M.gpu_percent`).
@@ -178,8 +179,13 @@ local function read_gpu_clock(text: string)
     end
 end
 
--- Intel: the helper answers each line it is sent with
--- "<busy %> <clock MHz> <lowest MHz> <highest MHz>".
+-- The graphics card's temperature, °C; the critical point 0 when unsaid.
+local gpu_temperature = g.signal(0)
+local gpu_temperature_critical = g.signal(0)
+
+-- Intel and NVIDIA: the helper answers each line it is sent with
+-- "<busy %> <clock MHz> <lowest MHz> <highest MHz>", and for NVIDIA also
+-- "<°C> <critical °C> <VRAM used MiB> <VRAM total MiB>".
 local gpu_helper: any = nil
 local function read_helper(line: string)
     local busy, mhz, low, high = string.match(line, "^(%d+)%s+(%d+)%s+(%d+)%s+(%d+)")
@@ -194,6 +200,13 @@ local function read_helper(line: string)
     -- An Intel card idling in RC6 reports no clock at all: asleep, unless
     -- the load says it worked since the last sample.
     gpu_asleep.value = current == 0 and gpu_percent.value == 0
+    local degrees, critical, used, total = string.match(line, "^%d+%s+%d+%s+%d+%s+%d+%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)")
+    if degrees then
+        gpu_temperature.value = tonumber(degrees) or 0
+        gpu_temperature_critical.value = tonumber(critical) or 0
+        vram_used.value = tonumber(used) or 0
+        vram_total.value = tonumber(total) or 0
+    end
 end
 
 local function sample_gpu()
@@ -223,9 +236,8 @@ local cpu_temperature = g.signal(0) -- °C
 -- point it reports (`junction` on AMD), else its `edge`, else its first;
 -- and the point it calls critical, where it says one. Read with the rest,
 -- for the game session cell (CELLS.md §24).
+-- NVIDIA's comes with its load (`read_helper`).
 local gpu_temperature_file: any = nil
-local gpu_temperature = g.signal(0) -- °C
-local gpu_temperature_critical = g.signal(0) -- °C, 0 when unsaid
 local function sample_gpu_temperature()
     local value = tonumber(trim(gpu_temperature_file:read() or ""))
     if value then gpu_temperature.value = value / 1000 end
@@ -315,9 +327,12 @@ sample()
 -- Picking by index is wrong: card0 here is a 512 MB integrated GPU and card1
 -- the 17 GB discrete one. A card that writes its load (amdgpu) before one
 -- whose load is added up from its clients (i915, xe, the integrated GPU of
--- a laptop that has nothing else); among them the largest VRAM wins. The
+-- a laptop that has nothing else); among them the largest VRAM wins. An
+-- NVIDIA card comes first where the machine starts on it (`boot_vga`: a
+-- desktop, or a laptop switched to it) and last otherwise: beside an
+-- integrated GPU it sleeps, and asking it would keep it awake. The
 -- configuration overrides.
-local MEASURED = { i915 = true, xe = true }
+local MEASURED = { i915 = true, xe = true, nvidia = true }
 do
     local found = {}
     g.process {
@@ -325,12 +340,14 @@ do
             .. "case \"${c##*/}\" in *-*) continue;; esac; d=\"$c/device\"; "
             .. "drv=$(basename \"$(readlink -f \"$d/driver\")\"); "
             .. "busy=0; [ -e \"$d/gpu_busy_percent\" ] && busy=1; "
-            .. "printf '%s %s %s %s\\n' \"$d\" \"$(cat \"$d/mem_info_vram_total\" 2>/dev/null || echo 0)\" \"$busy\" \"$drv\"; "
+            .. "printf '%s %s %s %s %s\\n' \"$d\" \"$(cat \"$d/mem_info_vram_total\" 2>/dev/null || echo 0)\" \"$busy\" \"$drv\" "
+            .. "\"$(cat \"$d/boot_vga\" 2>/dev/null || echo 0)\"; "
             .. "done" },
         on_line = function(line: string)
-            local path, vram, busy, driver = string.match(line, "^(%S+)%s+(%d+)%s+(%d)%s+(%S+)")
+            local path, vram, busy, driver, boot = string.match(line, "^(%S+)%s+(%d+)%s+(%d)%s+(%S+)%s+(%d)")
             if path and (busy == "1" or MEASURED[driver]) then
-                table.insert(found, { path = path, vram = tonumber(vram) or 0, sysfs = busy == "1" })
+                local rank = if driver == "nvidia" then (if boot == "1" then 3 else 0) elseif busy == "1" then 2 else 1
+                table.insert(found, { path = path, vram = tonumber(vram) or 0, sysfs = busy == "1", rank = rank })
             end
         end,
         on_exit = function()
@@ -343,7 +360,7 @@ do
                 end
             else
                 for _, c in found do
-                    if (c.sysfs and not chosen.sysfs) or (c.sysfs == chosen.sysfs and c.vram > chosen.vram) then chosen = c end
+                    if c.rank > chosen.rank or (c.rank == chosen.rank and c.vram > chosen.vram) then chosen = c end
                 end
             end
             vram_total.value = chosen.vram / (1024 * 1024) -- bytes → MiB
@@ -357,6 +374,15 @@ do
                     return g.process {
                         command = { paths.script("gpu-load"), chosen.path },
                         on_line = read_helper,
+                        on_error_line = function(line: string) print("Vitals: " .. line) end,
+                        -- Nothing can be read (no NVML): no card, rather than
+                        -- one forever at rest.
+                        on_exit = function(code: number)
+                            if code == 0 then return end
+                            print("Vitals: the graphics card's load cannot be read (gpu-load " .. code .. ")")
+                            gpu_helper = nil
+                            gpu_path.value = ""
+                        end,
                     }
                 end)
             end
@@ -494,8 +520,7 @@ function M.cpu_temperature(): number return cpu_temperature.value end
 function M.gpu_temperature(): number return gpu_temperature.value end
 function M.gpu_temperature_critical(): number return gpu_temperature_critical.value end
 function M.gpu_temperature_known(): boolean
-    local _ = gpu_temperature.value
-    return gpu_temperature_file ~= nil
+    return gpu_temperature.value > 0 or gpu_temperature_file ~= nil
 end
 function M.cpu_temperature_known(): boolean
     local _ = cpu_temperature.value
