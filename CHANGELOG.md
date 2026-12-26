@@ -5,6 +5,21 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.113 — 2026-12-26
+
+**Update:** `yay -Syu`. On Stroma, take 0.1.0-beta.26 with it and log in again.
+
+### New
+- **Draw on the screen**, for a video, a call or a projector: utility cell → Present → DRAW, or `Mod+Alt+I`. A pen, an arrow, a rectangle, a highlighter and text, in four of the theme's colours. `1` to `5` pick the tool, `Backspace` takes the last mark back, `Escape` clears all of it and leaves. The snowflake, or `F`, freezes the screen under the drawing, and is remembered.
+- **The pointer lit**, on Stroma 0.1.0-beta.26: Present → POINTER, or `Mod+Alt+H`. A disc of light under the pointer and a wave at each click, in recordings and screen shares too.
+- **Cilia, a new organism:** grass bent by the wind of the machine's fans. Still at their idle speed, it leans in gusts as they rise, and near their most a leaf lets go now and then, and grows again. The fans are the ones the kernel shows, and those on a Lian Li hub through `lian-li-linux`; with none, or by choice, the processor's temperature is the wind. Add it from Settings → Organisms.
+
+If Bioma was installed before, its keys file is yours and is not rewritten: give the two new ones a key in Settings → Keybinds, "Draw on the screen" and "Light the pointer".
+
+### Fixed
+- **A processor core kept busy where there is no `~/Downloads`:** the first file made in the home set the downloads watcher off without end.
+- **Screenshots asked from the utility cell** showed it still closing, wide and empty, with its neighbours out of place.
+
 ## 1.0.0-beta.112 — 2026-12-26
 
 **Update:** `yay -Syu`. On Stroma, take 0.1.0-beta.24 with it and log in again.
