@@ -5,6 +5,14 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.114 — 2026-12-26
+
+**Update:** `yay -Syu`.
+
+### New
+- **Leaves on the wallpaper, blown by the machine's fans:** Settings → Appearance → LEAVES, off by default. At the fans' idle speed they lie still along the foot of the screen; as the fans rise, gusts lift more and more of them and carry them across, and they come down rocking as the fans slow. They wear the theme's colours and go with the mycelium or the colour cycling. With no fan to read, the processor's temperature is the wind. They cost nothing while still, stop while windows cover the screen, and are away in performance mode and in focus mode.
+- **The technical font can be chosen:** Settings → Appearance → TECHNICAL, the face of labels and figures everywhere in the shell, beside SERIF and MONO. Orbitron stays the default and is always first in the list.
+
 ## 1.0.0-beta.113 — 2026-12-26
 
 **Update:** `yay -Syu`. On Stroma, take 0.1.0-beta.26 with it and log in again.
