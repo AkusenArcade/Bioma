@@ -243,13 +243,21 @@ function M.new(t: { [string]: any }): any
 
     -- A dropdown over `list`, with the face in use first when it is not
     -- among them (a family since uninstalled, or typed into the override).
-    local function font_row(name: string, list: any, now: () -> string, key: string): any
+    -- `fallback`: the default's family, always there and always first.
+    local function font_row(name: string, list: any, now: () -> string, key: string, fallback: string?): any
         local node = dropdown.new {
             metrics = m,
             width = function() return 220 * f() end,
             rows = 8,
             options = function()
                 local options = list.value
+                if fallback then
+                    local ordered = { { key = fallback, label = fallback } }
+                    for _, o in options do
+                        if o.key ~= fallback then table.insert(ordered, o) end
+                    end
+                    options = ordered
+                end
                 local current = now()
                 for _, o in options do
                     if o.key == current then return options end
@@ -264,6 +272,14 @@ function M.new(t: { [string]: any }): any
         }
         return plain_row { label(name), node }
     end
+
+    -- The technical voice: what the machine measured, labels and figures
+    -- (core/typography.luau). Orbitron is the design's and heads the list;
+    -- any family that writes Latin may stand in, a monospaced one too. The
+    -- lock screen and the greeter follow it, as they do the serif.
+    local technicals = families({ "fc-list", ":lang=en", "--format", "%{family[0]}\n" },
+        function(n: string): boolean return not string.find(n, "Nerd Font") end)
+    table.insert(numbers, font_row("TECHNICAL", technicals, typography.technical, "fonts.technical", "Orbitron"))
 
     -- The expressive voice: what came from a person (core/typography.luau).
     -- Proportional families that write Latin; the lock screen and the

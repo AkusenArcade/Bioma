@@ -170,6 +170,9 @@ Declared as roles, not names, so a machine without the intended faces degrades
 rather than breaks. `expressive` carries human language (clock, window title,
 track metadata, notification body); `technical` carries machine measurement
 (percentages, frequencies, memory, labels, controls).
+Settings → Appearance chooses both among the families installed; `technical` is
+Orbitron by default, always at the head of its list. The lock screen, the greeter
+and the apps on Genoma follow them.
 
 `mono` (JetBrains Mono) is not a voice of the shell: it is what a grid of letters
 is set in — a terminal on Genoma (Floema) — and it reaches those apps through
