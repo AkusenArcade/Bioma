@@ -76,15 +76,22 @@ def main():
     # A folder that is not there yet cannot be watched, and the watch that
     # failed left this waiting on nothing for the life of the shell. Until it
     # appears, the folder it would appear in is watched instead.
+    said = False
     while libc.inotify_add_watch(fd, where.encode(),
                                  IN_MODIFY | IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO) < 0:
-        parent = libc.inotify_add_watch(fd, os.path.dirname(where).encode(), IN_CREATE | IN_MOVED_TO)
-        if parent < 0:
+        # On an inotify of its own, closed after: a watch taken off tells of
+        # it (IN_IGNORED), which on the same one woke this again at once, for
+        # ever, from the first file made in the home.
+        above = libc.inotify_init1(os.O_CLOEXEC)
+        if above < 0 or libc.inotify_add_watch(above, os.path.dirname(where).encode(), IN_CREATE | IN_MOVED_TO) < 0:
             sys.exit(f"downloads: neither {where} nor the folder it would be in can be watched")
-        print("[]", flush=True)
-        select.select([fd], [], [])
-        os.read(fd, 65536)
-        libc.inotify_rm_watch(fd, parent)
+        if not said:
+            print("[]", flush=True)
+            said = True
+        # Made since it was looked for: nothing would tell of it.
+        if not os.path.isdir(where):
+            select.select([above], [], [])
+        os.close(above)
 
     seen = {}       # path → (size, when, rate, grown) — `grown` wall-clock
     last = None
