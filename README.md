@@ -609,10 +609,12 @@ organisms on every monitor at once.
 For a video, a call or a projector, under **Present** in the utility cell:
 
 - **DRAW**, or `Mod+Alt+I`, lays a clear sheet over the monitor: a pen, an
-  arrow, a rectangle and a marker, in four of the theme's colours. What is
-  drawn stays until you take it away. `1` to `4` pick the tool, `Backspace` or
-  `Ctrl+Z` takes the last mark back, `Escape` or the right button clears all of
-  it and leaves. A screenshot taken meanwhile has the drawing in it.
+  arrow, a rectangle, a marker and text, in four of the theme's colours. What
+  is drawn stays until you take it away. `1` to `5` pick the tool, `Backspace`
+  or `Ctrl+Z` takes the last mark back, `Escape` or the right button clears all
+  of it and leaves. For a text, press where it goes and type: `Return`, or a
+  press elsewhere, keeps it, and `Escape` drops that text alone. A screenshot
+  taken meanwhile has the drawing in it.
 - **POINTER**, or `Mod+Alt+H`, puts a disc of light under the pointer and a
   wave at each click. It needs Stroma 0.1.0-beta.26: on niri, Hyprland and
   Umbriel no shell can follow the pointer over another program's window.

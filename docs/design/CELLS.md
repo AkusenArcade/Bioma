@@ -365,11 +365,16 @@ stays, and the place carries the primary while the light is on. Nothing is captu
 
 **The drawing sheet** — a surface over everything, on one monitor, with nothing of its own but the
 tools: one capsule low in the middle, where the on-screen display stands, growing from its centre. The
-tools are icons in a segmented control (pen, arrow, rectangle, marker), then four discs, primary,
+tools are icons in a segmented control (pen, arrow, rectangle, marker, text), then four discs, primary,
 secondary, alert and text, the chosen one smaller inside a ring of its own colour, then undo and close.
 Colours are roles, not values: a theme that changes changes what is drawn. Each mark has a dark edge a
 hair wide, to read over a white page and over a dark one; the marker, at 42%, has none. What is drawn
 stays until it is taken away: nothing fades by itself.
+
+A **text** is written where it is pressed, the pointer at the middle of its first line: the expressive
+face, for a person wrote it, 34 px at 600, a soft shadow in the edge's place. While it is written the
+keys are its own, and it takes a colour chosen meanwhile. Return keeps it, as a press elsewhere or
+another tool does; Escape drops that text alone. Kept, it goes on to a second line at the screen's edge.
 
 **While recording** — the cell itself shows the elapsed time and a stop control, and is present
 even when its visibility is conditional. The dot pulses in the alert colour, because here the

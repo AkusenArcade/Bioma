@@ -11,13 +11,14 @@ local config = require("core/config")
 
 local M = {}
 
-export type Mark = { id: number, tool: string, colour: string, points: { number } }
+export type Mark = { id: number, tool: string, colour: string, points: { number }, text: string? }
 
 M.TOOLS = {
     { key = "pen", icon = "edit" },
     { key = "arrow", icon = "draw-arrow" },
     { key = "rect", icon = "draw-rect" },
     { key = "marker", icon = "draw-marker" },
+    { key = "text", icon = "draw-text" },
 }
 -- The theme's, by role: a mark follows the theme like everything else.
 M.COLOURS = { "primary", "secondary", "alert", "text" }
@@ -26,6 +27,9 @@ local output = g.signal("")
 local marks = g.signal({} :: { Mark })
 -- The one under the hand.
 local draft = g.signal(nil :: Mark?)
+-- The text being written: where, and what so far. In the colour in use.
+local typing = g.signal(nil :: { x: number, y: number }?)
+local typed = g.signal("")
 local count = 0
 
 local function one_of(list: { any }, value: string): string
@@ -42,12 +46,36 @@ function M.marks(): { Mark } return marks.value end
 function M.draft(): Mark? return draft.value end
 function M.tool(): string return one_of(M.TOOLS, config.get("drawing.tool", "pen")) end
 function M.colour(): string return one_of(M.COLOURS, config.get("drawing.colour", "primary")) end
-function M.set_tool(key: string) config.set("drawing.tool", key) end
+function M.typing(): { x: number, y: number }? return typing.value end
+function M.typed(): string return typed.value end
+function M.type_text(text: string) typed.value = text end
+
+-- What is being written stays, as a mark; one with nothing in it does not.
+function M.keep_text()
+    local at, text = g.untracked(M.typing), g.untracked(M.typed)
+    if not at then return end
+    typing.value = nil
+    typed.value = ""
+    if not string.find(text, "%S") then return end
+    count += 1
+    local list = table.clone(g.untracked(M.marks))
+    table.insert(list, { id = count, tool = "text", colour = g.untracked(M.colour), points = { at.x, at.y }, text = text })
+    marks.value = list
+end
+function M.drop_text()
+    typing.value = nil
+    typed.value = ""
+end
+function M.set_tool(key: string)
+    M.keep_text()
+    config.set("drawing.tool", key)
+end
 function M.set_colour(key: string) config.set("drawing.colour", key) end
 
 local function clear()
     marks.value = {}
     draft.value = nil
+    M.drop_text()
 end
 function M.start(on: string)
     if on == "" then return end
@@ -64,6 +92,11 @@ function M.toggle(on: string)
 end
 
 function M.press(x: number, y: number)
+    M.keep_text()
+    if g.untracked(M.tool) == "text" then
+        typing.value = { x = x, y = y }
+        return
+    end
     count += 1
     draft.value = { id = count, tool = g.untracked(M.tool), colour = g.untracked(M.colour), points = { x, y } }
 end
@@ -99,6 +132,8 @@ function M.release()
     marks.value = list
 end
 function M.undo()
+    -- Half written, it is the last thing done.
+    if g.untracked(M.typing) then return M.drop_text() end
     local list = table.clone(g.untracked(M.marks))
     table.remove(list)
     marks.value = list

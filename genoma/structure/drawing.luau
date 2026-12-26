@@ -4,8 +4,9 @@
 -- capsule low in the middle, where the on-screen display stands. While it is
 -- there it takes the pointer and the keyboard: what is under stays as it is,
 -- seen and not reached. Escape clears it all and leaves; Backspace or Ctrl+Z
--- takes the last mark back; 1 to 4 pick the tool. The right button leaves
--- too.
+-- takes the last mark back; 1 to 5 pick the tool. The right button leaves
+-- too. While a text is being written the keys are its own: Return keeps it, as
+-- a press elsewhere or another tool does, and Escape drops that text alone.
 --
 -- Each mark carries a dark edge as wide as a hair, so it reads over a white
 -- page as over a dark one; the marker, which is seen through, has none.
@@ -16,6 +17,7 @@ local metrics_mod = require("core/metrics")
 local performance = require("core/performance")
 local theme = require("core/theme")
 local timing = require("core/timing")
+local typography = require("core/typography")
 local segmented = require("components/segmented")
 local drawing = require("services/drawing")
 
@@ -24,6 +26,8 @@ local M = {}
 local LEFT, RIGHT = 272, 273
 local CLEAR = "#00000000"
 local EDGE = "#00000059"
+-- Under a text, in the edge's place.
+local SHADE = "#000000b3"
 
 local function n(v: number): string return string.format("%.1f", v) end
 
@@ -70,12 +74,23 @@ local function ink(role: string): string
         else theme.primary()
 end
 
+-- A text begins where it was pressed, its first line's middle at the pointer;
+-- too near the right edge for a word, further left.
+local LETTER, LINE = 34, 1.3
+local LOWER = 2
+local function text_x(x: number, f: number, width: number): number
+    return math.max(0, math.min(x, width - 220 * f))
+end
+local function text_y(y: number, f: number, height: number): number
+    return math.clamp(y - LETTER * LINE * f / 2, 0, math.max(0, height - LETTER * LINE * f))
+end
+
 -- A mark as it is now; none draws nothing.
-local function drawn(mark: () -> drawing.Mark?, f: number): any
+local function drawn(mark: () -> drawing.Mark?, f: number, size: { width: number, height: number }): any
     local function tool(): string local m = mark() return if m then m.tool else "" end
     local function d(): string
         local m = mark()
-        if not m then return "" end
+        if not m or m.tool == "text" then return "" end
         if m.tool == "arrow" then return arrow(m.points, 7 * f) end
         if m.tool == "rect" then return frame(m.points) end
         return line(m.points)
@@ -97,8 +112,27 @@ local function drawn(mark: () -> drawing.Mark?, f: number): any
     end
     return g.box {
         overlay = true, attach = "corner", width = 1, height = 1,
-        stroke_of(function() return tool() ~= "" and tool() ~= "marker" end, function() return EDGE end, 2.5 * f),
-        stroke_of(function() return tool() ~= "" end, paint, 0),
+        stroke_of(function() return tool() ~= "" and tool() ~= "marker" and tool() ~= "text" end, function() return EDGE end, 2.5 * f),
+        stroke_of(function() return tool() ~= "" and tool() ~= "text" end, paint, 0),
+        g.text {
+            overlay = true, attach = "corner",
+            present = function() return tool() == "text" end,
+            offset_x = function() local m = mark() return if m then text_x(m.points[1], f, size.width) else 0 end,
+            -- Where the field had it: no jump as it is kept.
+            offset_y = function() local m = mark() return if m then text_y(m.points[2], f, size.height) + LOWER * f else 0 end,
+            max_width = function()
+                local m = mark()
+                return if m then size.width - text_x(m.points[1], f, size.width) - 8 * f else 0
+            end,
+            wrap = true,
+            font = typography.expressive,
+            weight = 600,
+            size = LETTER * f,
+            color = paint,
+            shadow = SHADE,
+            shadow_blur = 4 * f,
+            text = function() local m = mark() return if m and m.text then m.text else "" end,
+        },
     }
 end
 
@@ -187,7 +221,7 @@ function M.node(output: string, size: { width: number, height: number }): any
             height = size.height,
             present = here,
             catch = here,
-            cursor = "crosshair",
+            cursor = function() return if drawing.tool() == "text" then "text" else "crosshair" end,
             on_press = function(which: number, x: number, y: number)
                 if which == RIGHT then drawing.finish() elseif which == LEFT then drawing.press(x, y) end
             end,
@@ -196,7 +230,9 @@ function M.node(output: string, size: { width: number, height: number }): any
             end,
             on_release = function(which: number) if which == LEFT then drawing.release() end end,
             on_key = function(name: string, _typed: string?, mods: any)
-                if name == "Escape" then
+                if g.untracked(drawing.typing) then
+                    if name == "Escape" then drawing.drop_text() end
+                elseif name == "Escape" then
                     drawing.finish()
                 elseif name == "BackSpace" or (string.lower(name) == "z" and mods and mods.ctrl) then
                     drawing.undo()
@@ -212,9 +248,38 @@ function M.node(output: string, size: { width: number, height: number }): any
                 height = size.height,
                 items = drawing.marks,
                 key = function(mark: drawing.Mark) return mark.id end,
-                row = function(mark: () -> drawing.Mark) return drawn(mark, f) end,
+                row = function(mark: () -> drawing.Mark) return drawn(mark, f, size) end,
             },
-            drawn(drawing.draft, f),
+            drawn(drawing.draft, f, size),
+            g.box {
+                overlay = true,
+                attach = "corner",
+                present = function() return drawing.typing() ~= nil end,
+                offset_x = function() local at = drawing.typing() return if at then text_x(at.x, f, size.width) else 0 end,
+                offset_y = function() local at = drawing.typing() return if at then text_y(at.y, f, size.height) else 0 end,
+                height = LETTER * LINE * f,
+                align = "center",
+                cursor = "text",
+                -- On the text, not on the sheet: it is not a new one.
+                on_press = function(which: number) if which == RIGHT then drawing.finish() end end,
+                g.field {
+                    width = function()
+                        local at = drawing.typing()
+                        return if at then size.width - text_x(at.x, f, size.width) - 8 * f else 0
+                    end,
+                    font = typography.expressive,
+                    weight = 600,
+                    size = LETTER * f,
+                    color = function() return ink(drawing.colour()) end,
+                    caret_color = function() return ink(drawing.colour()) end,
+                    shadow = SHADE,
+                    shadow_blur = 4 * f,
+                    focused = function() return drawing.typing() ~= nil end,
+                    text = drawing.typed,
+                    on_change = drawing.type_text,
+                    on_submit = drawing.keep_text,
+                },
+            },
         },
         -- Beside the sheet, not on it: a press on a tool draws nothing.
         g.capsule {
@@ -259,7 +324,7 @@ function M.node(output: string, size: { width: number, height: number }): any
                     direction = "row",
                     align = "center",
                     gap = 4 * f,
-                    act("Undo", "draw-undo", function() return #drawing.marks() > 0 end, drawing.undo),
+                    act("Undo", "draw-undo", function() return #drawing.marks() > 0 or drawing.typing() ~= nil end, drawing.undo),
                     act("Close", "close", function() return true end, drawing.finish),
                 },
             },
