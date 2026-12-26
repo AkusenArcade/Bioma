@@ -105,7 +105,6 @@ local function drawn(mark: () -> drawing.Mark?, f: number, size: { width: number
             fill = function() return if tool() == "arrow" and more == 0 then color() else CLEAR end,
             color = color,
             stroke = function() return wide() + more end,
-            opacity = function() return if tool() == "marker" then 0.42 else 1 end,
             join = "round",
             cap = "round",
         }
@@ -113,7 +112,16 @@ local function drawn(mark: () -> drawing.Mark?, f: number, size: { width: number
     return g.box {
         overlay = true, attach = "corner", width = 1, height = 1,
         stroke_of(function() return tool() ~= "" and tool() ~= "marker" and tool() ~= "text" end, function() return EDGE end, 2.5 * f),
-        stroke_of(function() return tool() ~= "" and tool() ~= "text" end, paint, 0),
+        stroke_of(function() return tool() ~= "" and tool() ~= "marker" and tool() ~= "text" end, paint, 0),
+        -- The marker drawn whole and then seen through, as one thing: a line
+        -- faded by itself shows darker wherever its own edges meet.
+        g.box {
+            overlay = true, attach = "corner", width = size.width, height = size.height,
+            present = function() return tool() == "marker" end,
+            isolate = true,
+            opacity = 0.42,
+            stroke_of(function() return tool() == "marker" end, paint, 0),
+        },
         g.text {
             overlay = true, attach = "corner",
             present = function() return tool() == "text" end,
