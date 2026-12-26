@@ -1,6 +1,6 @@
 # Bioma — organisms
 
-*Approved 2026-10-04, media redrawn at Akusen's request. Built: the structure, arranging, the five organisms, the Settings category; since then the note, the lava lamp, the cytoplasm, the growth rings, osmosis, the photoperiod, the vacuole, the sediment, the nucleus, the adipose and the agenda.*
+*Approved 2026-10-04, media redrawn at Akusen's request. Built: the structure, arranging, the five organisms, the Settings category; since then the note, the lava lamp, the cytoplasm, the growth rings, osmosis, the photoperiod, the vacuole, the sediment, the nucleus, the adipose, the agenda, the plankton and the cilia.*
 
 The visual specification of the organisms: read-only surfaces that live on the desktop, under
 the windows, in the part of the screen the top and bottom membranes leave free. Read it with
@@ -56,7 +56,7 @@ That changes three rules and keeps the rest.
   | Template | Panel | Organisms |
   |---|---|---|
   | 1 × 2 | 200 × 424 | lava lamp, osmosis |
-  | 2 × 1 | 424 × 200 | clock, weather, photoperiod, nucleus, cytoplasm, plankton, vitals in a row, note `short` |
+  | 2 × 1 | 424 × 200 | clock, weather, photoperiod, nucleus, cytoplasm, plankton, cilia, vitals in a row, note `short` |
   | 3 × 1 | 648 × 200 | vitals in a row of four (with a battery): a figure cut short is not a figure |
   | 2 × 2 | 424 × 424 | media, calendar, agenda, growth rings, vacuole, sediment, vitals `square`, note `medium` |
   | 2 × 3 | 424 × 648 | note `tall` |
@@ -906,6 +906,52 @@ with `colour: "theme"` the primary, the load said by motion alone.
 **Options** — `size`, `colour` (`theme`, or absent for state), `figures`.
 
 **Settings** — the plankton's chip opens COLOUR: State · Theme.
+
+---
+
+## 18 · Cilia
+
+*Built 2026-12-26, Akusen's idea. Present while the machine tells of a fan or of its processor's
+heat · the wind its fans make, seen in what it bends.*
+
+Grass in three rows and five stems with four leaves each, at the foot of the glass. **Every motion is
+the fans.** At their idle speed the air is still and so is the grass, and nothing is drawn. As they
+rise it leans, left to right, and gusts cross it, further and quicker the harder they blow. Above 0.6
+of their most a leaf now and then lets go of its stem, is carried off past the edge or comes to the
+ground, and grows again.
+
+**The wind** — each fan against itself (`services/fans.luau`): 0 at its idle speed, the lowest it has
+held in a week, and 1 at the fastest it has been seen, taken for 2.4 times its idle until then
+(2500 rpm for one that stops at rest). The one that blows hardest is the wind. So a pump, whose speed
+hardly changes, does not blow, and a header with nothing on it is not there. The idle and the fastest
+are kept in `~/.local/state/bioma/fans.json`.
+
+**The sources** — the kernel's sensors (hwmon), and Lian Li's daemon (`lian-li-linux`), whose hubs the
+kernel does not see: asked over its own socket for its telemetry, never told anything. The sensors are
+read by a helper process, every 6 s: a mainboard's chip answers after 80 ms, which the shell cannot
+stand still for. Where no fan is told of, or with `wind: "heat"`, the processor's temperature stands
+in, from `cold` to `hot` as the lava lamp's.
+
+| Measure | Value | Note |
+|---|---|---|
+| panel | 424 × 200 | template 2 × 1; bleeds, clipped within the rim |
+| blades | 22 · 18 · 13, from the back | 64–112, 50–88 and 34–64 tall; 30 %, 55 % and 92 % strong |
+| stems | 5, 104–144 tall | clear of the figure; the leaves 13 long |
+| lean | up to 0.95 of the height | the push is wind^0.7 × (0.35 + 0.65 gust) |
+| gusts | 0.7 → 5.9 radians a second | with the wind |
+| leaves lost | up to 0.8 a second | from wind 0.6; a stem is bare for 6 s, then buds |
+| figures | `FAN`, in tens of RPM | the fan that blows hardest; `CPU` and its degrees by heat |
+
+**Colour** — the theme's, as asked: the grass the primary, the leaves the secondary. With
+`colour: "state"` all of it takes the state colours by the wind.
+
+**Cost** — the placing thirty times a second while anything moves, about 1 % of one core; nothing at
+rest.
+
+**Options** — `size`, `colour` (`state`, or absent for the theme's), `wind` (`heat`, or absent for the
+fans), `cold`, `hot`, `figures`.
+
+**Settings** — the cilia's chip opens COLOUR: Theme · State, and WIND: Fans · Heat.
 
 ---
 

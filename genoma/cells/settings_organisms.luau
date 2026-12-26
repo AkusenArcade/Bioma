@@ -37,7 +37,7 @@ local KINDS = {
     { "weather", "Weather" }, { "note", "Note" }, { "lava", "Lava lamp" }, { "cytoplasm", "Cytoplasm" },
     { "rings", "Growth rings" }, { "osmosis", "Osmosis" }, { "photoperiod", "Photoperiod" },
     { "vacuole", "Vacuole" }, { "sediment", "Sediment" }, { "nucleus", "Nucleus" }, { "adipose", "Adipose" },
-    { "agenda", "Agenda" }, { "plankton", "Plankton" },
+    { "agenda", "Agenda" }, { "plankton", "Plankton" }, { "cilia", "Cilia" },
 }
 local function name_of(kind: string): string
     for _, k in KINDS do
@@ -505,6 +505,15 @@ function M.new(t: { [string]: any }): any
                 choice(screen, { { "state", "State" }, { "theme", "Theme" } },
                     function(e: any) return if e.colour == "theme" then "theme" else "state" end,
                     function(key: string) write("colour", if key == "theme" then key else nil) end)),
+            -- Its colours are the theme's unless asked otherwise.
+            option_row(screen, "COLOUR", is("cilia"),
+                choice(screen, { { "theme", "Theme" }, { "state", "State" } },
+                    function(e: any) return if e.colour == "state" then "state" else "theme" end,
+                    function(key: string) write("colour", if key == "state" then key else nil) end)),
+            option_row(screen, "WIND", is("cilia"),
+                choice(screen, { { "fans", "Fans" }, { "heat", "Heat" } },
+                    function(e: any) return if e.wind == "heat" then "heat" else "fans" end,
+                    function(key: string) write("wind", if key == "heat" then key else nil) end)),
             option_row(screen, "HEIGHT", is("note"),
                 choice(screen, { { "short", "2 × 1" }, { "medium", "2 × 2" }, { "tall", "2 × 3" } },
                     function(e: any) return e.height or "medium" end,

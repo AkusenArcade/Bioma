@@ -273,6 +273,7 @@ nucleus on a machine without a battery.
 | Weather | now and the next hours, for the city set in the settings, from Open-Meteo |
 | Note | a Markdown file, read and never written: edit it anywhere, in an Obsidian vault or a repository, and the desktop follows |
 | Lava lamp | the processor's heat, drawn as wax |
+| Cilia | the wind of the machine's fans, in the grass it bends: still at their idle speed, gusts as they rise, leaves carried off near their most. A Lian Li hub is read through `lian-li-linux` |
 | Cytoplasm | every running application as a cell pressed against the others, as large as the memory it holds, its lobes circling as fast as it works |
 | Growth rings | the machine's age, one ring for every day since the system was installed |
 | Osmosis | network traffic as water crossing a membrane: what arrives falls into the pool, what leaves rises out of it, as often as the bytes cross |

@@ -324,7 +324,7 @@ specification. The base layer ships none.
 
 | Key | Meaning |
 |---|---|
-| `type` | Which organism: `clock`, `media`, `vitals`, `calendar`, `weather`, `note`, `lava`, `cytoplasm`, `rings`, `osmosis`, `photoperiod`, `vacuole`, `sediment`, `nucleus`, `adipose`, `agenda` |
+| `type` | Which organism: `clock`, `media`, `vitals`, `calendar`, `weather`, `note`, `lava`, `cytoplasm`, `rings`, `osmosis`, `photoperiod`, `vacuole`, `sediment`, `nucleus`, `adipose`, `agenda`, `plankton`, `cilia` |
 | `monitor` | As for a membrane: an output name, `primary` (the default) or `all` |
 | `col`, `row` | The grid point of the organism's **top-left corner**, in modules (one template unit and one gap, 224 at the normal step) from the corner of the grid laid over the free area: the screen minus what the membranes hold, measured to the line the windows begin on. Fractions of a module are fine (`1.5`). An organism is always held wholly inside the grid |
 | `x`, `y` | Read only when `col` and `row` are missing: the organism's **centre**, as fractions (0–1) of the free area. It stands on the nearest grid point, and the shell writes `col` and `row` the next time it is dropped |
@@ -335,7 +335,10 @@ The clock organism shows 12 or 24 hours as the clock cell's `format` says. The
 media organism takes `"band": false` to show the cover without the
 visualiser; the vitals organism takes `"layout": "square"` for a 2 × 2 block
 instead of a row. The note organism takes `"file"` — a Markdown file, `~` for
-the home — and `"height"`: `short`, `medium` (the default) or `tall`.
+the home — and `"height"`: `short`, `medium` (the default) or `tall`. The cilia organism
+takes `"colour": "state"` for the state colours instead of the theme's, and `"wind": "heat"`
+to be driven by the processor's temperature, from `"cold"` (48) to `"hot"` (90), instead of
+the fans.
 
 Every kind has a size of its own in grid units — its template, `docs/design/ORGANISMS.md` —
 and the options above choose among templates where a kind has more than one: the note's height

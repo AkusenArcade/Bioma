@@ -53,6 +53,7 @@ M.kinds = {
     adipose = { name = "Adipose", template = { 2, 1 } },
     agenda = { name = "Agenda", template = { 2, 2 } },
     plankton = { name = "Plankton", template = { 2, 1 } },
+    cilia = { name = "Cilia", template = { 2, 1 } },
 }
 
 function M.name_of(kind: string): string
