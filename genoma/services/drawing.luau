@@ -126,9 +126,7 @@ function M.start(on: string, after_close: boolean?)
     M.finish()
     if g.untracked(M.freezes) then
         waiting = on
-        -- The panel in, the pill back to its width, its neighbours beside it.
-        local gone = timing.retracted() + timing.seconds.open + timing.seconds.content_fade / 2
-        freeze(on, if after_close then gone else 0, function()
+        freeze(on, if after_close then timing.closed() else 0, function()
             waiting = ""
             output.value = on
         end)

@@ -105,6 +105,7 @@ return {
             if w == "colour" then
                 config.set("capture.what", w)
                 cell.open.value = false
+                capture.cell_closing()
                 if place == "pick" then capture.pick_colour() else capture.copy_colour(g.untracked(function() return recent_colour(place) end)) end
                 return
             end
@@ -113,6 +114,7 @@ return {
             -- The cell closes first and the capture follows, as the panel
             -- is on the screen being photographed.
             cell.open.value = false
+            capture.cell_closing()
             if place == "region" then
                 -- Frozen once the cell has gone from the picture.
                 capture.select_region(true)

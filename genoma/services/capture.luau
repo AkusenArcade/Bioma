@@ -200,9 +200,14 @@ end
 -- call returns. So every capture waits here, once, for the shell to be gone.
 
 local settling: any = nil
+-- When the cell a capture is asked from was told to close.
+local cell_closed = -math.huge
+function M.cell_closing() cell_closed = g.now() end
 local function settle_then(action: () -> ())
     if settling then settling:stop() end
-    settling = g.after(timing.seconds.close + 0.08, function()
+    -- The rectangle goes at once; a cell takes longer.
+    local wait = math.max(timing.seconds.close + 0.08, cell_closed + timing.closed() - g.now())
+    settling = g.after(wait, function()
         settling = nil
         action()
     end)

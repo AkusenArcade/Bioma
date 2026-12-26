@@ -388,6 +388,13 @@ function M.retracted(last: boolean?): number
     return s.content_fade / 2 + (if last then s.stagger * 6 else 0) + s.close
 end
 
+-- When a cell told to close is as it is at rest: the panel in, the pill
+-- back to its width, its neighbours beside it. Before, a picture of the
+-- screen has it still wide and empty (measured 2026-12-26: 0.4 s to 0.5 s).
+function M.closed(): number
+    return M.retracted() + M.seconds.open + M.seconds.content_fade / 2
+end
+
 -- When the thread of the i-th shape budding out of a panel is drawn whole:
 -- its pod_thread_i entry's delay and duration. What travels along a thread
 -- starts then, on a connection that is there.
