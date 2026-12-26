@@ -292,6 +292,21 @@ table.insert(surfaces, g.surface {
     end,
 })
 
+-- What is drawn over the screen for who is shown it, under the selection:
+-- a screenshot of a region is taken with what is drawn.
+table.insert(surfaces, g.surface {
+    full = true,
+    anchor = { "top", "bottom", "left", "right" },
+    outputs = "all",
+    reserve = false,
+    above_zones = true,
+    layer = "overlay",
+    namespace = "bioma-drawing",
+    function(output: string, size: any)
+        return require("structure/drawing").node(output, size or { width = 1920, height = 1080 })
+    end,
+})
+
 -- Bioma's own selection rectangle, over everything, another shell's
 -- surfaces included, while the capture service asks for a region.
 table.insert(surfaces, g.surface {

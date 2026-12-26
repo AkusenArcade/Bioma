@@ -67,6 +67,17 @@ return {
             -- The zoom was chosen on a compositor that has one.
             return if w == "zoom" and not compositor.can_zoom() then "image" else w
         end
+        -- For who is shown the screen: nothing is captured. The pen closes
+        -- the cell, which is on the screen being shown; the pointer's light
+        -- is a switch, seen at once.
+        local function present(tool: string)
+            if tool == "pointer" then
+                compositor.light_pointer()
+                return
+            end
+            cell.open.value = false
+            require("services/drawing").start(cell.output)
+        end
         local function from(): string return config.get("capture.from", "screen") end
 
         -- `recent0` the last colour picked, `recent1` the one before.
@@ -123,6 +134,7 @@ return {
 
         local opened = expansion.new(cell, {
             output = cell.output, what = what, from = from, supports = supports, act = act, recent_colour = recent_colour,
+            present = present,
         })
 
         -- ---- Its parts --------------------------------------------------------------

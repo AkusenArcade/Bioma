@@ -277,6 +277,23 @@ function M.show_keys(on: boolean)
     if not ok then print("Bioma: stroma refused show-keys — " .. tostring(problem)) end
 end
 
+-- The pointer lit for who watches the screen, a disc under it and a wave at
+-- each press: Stroma's, on a Genoma that asks it. Elsewhere no shell can
+-- follow the pointer over another program's window.
+function M.can_light_pointer(): boolean
+    local ok, said = pcall(function() return c.pointer_halo end)
+    return ok and said ~= nil
+end
+function M.pointer_lit(): boolean
+    local ok, said = pcall(function() return c.pointer_halo end)
+    return ok and said == true
+end
+function M.light_pointer()
+    if not g.untracked(M.can_light_pointer) then return end
+    local ok, problem = pcall(function() c:toggle_pointer_halo() end)
+    if not ok then print("Bioma: stroma refused toggle-pointer-halo — " .. tostring(problem)) end
+end
+
 -- A window's pictures followed (services/game_session.luau): Stroma's, on
 -- a Genoma that asks it. { n, window, frames, inputs, refresh } of the
 -- second just gone, all in microseconds, or nil.

@@ -15,7 +15,7 @@
 // organisms are a full-screen surface too, on the Bottom layer.
 
 layer-rule {
-    match namespace="^bioma-(membrane-.+|float|osd|organisms)$"
+    match namespace="^bioma-(membrane-.+|float|osd|drawing|organisms)$"
     background-effect {
         xray false
     }

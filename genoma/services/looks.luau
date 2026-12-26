@@ -298,7 +298,7 @@ local glass = g.computed(function(): string
         .. "passes = " .. step.passes .. "\n"
         .. "radius = " .. math.max(1, math.floor(step.offset + 0.5)) .. "\n\n"
         .. "[[layer_rule]]\n"
-        .. 'match.namespace = "^bioma-(membrane-.+|float|osd|organisms)$"\n'
+        .. 'match.namespace = "^bioma-(membrane-.+|float|osd|drawing|organisms)$"\n'
         .. "blur = " .. (if performance.blurred() then "true" else "false") .. "\n"
         .. "blur_ignore_alpha = " .. string.format("%.2f", line) .. "\n"
         .. "blur_optimized = false\n"

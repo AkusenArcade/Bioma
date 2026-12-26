@@ -464,6 +464,34 @@ function M.register()
         status = function(): string return require("services/awake").status() end,
     })
 
+    -- For who is shown the screen: a pen over it, and the pointer lit
+    -- (Stroma's).
+    g.ipc("present", {
+        draw = function(output: string?): string
+            local drawing = require("services/drawing")
+            drawing.toggle(if output and output ~= "" then output else focused() or "")
+            local on = g.untracked(drawing.output)
+            return if on ~= "" then "drawing on " .. on else "done"
+        end,
+        undo = function(): string
+            require("services/drawing").undo()
+            return "undone"
+        end,
+        pointer = function(): string
+            local compositor = require("services/compositor")
+            if not g.untracked(compositor.can_light_pointer) then return "not on this compositor" end
+            compositor.light_pointer()
+            return "toggled"
+        end,
+        state = function(): string
+            local drawing = require("services/drawing")
+            return g.to_json({
+                output = g.untracked(drawing.output), marks = #g.untracked(drawing.marks), tool = g.untracked(drawing.tool),
+                colour = g.untracked(drawing.colour), pointer = g.untracked(require("services/compositor").pointer_lit),
+            })
+        end,
+    })
+
     g.ipc("capture", {
         region = function(): string
             local capture = require("services/capture")

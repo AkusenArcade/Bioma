@@ -159,6 +159,12 @@ binds {
         spawn "@BIOMA@/scripts/ipc" "capture" "dictate"
     }
 
+    // A pen over the screen, for who is shown it; again, or Escape, and what
+    // was drawn goes.
+    Mod+Alt+I repeat=false hotkey-overlay-title="Bioma: draw on the screen" {
+        spawn "@BIOMA@/scripts/ipc" "present" "draw"
+    }
+
     // The launcher has no place of its own: asked for, it is built in the
     // middle of the screen the keyboard is pointed at.
     Mod+Space hotkey-overlay-title="Bioma: launcher" {

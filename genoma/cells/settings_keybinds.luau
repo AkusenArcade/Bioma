@@ -34,6 +34,7 @@ local hint_mod = require("components/hint")
 local field_mod = require("components/field")
 local thread_mod = require("components/thread")
 local keybinds = require("services/keybinds")
+local compositor = require("services/compositor")
 local apps = require("core/apps")
 local registry = require("cells/registry")
 
@@ -319,6 +320,14 @@ function M.new(t: { [string]: any }): any
         if keep("Focus mode: on or off") then
             table.insert(out, { group = "CELLS", label = "Focus mode: on or off", title = "Bioma: focus mode",
                 action = shell_call({ "focus", "toggle" }) })
+        end
+        if keep("Draw on the screen") then
+            table.insert(out, { group = "CELLS", label = "Draw on the screen", title = "Bioma: draw on the screen",
+                action = shell_call({ "present", "draw" }) })
+        end
+        if compositor.can_light_pointer() and keep("Light the pointer") then
+            table.insert(out, { group = "CELLS", label = "Light the pointer", title = "Bioma: light the pointer",
+                action = shell_call({ "present", "pointer" }) })
         end
         for _, name in keybinds.actions() do
             local label = keybinds.humanize(name)

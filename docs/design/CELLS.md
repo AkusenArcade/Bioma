@@ -345,7 +345,7 @@ recording has a duration, and what has a duration needs a cell to say so.
 
 **At rest** — the icon alone. No number, no state colour.
 
-**Expanded** — what is captured on top (Image, Video, Text, Colour), where it is captured from below
+**Expanded** — what is captured on top (Image, Video, Text, Colour, and the two that capture nothing, Zoom and Present), where it is captured from below
 (Screen, Window, Region). Two independent choices, never a list of six. Under **Text** the row
 reads **OCR SCREEN · DICTATION · OCR REGION**: text is never recognised from a window, so the
 middle place is dictation's, with the same size and position and the `microphone` glyph.
@@ -357,6 +357,19 @@ there is one. A press on one copies it again.
 Under **Zoom**, where the compositor has one it can drive (Stroma), the three places give way to one
 well of their size: `THIS SCREEN` on the left, how many times larger it is shown on the right (`2.5×`,
 `OFF` at rest), and a slider under both, logarithmic from 1 to 8. Nothing is captured.
+
+Under **Present**, for who is shown the screen, two places as wide together as the three: **DRAW** and
+**POINTER**, the second only where the compositor can light the pointer (Stroma); alone, DRAW takes the
+row. DRAW closes the cell, for the cell is on the screen being shown. POINTER is a switch: the cell
+stays, and the place carries the primary while the light is on. Nothing is captured.
+
+**The drawing sheet** — a surface over everything, on one monitor, with nothing of its own but the
+tools: one capsule low in the middle, where the on-screen display stands, growing from its centre. The
+tools are icons in a segmented control (pen, arrow, rectangle, marker), then four discs, primary,
+secondary, alert and text, the chosen one smaller inside a ring of its own colour, then undo and close.
+Colours are roles, not values: a theme that changes changes what is drawn. Each mark has a dark edge a
+hair wide, to read over a white page and over a dark one; the marker, at 42%, has none. What is drawn
+stays until it is taken away: nothing fades by itself.
 
 **While recording** — the cell itself shows the elapsed time and a stop control, and is present
 even when its visibility is conditional. The dot pulses in the alert colour, because here the

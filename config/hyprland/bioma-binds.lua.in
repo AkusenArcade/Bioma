@@ -55,6 +55,7 @@ bind("ALT + Print", IPC .. " capture window", { description = "Bioma: screenshot
 bind("SUPER + ALT + C", IPC .. " capture colour", { description = "Bioma: pick a colour" })
 bind("SHIFT + Print", IPC .. " capture stop", { description = "Bioma: stop recording" })
 bind("SUPER + ALT + D", IPC .. " capture dictate", { description = "Bioma: dictation" })
+bind("SUPER + ALT + I", IPC .. " present draw", { description = "Bioma: draw on the screen" })
 bind("SUPER + space", IPC .. " cell toggle launcher", { description = "Bioma: launcher" })
 bind("SUPER + ALT + space", IPC .. " cell toggle actions", { description = "Bioma: quick actions" })
 bind("SUPER + ALT + mouse:274", IPC .. " actions ring", { description = "Bioma: quick actions" })

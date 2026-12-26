@@ -50,6 +50,7 @@
 "Super+Alt+C" = { action = "spawn '@BIOMA@/scripts/ipc' capture colour", repeat = false } # Bioma: pick a colour
 "Shift+Print" = { action = "spawn '@BIOMA@/scripts/ipc' capture stop", repeat = false } # Bioma: stop recording
 "Super+Alt+D" = { action = "spawn '@BIOMA@/scripts/ipc' capture dictate", repeat = false } # Bioma: dictation
+"Super+Alt+I" = { action = "spawn '@BIOMA@/scripts/ipc' present draw", repeat = false } # Bioma: draw on the screen
 "Super+Space" = { action = "spawn '@BIOMA@/scripts/ipc' cell toggle launcher", repeat = false } # Bioma: launcher
 "Super+Alt+Space" = { action = "spawn '@BIOMA@/scripts/ipc' cell toggle actions", repeat = false } # Bioma: quick actions
 "Super+Alt+MouseMiddle" = "spawn '@BIOMA@/scripts/ipc' actions ring" # Bioma: quick actions

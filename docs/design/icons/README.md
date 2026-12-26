@@ -1,6 +1,6 @@
 # Bioma icons
 
-87 glyphs, 24 × 24, `currentColor`, no width/height assumptions beyond the viewBox.
+94 glyphs, 24 × 24, `currentColor`, no width/height assumptions beyond the viewBox.
 
 Icons are the one graphic alphabet in Bioma that is not an indicator: they say **what**
 something is, never **how hard** it is working.
@@ -62,6 +62,8 @@ something is, never **how hard** it is working.
 | `stop.svg` | stops a recording |
 | `chevron-down.svg` `chevron-right.svg` | dropdowns, rows that open something else |
 | `plus.svg` `close.svg` `edit.svg` | add, close or take out, edit |
+| `draw-arrow.svg` `draw-rect.svg` `draw-marker.svg` `draw-undo.svg` | the drawing sheet's tools, beside `edit`, its pen; the forms are Stigma's, the suite's screenshot editor |
+| `pointer-halo.svg` | the utility cell's Present tab: the pointer lit, a ring round it and a second one going out |
 | `trash.svg` | removes a setting's row for good — a workspace, a rule, a startup line, a step: the lid, the handle and the body with two slats. Asks once (`components/RemoveTool.qml`) |
 | `error.svg` | beside the reason, in the alert colour, under the field that refused the input |
 | `clock.svg` | ring plus minute pie |

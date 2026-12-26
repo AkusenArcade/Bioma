@@ -582,6 +582,8 @@ stops Bioma and starts the new version. The first start uses
 | `Shift+Print` | stop a recording, wherever the utility cell is |
 | `Mod+Alt+C` | pick a colour from the screen; its hex goes to the clipboard |
 | `Mod+Alt+D` | dictation: press to speak, press again to type it into the focused window |
+| `Mod+Alt+I` | draw on the screen, or stop: what was drawn goes |
+| `Mod+Alt+H` | light the pointer, on Stroma |
 | `Mod+Alt+Space`, `Mod+Alt` + middle button | quick actions, at the pointer |
 | `Mod+Alt+G` | performance mode, on or off |
 | `Mod+Alt+L` | lock the session |
@@ -600,6 +602,21 @@ timer cell is there while one runs.
 Layouts saved on the Structure page answer keys too: `scripts/ipc presets apply
 Work` puts the one called *Work* back, membranes, floating tissues and
 organisms on every monitor at once.
+
+### Showing the screen
+
+For a video, a call or a projector, under **Present** in the utility cell:
+
+- **DRAW**, or `Mod+Alt+I`, lays a clear sheet over the monitor: a pen, an
+  arrow, a rectangle and a marker, in four of the theme's colours. What is
+  drawn stays until you take it away. `1` to `4` pick the tool, `Backspace` or
+  `Ctrl+Z` takes the last mark back, `Escape` or the right button clears all of
+  it and leaves. A screenshot taken meanwhile has the drawing in it.
+- **POINTER**, or `Mod+Alt+H`, puts a disc of light under the pointer and a
+  wave at each click. It needs Stroma 0.1.0-beta.26: on niri, Hyprland and
+  Umbriel no shell can follow the pointer over another program's window.
+
+`scripts/ipc present draw`, `present undo` and `present pointer` do the same.
 
 ### Dictation
 

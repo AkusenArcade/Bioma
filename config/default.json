@@ -98,6 +98,10 @@
     "display": ""
   },
 
+  "drawing": {
+    "tool": "pen",
+    "colour": "primary"
+  },
   "capture": {
     "folder": "$HOME/Pictures/Screenshots",
     "video_folder": "$HOME/Videos/Recordings",

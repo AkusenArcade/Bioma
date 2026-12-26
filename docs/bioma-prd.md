@@ -744,6 +744,19 @@ single most uncertain piece in the project — prototype it early.**
 - **Window mode** needs window geometry from the Niri IPC — the third cell
   depending on that service.
 
+#### Present
+
+For who is shown the screen: a video, a call, a projector (Akusen,
+2026-12-26). Part of Utility, beside the zoom, which serves the same moment.
+
+- **Draw** — a clear sheet over one monitor, on every compositor: pen, arrow,
+  rectangle, marker, four of the theme's colours. What is drawn **stays until it
+  is cleared**; fading by itself was considered and turned down. While it is
+  there it takes the pointer and the keyboard.
+- **Pointer** — a disc under the pointer and a wave at each press. Stroma's
+  alone, drawn by Stroma (`toggle-pointer-halo`) for any shell: no compositor
+  tells a shell where the pointer is over another program's window.
+
 #### Dictation
 
 Speech to text, typed into the focused window. It is part of Utility, not a
