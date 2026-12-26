@@ -366,10 +366,15 @@ stays, and the place carries the primary while the light is on. Nothing is captu
 **The drawing sheet** — a surface over everything, on one monitor, with nothing of its own but the
 tools: one capsule low in the middle, where the on-screen display stands, growing from its centre. The
 tools are icons in a segmented control (pen, arrow, rectangle, marker, text), then four discs, primary,
-secondary, alert and text, the chosen one smaller inside a ring of its own colour, then undo and close.
+secondary, alert and text, the chosen one smaller inside a ring of its own colour, then freeze, undo and close.
 Colours are roles, not values: a theme that changes changes what is drawn. Each mark has a dark edge a
 hair wide, to read over a white page and over a dark one; the marker, at 42%, has none. What is drawn
 stays until it is taken away: nothing fades by itself.
+
+**Frozen**, by choice — a snowflake among the tools, in the primary while it is on, and remembered: the
+screen stays under the drawing as it was when the sheet was asked for, a picture of it taken before
+anything of the sheet's is there. Turned on with the sheet open, the drawing and the tools go for the
+moment the picture takes; turned off, the screen is live again and the drawing stays.
 
 A **text** is written where it is pressed, the pointer at the middle of its first line: the expressive
 face, for a person wrote it, 34 px at 600, a soft shadow in the edge's place. While it is written the

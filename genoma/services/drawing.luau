@@ -5,9 +5,16 @@
 --
 -- One monitor at a time, the one it was asked for on. What is drawn stays
 -- until it is undone or all of it goes with Escape: nothing fades by itself.
--- Nothing is kept on disk but the tool and the colour used last.
+-- Nothing is kept on disk but the tool, the colour and whether to freeze, as
+-- they were used last.
+--
+-- Frozen (Akusen, 2026-12-26), the screen stays under the drawing as it was
+-- when that was asked for: a picture of it, taken before anything of the
+-- sheet's is on it. What runs goes on running behind.
 local g = require("@genoma")
 local config = require("core/config")
+local timing = require("core/timing")
+local capture = require("services/capture")
 
 local M = {}
 
@@ -31,6 +38,14 @@ local draft = g.signal(nil :: Mark?)
 local typing = g.signal(nil :: { x: number, y: number }?)
 local typed = g.signal("")
 local count = 0
+-- The picture the screen is frozen as, "" while it is live.
+local picture = g.signal("")
+-- The sheet out of sight, for the picture not to have it.
+local aside = g.signal(false)
+-- What is being waited for: the last asked is the one that counts.
+local asked = 0
+-- The monitor about to be drawn on, once its picture is there.
+local waiting = ""
 
 local function one_of(list: { any }, value: string): string
     for _, v in list do
@@ -77,18 +92,79 @@ local function clear()
     draft.value = nil
     M.drop_text()
 end
-function M.start(on: string)
-    if on == "" then return end
-    if g.untracked(M.output) ~= on then clear() end
-    output.value = on
+function M.freezes(): boolean return config.get("drawing.freeze", false) == true end
+function M.picture(): string return picture.value end
+function M.aside(): boolean return aside.value end
+local function thaw()
+    local path = g.untracked(M.picture)
+    if path == "" then return end
+    picture.value = ""
+    g.process { command = { "rm", "-f", path } }
 end
--- All that was drawn goes.
+-- `on`'s picture after `wait` seconds, then `done`; one no longer waited for
+-- is let go.
+local function freeze(on: string, wait: number, done: () -> ())
+    asked += 1
+    local mine = asked
+    g.after(wait, function()
+        if mine ~= asked then return end
+        capture.still(on, function(path: string?)
+            if mine ~= asked then
+                if path then g.process { command = { "rm", "-f", path } } end
+                return
+            end
+            thaw()
+            picture.value = path or ""
+            done()
+        end)
+    end)
+end
+
+-- `after_close`: asked from a cell, which is still on the screen and closing.
+function M.start(on: string, after_close: boolean?)
+    if on == "" or g.untracked(M.output) == on then return end
+    M.finish()
+    if g.untracked(M.freezes) then
+        waiting = on
+        -- The panel in, the pill back to its width, its neighbours beside it.
+        local gone = timing.retracted() + timing.seconds.open + timing.seconds.content_fade / 2
+        freeze(on, if after_close then gone else 0, function()
+            waiting = ""
+            output.value = on
+        end)
+    else
+        output.value = on
+    end
+end
+-- All that was drawn goes, and the screen is live again.
 function M.finish()
+    asked += 1
+    waiting = ""
+    aside.value = false
     output.value = ""
     clear()
+    thaw()
+end
+-- Frozen from now, or live again; and so the next time.
+function M.toggle_freeze()
+    local to = not g.untracked(M.freezes)
+    config.set("drawing.freeze", to)
+    local on = g.untracked(M.output)
+    if on == "" then return end
+    M.keep_text()
+    M.release()
+    if to then
+        aside.value = true
+        -- Two frames or three, for the sheet to have gone.
+        freeze(on, 0.08, function() aside.value = false end)
+    else
+        asked += 1
+        aside.value = false
+        thaw()
+    end
 end
 function M.toggle(on: string)
-    if g.untracked(M.output) ~= "" then M.finish() else M.start(on) end
+    if g.untracked(M.output) ~= "" or waiting ~= "" then M.finish() else M.start(on) end
 end
 
 function M.press(x: number, y: number)

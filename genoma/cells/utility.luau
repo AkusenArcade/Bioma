@@ -76,7 +76,7 @@ return {
                 return
             end
             cell.open.value = false
-            require("services/drawing").start(cell.output)
+            require("services/drawing").start(cell.output, true)
         end
         local function from(): string return config.get("capture.from", "screen") end
 

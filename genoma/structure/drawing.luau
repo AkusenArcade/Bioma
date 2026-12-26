@@ -4,8 +4,8 @@
 -- capsule low in the middle, where the on-screen display stands. While it is
 -- there it takes the pointer and the keyboard: what is under stays as it is,
 -- seen and not reached. Escape clears it all and leaves; Backspace or Ctrl+Z
--- takes the last mark back; 1 to 5 pick the tool. The right button leaves
--- too. While a text is being written the keys are its own: Return keeps it, as
+-- takes the last mark back; 1 to 5 pick the tool, F freezes the screen under
+-- the drawing or lets it go on. The right button leaves too. While a text is being written the keys are its own: Return keeps it, as
 -- a press elsewhere or another tool does, and Escape drops that text alone.
 --
 -- Each mark carries a dark edge as wide as a hair, so it reads over a white
@@ -148,6 +148,8 @@ function M.node(output: string, size: { width: number, height: number }): any
     local m = metrics_mod.step("normal")
     local f = m.factor
     local function here(): boolean return drawing.output() == output end
+    -- Not while the screen is being photographed.
+    local function seen(): boolean return not drawing.aside() end
     -- The monitor gone with what is drawn on it.
     g.cleanup(function()
         if g.untracked(here) then drawing.finish() end
@@ -160,7 +162,7 @@ function M.node(output: string, size: { width: number, height: number }): any
     local tool_size, tool_padding = 18 * f, 11 * f
     local tools_width = #drawing.TOOLS * (tool_size + tool_padding * 2) + (#drawing.TOOLS - 1) * 2 * f + 6 * f
     local colours_width = #drawing.COLOURS * disc + (#drawing.COLOURS - 1) * disc_gap
-    local full = side * 2 + tools_width + colours_width + button * 2 + 4 * f + gap * 2
+    local full = side * 2 + tools_width + colours_width + button * 3 + 8 * f + gap * 2
 
     local cx, cy = size.width / 2, size.height - 3 * m.cell_height - 44 * f
     local function width(): number return if here() then full else 0 end
@@ -192,7 +194,7 @@ function M.node(output: string, size: { width: number, height: number }): any
             },
         }
     end
-    local function act(name: string, icon: string, usable: () -> boolean, on_click: () -> ()): any
+    local function act(name: string, icon: string, usable: () -> boolean, on_click: () -> (), lit: (() -> boolean)?): any
         local over = g.signal(false)
         return g.capsule {
             role = "button",
@@ -201,7 +203,7 @@ function M.node(output: string, size: { width: number, height: number }): any
             height = button,
             align = "center",
             justify = "center",
-            fill = function() return if over.value and usable() then colour.alpha(theme.primary(), 0.13) else CLEAR end,
+            fill = function() return if (lit and lit()) or (over.value and usable()) then colour.alpha(theme.primary(), 0.13) else CLEAR end,
             rim_top = CLEAR,
             rim_bottom = CLEAR,
             transition = { fill = "transition" },
@@ -211,7 +213,9 @@ function M.node(output: string, size: { width: number, height: number }): any
                 width = 18 * f,
                 height = 18 * f,
                 icon = icon,
-                color = function() return if usable() then theme.text_muted() else theme.text_faint() end,
+                color = function()
+                    return if lit and lit() then theme.primary() elseif usable() then theme.text_muted() else theme.text_faint()
+                end,
             },
         }
     end
@@ -246,14 +250,29 @@ function M.node(output: string, size: { width: number, height: number }): any
                     drawing.undo()
                 else
                     local tool = drawing.TOOLS[tonumber(name) or 0]
-                    if tool then drawing.set_tool(tool.key) end
+                    if tool then
+                        drawing.set_tool(tool.key)
+                    elseif string.lower(name) == "f" then
+                        drawing.toggle_freeze()
+                    end
                 end
             end,
+            -- The screen as it was, when it is frozen.
+            g.image {
+                overlay = true,
+                attach = "corner",
+                width = size.width,
+                height = size.height,
+                present = function() return drawing.picture() ~= "" end,
+                src = drawing.picture,
+                fit = "fill",
+            },
             g.each {
                 overlay = true,
                 attach = "corner",
                 width = size.width,
                 height = size.height,
+                present = seen,
                 items = drawing.marks,
                 key = function(mark: drawing.Mark) return mark.id end,
                 row = function(mark: () -> drawing.Mark) return drawn(mark, f, size) end,
@@ -293,6 +312,7 @@ function M.node(output: string, size: { width: number, height: number }): any
         g.capsule {
             overlay = true,
             attach = "corner",
+            present = seen,
             offset_x = function() return cx - width() / 2 end,
             offset_y = function() return cy - tall() / 2 end,
             width = width,
@@ -332,6 +352,7 @@ function M.node(output: string, size: { width: number, height: number }): any
                     direction = "row",
                     align = "center",
                     gap = 4 * f,
+                    act("Freeze the screen", "draw-freeze", function() return true end, drawing.toggle_freeze, drawing.freezes),
                     act("Undo", "draw-undo", function() return #drawing.marks() > 0 or drawing.typing() ~= nil end, drawing.undo),
                     act("Close", "close", function() return true end, drawing.finish),
                 },

@@ -487,6 +487,7 @@ function M.register()
             local drawing = require("services/drawing")
             return g.to_json({
                 output = g.untracked(drawing.output), marks = #g.untracked(drawing.marks), tool = g.untracked(drawing.tool),
+                frozen = g.untracked(drawing.picture) ~= "",
                 colour = g.untracked(drawing.colour), pointer = g.untracked(require("services/compositor").pointer_lit),
             })
         end,

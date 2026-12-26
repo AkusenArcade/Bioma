@@ -100,7 +100,8 @@
 
   "drawing": {
     "tool": "pen",
-    "colour": "primary"
+    "colour": "primary",
+    "freeze": false
   },
   "capture": {
     "folder": "$HOME/Pictures/Screenshots",

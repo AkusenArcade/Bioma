@@ -240,9 +240,20 @@ local function thaw()
     end
 end
 
--- Every screen, uncompressed in the runtime directory (fast to write and to
--- read back), each under a name of its own: the image cache knows a picture
--- by its path.
+-- A screen as it is, uncompressed in the runtime directory (fast to write and
+-- to read back), under a name of its own: the image cache knows a picture by
+-- its path. `done` is told the path, or nil; the picture is whose asked.
+local stills = 0
+function M.still(name: string, done: (path: string?) -> ())
+    stills += 1
+    local path = string.format("%s/bioma-freeze-%s-%d-%s.png", runtime, load_mark, stills, name)
+    capture:screenshot({ output = name, path = path }, function(taken: string?, why: string?)
+        if not taken then print("Capture: freezing " .. name .. ": " .. tostring(why)) end
+        done(if taken then path else nil)
+    end)
+end
+
+-- Every screen, each a picture of its own.
 local function freeze_then(done: () -> ())
     thaw()
     local screens = g.untracked(monitors.outputs)
@@ -255,13 +266,8 @@ local function freeze_then(done: () -> ())
     local left, pictures = #screens, {}
     for _, o in screens do
         local name = o.name
-        local path = string.format("%s/bioma-freeze-%s-%d-%s.png", runtime, load_mark, serial, name)
-        capture:screenshot({ output = name, path = path }, function(taken: string?, why: string?)
-            if taken then
-                pictures[name] = path
-            else
-                print("Capture: freezing " .. name .. ": " .. tostring(why))
-            end
+        M.still(name, function(path: string?)
+            if path then pictures[name] = path end
             left -= 1
             if left == 0 and serial == freezes then
                 frozen.value = pictures

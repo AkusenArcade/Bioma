@@ -542,6 +542,7 @@ what a cell displays. A cell's own settings live in its `options`.
 | `brightness.display` | Which DDC display to drive, by connector (`DP-1`) or I²C bus. Empty means the first found. |
 | `capture.what` / `capture.from` | The last pair the utility cell used — `image` \| `video` \| `text` \| `colour`, and `screen` \| `window` \| `region`. Written by the cell itself, so the common case stays one press. Colour remembers the tab and no place. |
 | `capture.colours` / `capture.colour_count` | The colours picked last, newest first, as hex, and how many are kept (8). Written by the utility cell; the Colour tab shows the first two. |
+| `drawing.tool` / `drawing.colour` / `drawing.freeze` | The drawing sheet's tool (`pen`, `arrow`, `rect`, `marker`, `text`) and colour (`primary`, `secondary`, `alert`, `text`), as used last, and whether the screen is frozen under the drawing as it was when the sheet was asked for (`false`). Written by the sheet itself. |
 | `capture.folder` / `capture.video_folder` | Where stills and recordings are kept. A recording is written to a temporary directory first and moved here only when saved, so a discarded one never appears. |
 | `capture.notify` | Whether a saved screenshot or recording is announced with a notification whose action, "Open folder", opens where it went (true). |
 | `capture.clipboard` | Whether a capture also takes the clipboard. §9.6 wants it; a window capture always does, because the compositor is what produces the image. |
