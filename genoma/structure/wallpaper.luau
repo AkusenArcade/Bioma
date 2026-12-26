@@ -41,6 +41,7 @@ local depth = require("structure/depth")
 local arrival = require("structure/arrival")
 local mycelium = require("components/mycelium")
 local cycling = require("components/cycling")
+local leaves = require("components/leaves")
 
 local M = {}
 
@@ -210,6 +211,14 @@ function M.node(output: string, size: { width: number, height: number }, backdro
             size = size,
             source = source,
             present = function() return true end,
+        },
+        -- And the leaves the fans blow about (components/leaves.luau), over
+        -- either: their colours are the theme's, not the picture's to cycle.
+        if backdrop then nil else leaves.layer {
+            output = output,
+            size = size,
+            offset_x = lean("x"),
+            offset_y = lean("y"),
         },
     }
 end

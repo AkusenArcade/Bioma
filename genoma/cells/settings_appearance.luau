@@ -406,6 +406,9 @@ function M.new(t: { [string]: any }): any
         effect("COLOUR CYCLING", "appearance.colour_cycling", function()
             return "The wallpaper's own colours turn in place, as in the colour-cycling pictures of old games: water, light and leaves shimmer while the picture holds still. Faint and slow while you work; the longer nothing is touched, the wider and faster, until it is a screensaver. It stops while windows cover the screen. It moves every pixel, which spares an OLED screen better than the mycelium. Never with the mycelium."
         end, nil, "appearance.mycelium"),
+        effect("LEAVES", "appearance.leaves", function()
+            return "Leaves in the theme's colours, blown across the wallpaper by the machine's fans. At their idle speed the leaves lie still along the foot of the screen; as the fans rise they are lifted and carried off, more of them and faster, and come down again as the fans slow. With no fan to read, the processor's temperature is the wind. They stop while windows cover the screen."
+        end),
         effect("SHADOWS", "appearance.shadows", function()
             return "An open cell casts a soft shadow on what is under it, its panel and everything that buds out of it, so it reads as standing above the desktop. Only while it is open; not on the lock screen or the greeter."
         end),

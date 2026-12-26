@@ -13,6 +13,7 @@
     "depth_windows": false,
     "mycelium": false,
     "colour_cycling": false,
+    "leaves": false,
     "shadows": false,
     "alert_glow": false
   },
