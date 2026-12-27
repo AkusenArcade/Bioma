@@ -978,6 +978,10 @@ screenshots, OCR and recording. The Utility cell reads both.
     runtime and the compositor, with COPY for all of it in one line; READ,
     which turns the panel into the release notes (§9.15) and BACK returns from
     them; the repository, its releases and its issues, and the licence
+  - updates (added 2026-12-27), on the about page: the suite's packages with a
+    newer version on the AUR, asked every six hours (on by default, switched
+    off there) and announced once by a notification. UPDATE opens a terminal
+    on the whole system's update; the shell never installs anything
 - **Visibility.** Invoked, optionally also an always-visible icon.
 - **Notes.** This is the second largest piece after the launcher. Both of the
   expensive parts exist in Prisma: `MonitorManager.qml` (drag-and-drop, magnetic

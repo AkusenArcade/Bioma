@@ -443,6 +443,14 @@ written by the shell.
 |---|---|
 | `seen` | the last version whose notes were shown (`1.0.0-beta.86`). When the shell starts on another, the settings cell opens on the releases since this one, from `CHANGELOG.md`. Afterwards: READ on Settings → About, or `scripts/ipc news open` |
 
+### updates
+
+Newer versions of the suite's installed packages, on the AUR.
+
+| Key | Meaning |
+|---|---|
+| `check` | Whether the AUR is asked, a few minutes after the shell starts and then every six hours (true). A version found is announced once, in a notification whose Update opens a terminal on `yay -Syu` (or paru's, pikaur's); nothing is installed by the shell. The request names the whole suite, never what is installed, and none is made where nothing of the suite is a package. CHECK NOW on Settings → About, or `scripts/ipc updates check`, asks whatever this says |
+
 ### weather
 
 Where the weather organism reads the weather for, and the place whose sky the

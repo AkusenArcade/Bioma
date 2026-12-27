@@ -1,0 +1,20 @@
+#!/bin/sh
+# The system updated by the AUR helper there is, in a terminal
+# (genoma/services/updates.luau): the whole of it, since a part of Arch
+# updated alone may not work with the rest. It asks what it always asks, the
+# password too; the window stays until a key is pressed, to read how it went.
+for helper in yay paru pikaur; do
+    command -v "$helper" >/dev/null 2>&1 || continue
+    echo ":: $helper -Syu"
+    "$helper" -Syu
+    code=$?
+    echo
+    if [ $code -eq 0 ]; then echo "Done."; else echo "$helper ended with an error ($code)."; fi
+    printf 'Press Enter to close. '
+    read -r _
+    exit $code
+done
+echo "No AUR helper is installed (yay, paru): update the way you installed Bioma."
+printf 'Press Enter to close. '
+read -r _
+exit 1

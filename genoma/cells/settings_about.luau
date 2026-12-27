@@ -7,14 +7,17 @@
 -- runs from (the package, or a checkout and its commit), the runtime and
 -- the compositor, with COPY for all of it in one line. WHAT'S NEW turns the
 -- same panel into the news (docs/design/NEWS.md), whose BACK comes back
--- here. Then where the project lives.
+-- here. UPDATES says which of the suite's packages are behind the AUR
+-- (services/updates.luau). Then where the project lives.
 local g = require("@genoma")
 local theme = require("core/theme")
 local typography = require("core/typography")
 local paths = require("core/paths")
 local page = require("components/page")
 local choice = require("components/choice")
+local switch = require("components/switch")
 local news = require("services/news")
+local updates = require("services/updates")
 
 local M = {}
 
@@ -128,6 +131,50 @@ function M.new(t: { [string]: any }): any
             fact("RUNS FROM", runs_from),
             fact("RUNTIME", runtime),
             fact("COMPOSITOR", on),
+        }),
+        p.section("UPDATES", switch.new {
+            on = updates.enabled,
+            factor = f,
+            on_toggle = updates.set_enabled,
+        }, {
+            p.line(function()
+                return if updates.enabled()
+                    then "Every six hours the AUR is asked for newer versions of the suite's packages, and one found is announced once. The request is the same for everyone: it does not say what is installed here."
+                    else "The AUR is asked only by CHECK NOW."
+            end, theme.text_muted),
+            g.each {
+                present = function() return #updates.pending() > 0 end,
+                direction = "column",
+                gap = function() return m().gap_row end,
+                items = updates.pending,
+                key = function(u: any) return u.package .. u.version end,
+                row = function(u: () -> any)
+                    return p.fact {
+                        label = function() return string.upper(u().name) end,
+                        detail = function()
+                            return u().from .. " → " .. u().to .. (if u().package == "stroma" then ", from the next login" else "")
+                        end,
+                        state = function() return "active" end,
+                    }
+                end,
+            },
+            p.line(function()
+                if updates.checking() then return "Asking the AUR…" end
+                local o = updates.outcome()
+                if o == "unreachable" then return "The AUR could not be reached." end
+                if o == "none" then return "Nothing of the suite is installed as a package here." end
+                if #updates.pending() > 0 then return "UPDATE opens a terminal on the whole system's update, yay's or paru's." end
+                return if o == "ok" then "Everything of the suite is up to date." else "Not asked yet since Bioma started."
+            end),
+            g.box {
+                direction = "row",
+                gap = function() return 8 * f() end,
+                g.box {
+                    present = function() return #updates.pending() > 0 end,
+                    button("UPDATE", updates.update, "primary", "about-update"),
+                },
+                button("CHECK NOW", updates.check, nil, "about-check"),
+            },
         }),
         p.section("WHAT'S NEW", button("READ", function() news.open(t.output, nil, true) end, "primary", "about-news"), {
             p.line(function()

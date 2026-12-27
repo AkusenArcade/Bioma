@@ -464,6 +464,18 @@ function M.register()
         status = function(): string return require("services/awake").status() end,
     })
 
+    -- The suite's newer versions on the AUR (services/updates.luau).
+    g.ipc("updates", {
+        check = function(): string require("services/updates").check() return "checking" end,
+        status = function(): string
+            local updates = require("services/updates")
+            return g.to_json({
+                enabled = g.untracked(updates.enabled), checking = g.untracked(updates.checking),
+                outcome = g.untracked(updates.outcome), pending = g.array(g.untracked(updates.pending)),
+            })
+        end,
+    })
+
     -- For who is shown the screen: a pen over it, and the pointer lit
     -- (Stroma's).
     g.ipc("present", {
