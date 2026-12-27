@@ -72,7 +72,9 @@ local function key_name(name: string, code: number): string
     if by then return by end
     local named = NAMED[name]
     if named then return named end
-    if string.match(name, "^XF86") then return name end
+    -- A multimedia key by xkb's name, which every compositor reads. Genoma up
+    -- to 0.1.55 gives the C header's, XF86XK_Calculator, which none does.
+    if string.match(name, "^XF86") then return (string.gsub(name, "^XF86XK_", "XF86")) end
     if string.match(name, "^F%d+$") then return name end
     if string.match(name, "^%a$") then return string.upper(name) end
     return ""
