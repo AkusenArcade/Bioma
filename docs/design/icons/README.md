@@ -1,6 +1,6 @@
 # Bioma icons
 
-94 glyphs, 24 × 24, `currentColor`, no width/height assumptions beyond the viewBox.
+95 glyphs, 24 × 24, `currentColor`, no width/height assumptions beyond the viewBox.
 
 Icons are the one graphic alphabet in Bioma that is not an indicator: they say **what**
 something is, never **how hard** it is working.
@@ -53,6 +53,7 @@ something is, never **how hard** it is working.
 | `headphones.svg` `mouse.svg` | device type in the connectivity list |
 | `search.svg` | launcher field and task filter |
 | `mark.svg` | settings cell only |
+| `soma.svg` | the vitals cell's way to Soma, the suite's system monitor: the app's own drawing |
 | `sinestesia.svg` | sinestesia cell: its header, and the well where a cover is missing |
 | `theme.svg` | theme cell header |
 | `loader.svg` | the one icon that moves — see `LOADER.md`. Beside whatever is waiting, never in place of it |

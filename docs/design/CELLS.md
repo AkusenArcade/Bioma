@@ -100,6 +100,9 @@ cell into a tall strip.
 - Visibility: always, or conditional on a vital going critical; either way invokable by
   shortcut.
 - The search field is the launcher's: lens in the primary, IBM Plex Serif, no well.
+- Where Soma, the suite's system monitor, is installed, its glyph (18, primary) stands at the
+  end of the search row, after the sort's words: it opens Soma on the same order and closes
+  the cell. Elsewhere it is absent and the row is as it was.
 
 **Why** — at 100% the RAM ring becomes a full disc pulsing in the alert colour — never a dot
 inside a ring, or it would look like a critical CPU exactly when the two need telling apart. The

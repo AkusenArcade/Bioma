@@ -27,6 +27,7 @@ local colour = require("core/colour")
 local typography = require("core/typography")
 local metrics_mod = require("core/metrics")
 local apps = require("core/apps")
+local focus = require("structure/focus")
 local system = require("services/system_monitor")
 local vital = require("components/vital")
 local field = require("components/field")
@@ -34,6 +35,11 @@ local choice = require("components/choice")
 local thread = require("components/thread")
 
 local M = {}
+
+-- The suite's system monitor, and what it calls each domain. It has no
+-- battery: opened from there, it keeps its own order.
+local SOMA = "dev.akusen.soma"
+local SOMA_SORTS: { [string]: string } = { cpu = "cpu", ram = "memory", gpu = "gpu" }
 
 local KINDS = {
     { key = "cpu", label = "CPU" },
@@ -432,7 +438,8 @@ function M.new(cell: any)
     local filter_node
     filter_node, filter_field = field.new {
         text = filter,
-        width = function() return 180 * f() end,
+        -- The button to Soma takes its room from here, not from the sort's words.
+        width = function() return (if apps.entry_for(SOMA) then 140 else 180) * f() end,
         font = typography.expressive,
         size = function() return m().font_title end,
         placeholder = "Search tasks",
@@ -537,6 +544,15 @@ function M.new(cell: any)
         pending.value = -1
     end
 
+    local function open_soma()
+        local entry = g.untracked(function() return apps.entry_for(SOMA) end)
+        if not entry then return end
+        local command = apps.command_of(entry)
+        table.insert(command, SOMA_SORTS[g.untracked(function() return sort.value end)])
+        apps.run_as(entry, command)
+        focus.dismiss()
+    end
+
     local function content(): any
         local inner = panel_width() - 20 * f()
         return g.box {
@@ -564,16 +580,35 @@ function M.new(cell: any)
                     },
                     filter_node,
                 },
-                g.text {
-                    text = function()
-                        local by = string.upper(ordered_by())
-                        if ordered_by() == sort.value then return "sorted by " .. by end
-                        local name = if sort.value == "battery" then "BAT" else string.upper(sort.value)
-                        return "no per-app " .. name .. " · by " .. by
-                    end,
-                    font = typography.expressive,
-                    size = function() return m().font_secondary end,
-                    color = theme.text_muted,
+                g.box {
+                    direction = "row",
+                    align = "center",
+                    gap = function() return 10 * f() end,
+                    g.text {
+                        text = function()
+                            local by = string.upper(ordered_by())
+                            if ordered_by() == sort.value then return "sorted by " .. by end
+                            local name = if sort.value == "battery" then "BAT" else string.upper(sort.value)
+                            return "no per-app " .. name .. " · by " .. by
+                        end,
+                        font = typography.expressive,
+                        size = function() return m().font_secondary end,
+                        color = theme.text_muted,
+                    },
+                    -- The whole monitor, where it is installed: opened on what
+                    -- this list is sorted by.
+                    g.icon {
+                        id = "vitals-soma",
+                        role = "button",
+                        name = "Open Soma",
+                        present = function() return apps.entry_for(SOMA) ~= nil end,
+                        width = function() return 18 * f() end,
+                        height = function() return 18 * f() end,
+                        icon = "soma",
+                        gradient_top = function() return theme.gradient_top(theme.primary()) end,
+                        gradient_bottom = function() return theme.gradient_bottom(theme.primary()) end,
+                        on_click = open_soma,
+                    },
                 },
             },
             -- The well clips the scroll, never the panel.
