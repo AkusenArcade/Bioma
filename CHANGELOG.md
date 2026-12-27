@@ -5,6 +5,13 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.115 — 2026-12-27
+
+**Update:** `yay -Syu`. On Stroma, take 0.1.0-beta.28 with it and log in again.
+
+### New
+- **Steam streams at the other device's resolution**, on Stroma 0.1.0-beta.28: while Steam streams to a phone or a Steam Deck, the monitor it sends takes that device's resolution, so an ultrawide no longer arrives as a strip between black bands. The monitor has its own back when the stream ends. On by default; the switch is in Settings → Stroma → STEAM STREAMING.
+
 ## 1.0.0-beta.114 — 2026-12-26
 
 **Update:** `yay -Syu`.
