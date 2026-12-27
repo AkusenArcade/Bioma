@@ -106,6 +106,7 @@ optdepends=(
     'floema: the suite'"'"'s terminal (AUR)'
     'meristema: the suite'"'"'s calculator, which a sum in the launcher goes on in (AUR)'
     'stigma: the suite'"'"'s screenshot editor, which a screenshot'"'"'s notification offers (AUR)'
+    'soma: the suite'"'"'s system monitor, which the vitals cell opens (AUR)'
     'whisper-cpp: dictation, the engine'
     'ggml-vulkan: dictation on the GPU; without it, the CPU'
     'whisper.cpp-model-large-v3-turbo-q5_0: dictation, the model (AUR)'
