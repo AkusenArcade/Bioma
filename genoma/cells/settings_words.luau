@@ -16,7 +16,7 @@ return {
     ["MOUSE"] = "pointer acceleration speed sensitivity flat natural scroll left handed buttons",
     ["TOUCHPAD"] = "trackpad tap click natural scroll disable while typing pointer",
     ["TITLE BARS"] = "decorations titlebar title bar buttons close fullscreen scratchpad mouse drag move maximize",
-    ["STEAM STREAMING"] = "steam link deck remote play resolution ultrawide aspect ratio game match device",
+    ["STEAM REMOTE PLAY"] = "steam link deck streaming stream resolution size override manual external monitor ultrawide aspect ratio game match device",
     ["WINDOW OPACITY"] = "transparency transparent alpha focus unfocused",
     ["LAYOUT"] = "scrolling dwindle monocle tiling columns monitor workspace",
     ["ZONES"] = "snap areas grid divide split preset",

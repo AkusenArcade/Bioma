@@ -92,6 +92,13 @@ local SETTINGS: { [string]: any } = {
         kind = "bool", default = true,
         stroma = { key = "streaming.match-client" },
     },
+    -- The size it takes whatever the device says of itself, { 1280, 800 };
+    -- nil, the device's own: a Steam Deck docked to a monitor, a receiver
+    -- that says something else than it shows (Akusen, 2026-12-27).
+    stream_size = {
+        kind = "size", default = nil,
+        stroma = { key = "streaming.size" },
+    },
     numlock = {
         kind = "bool", default = false,
         hyprland = { read = "input:numlock_by_default", write = function(v: boolean) return { input = { numlock_by_default = v } } end },
@@ -211,7 +218,7 @@ function M.supports(id: string): boolean
     -- A Stroma older than its scroll factors would refuse the file.
     if name == "stroma" and SCROLL[id] then return scroll_known() end
     if name == "stroma" and id == "title_bars" then return bars_known() end
-    if name == "stroma" and id == "stream_match" then return streaming_known() end
+    if name == "stroma" and (id == "stream_match" or id == "stream_size") then return streaming_known() end
     return s ~= nil and s[name] ~= nil
 end
 
@@ -329,6 +336,18 @@ function M.value(id: string): any
 end
 function M.chosen(id: string): boolean return config.get(key_of(id), nil) ~= nil end
 
+-- A size as a person writes it, "1280x800" or "1280 × 800": its two sides,
+-- or nil and why not. Within what Stroma takes (crate::steam, `sensible`).
+function M.parse_size(text: string): ({ number }?, string)
+    local plain = string.gsub(string.gsub(text, "×", "x"), "[%*X,]", "x")
+    local w, h = string.match(plain, "^%s*(%d+)%s*x%s*(%d+)%s*$")
+    if not w then w, h = string.match(plain, "^%s*(%d+)%s+(%d+)%s*$") end
+    local a, b = tonumber(w), tonumber(h)
+    if not a or not b then return nil, "Width and height, as 1920 × 1080." end
+    if a < 320 or a > 7680 or b < 200 or b > 7680 then return nil, "From 320 × 200 to 7680 × 7680." end
+    return { a, b }, ""
+end
+
 -- ---- Writing ---------------------------------------------------------------------
 
 local busy = g.signal(false)
@@ -358,6 +377,11 @@ end
 local function toml_value(v: any): string
     if type(v) == "string" then return '"' .. string.gsub(string.gsub(v, "\\", "\\\\"), '"', '\\"') .. '"' end
     if type(v) == "number" then return number_text(v) end
+    if type(v) == "table" then
+        local out = {}
+        for _, item in v do table.insert(out, toml_value(item)) end
+        return "[" .. table.concat(out, ", ") .. "]"
+    end
     return tostring(v)
 end
 

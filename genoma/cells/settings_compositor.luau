@@ -5,7 +5,7 @@
 -- the gaps, the border, the focus following the pointer, the hot corners
 -- (Stroma's by monitor), num lock, the mouse and the touchpad, the layouts (everywhere, by
 -- monitor and by workspace), the window opacity and the window rules; on
--- Stroma, the title bars, the resolution while Steam streams, the applications that bind into a tissue by themselves (TISSUES)
+-- Stroma, the title bars, the resolution while Steam streams (STEAM REMOTE PLAY), the applications that bind into a tissue by themselves (TISSUES)
 -- and the programs allowed for good to capture or type (PERMISSIONS);
 -- what starts with the session (AT STARTUP, SERVICES:
 -- cells/settings_startup.luau). A search at the top keeps the wells that
@@ -334,11 +334,69 @@ function M.new(t: { [string]: any }): any
         end),
     }, function() return settings.supports("title_bars") end)
 
-    local streaming = section("STEAM STREAMING", toggle("stream_match"), {
+    -- A size of one's own for the stream, typed; nothing typed, the device's.
+    local sizing = g.signal(false)
+    local size_text = g.signal("")
+    local size_node, size_field = p.field {
+        text = size_text,
+        placeholder = "Automatic",
+        taking = function() return sizing.value end,
+    }
+    local function size_words(v: any): string
+        return if type(v) == "table" and v[1] and v[2] then string.format("%d × %d", v[1], v[2]) else ""
+    end
+    local function stream_size(): string return size_words(settings.value("stream_size")) end
+    local function typed_size(): string return string.match(size_text.value, "^%s*(.-)%s*$") or "" end
+    local function size_problem(): string
+        if not sizing.value or typed_size() == "" then return "" end
+        local _, why = settings.parse_size(typed_size())
+        return why
+    end
+    -- What is kept, in the field: while it is not being typed in.
+    g.effect(function()
+        local kept = stream_size()
+        if not sizing.value then g.untracked(function() size_field.set(kept) end) end
+    end)
+    local function commit_size()
+        if not g.untracked(function() return sizing.value end) then return end
+        local wanted = g.untracked(typed_size)
+        if g.untracked(size_problem) == "" and wanted ~= g.untracked(stream_size) then
+            settings.set("stream_size", if wanted == "" then nil else (settings.parse_size(wanted)))
+        end
+        sizing.value = false
+    end
+    local rest: () -> ()
+
+    local streaming = section("STEAM REMOTE PLAY", toggle("stream_match"), {
+        g.box {
+            present = function() return on("stream_match") end,
+            direction = "column",
+            align = "start",
+            gap = function() return 6 * f() end,
+            meta("RESOLUTION", theme.text_muted),
+            g.box {
+                id = "stream-size",
+                cursor = "text",
+                on_click = function()
+                    if g.untracked(function() return sizing.value or busy() end) then return end
+                    rest()
+                    sizing.value = true
+                end,
+                size_node,
+            },
+            g.box {
+                present = function() return size_problem() ~= "" end,
+                line(size_problem, theme.alert),
+            },
+        },
         line(function()
-            return (if on("stream_match")
-                then "While Steam streams to another device, a Steam Deck or a phone, the monitor it sends takes that device's resolution, whole in the middle of the panel, and has its own back as the stream ends. A device that does not say its resolution is taken as 16:9. "
-                else "Steam sends the monitor at its own resolution, whatever the device's shape. ") .. written("stream_match")
+            local size = stream_size()
+            return (if not on("stream_match")
+                then "Steam sends the monitor at its own resolution, whatever the device's shape. "
+                elseif size ~= ""
+                then "While Steam streams to another device, the monitor it sends takes " .. size .. ", whatever the device says of itself, and has its own back as the stream ends. Empty the field for the device's own. "
+                else "While Steam streams to another device, a Steam Deck or a phone, the monitor it sends takes that device's resolution, whole in the middle of the panel, and has its own back as the stream ends. A device that does not say its resolution is taken as 16:9. Write one here for a device that says the wrong one, such as a Steam Deck on an external monitor. ")
+                .. written("stream_match", "stream_size")
         end),
     }, function() return settings.supports("stream_match") end)
 
@@ -492,7 +550,6 @@ function M.new(t: { [string]: any }): any
         end
         naming.value = ""
     end
-    local rest: () -> ()
     local function start_naming(which: string)
         rest()
         naming.value = which
@@ -644,6 +701,7 @@ function M.new(t: { [string]: any }): any
         adding_to.value = ""
         commit_name()
         commit_tissue()
+        commit_size()
     end
 
     -- ---- Zones (Stroma) -------------------------------------------------
@@ -771,6 +829,17 @@ function M.new(t: { [string]: any }): any
 
     p.keyed(function(key: string, typed: string?, mods: { [string]: any }): boolean
         if starting.key(key, typed, mods) then return true end
+        if g.untracked(function() return sizing.value end) then
+            if key == "Escape" then
+                sizing.value = false
+                return true
+            end
+            if key == "Return" or key == "KP_Enter" then
+                if g.untracked(size_problem) == "" then commit_size() end
+                return true
+            end
+            return size_field.key(key, typed, mods)
+        end
         if g.untracked(function() return saving.value end) then
             if key == "Escape" then
                 saving.value = false
