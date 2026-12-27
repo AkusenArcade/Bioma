@@ -5,6 +5,19 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.116 — 2026-12-27
+
+**Update:** `yay -Syu`.
+
+### New
+- **Steam Remote Play at a resolution of your own**, on Stroma 0.1.0-beta.28: Settings → Stroma → STEAM REMOTE PLAY (it was STEAM STREAMING) has a RESOLUTION field. Write `1920x1080` and the monitor Steam sends takes that size, whatever the device says of itself, such as a Steam Deck on an external monitor. Left empty, it is the device's own.
+- **Times, dates and numbers in the apps follow FORMATS** (Settings → Appearance): Rizoma from 1.4.3 and Fitocromo from 1.0.3.
+
+### Fixed
+- **Multimedia keys recorded in Settings → Keybinds** (calculator, volume, play and the others) did nothing: they were written by a name no compositor reads. Record again the ones that did not work.
+- **A screenshot of a region while drawing on the screen:** the rectangle could not be drawn. It is now, the drawing stays after it, and the drawing tools are left out of the picture.
+- **The region key pressed twice** no longer photographs the selection itself.
+
 ## 1.0.0-beta.115 — 2026-12-27
 
 **Update:** `yay -Syu`. On Stroma, take 0.1.0-beta.28 with it and log in again.
