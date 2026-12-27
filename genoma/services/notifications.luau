@@ -236,12 +236,32 @@ local function advance(id: number?)
     if #q == 0 then collapsed.value = 0 end
 end
 
+-- One that asks for something is not over when its time on screen is: it
+-- leaves the screen but stays open with its sender, so its actions still
+-- answer from the history (Akusen, 2026-12-27). It is let go when the
+-- history lets it go. By id, what it said when it left: said again under
+-- the same id, it is another one arriving.
+local shelved: { [number]: string } = {}
+local function said(n: any): string
+    return tostring(n.at) .. "\0" .. (n.summary or "") .. "\0" .. (n.body or "")
+end
+local history = g.signal({} :: { any })
+local function kept(id: number): boolean
+    for _, e in g.untracked(function() return history.value end) do if e.id == id then return true end end
+    return false
+end
+local function asks(n: any): boolean
+    return n.transient ~= true and (#(n.actions or {}) > 0 or n.can_reply == true)
+end
+
 -- Leaving by itself is not being dismissed: the sender is told it expired,
 -- and only the ordinary head expires.
 expire = function()
     local head = g.untracked(function() return queue.value[1] end)
+    local n = find(head)
+    if n and asks(n) and kept(n.id) then shelved[n.id] = said(n) end
     advance(head)
-    if head and find(head) then
+    if head and n and not shelved[head] then
         expired[head] = true
         server:close(head, "expired")
     end
@@ -284,21 +304,53 @@ end
 -- What the cell shows when it opens, grouped by application, most recent
 -- first. In memory: a shell that wrote every notification to disk would be
 -- keeping a diary nobody asked it to keep.
-local history = g.signal({} :: { any })
 function M.history(): { any } return history.value end
 
+-- The notification an entry tells of, while its sender still has it open;
+-- nil once it was closed or answered. An id said again belongs to the
+-- newest entry that has it.
+function M.live(entry: any): any
+    for _, e in history.value do
+        if e.id == entry.id then
+            return if e.key == entry.key then by_id.value[entry.id] else nil
+        end
+    end
+    return nil
+end
+function M.entry(key: string): any
+    for _, e in history.value do if e.key == key then return e end end
+    return nil
+end
+
+local told = 0
 local function remember(n: any)
     local keep = g.untracked(function() return config.get("notifications.history", 100) end)
+    told += 1
     local out = { {
+        key = tostring(n.id) .. ":" .. tostring(told),
         id = n.id, app_name = n.app_name, summary = n.summary, body = n.body,
         image_path = n.image_path, image = n.image, app_icon = n.app_icon, desktop_entry = n.desktop_entry,
-        urgency = n.urgency, at = g.now(),
+        urgency = n.urgency, at = g.now() - math.max(0, os.time() - (n.at or os.time())),
     } }
+    local here = { [n.id] = true }
+    local gone: { number } = {}
     for _, e in g.untracked(function() return history.value end) do
-        if #out >= keep then break end
-        table.insert(out, e)
+        if #out < keep then
+            table.insert(out, e)
+            here[e.id] = true
+        elseif not here[e.id] then
+            table.insert(gone, e.id)
+        end
     end
     history.value = out
+    -- Past the history's end nobody can answer it any more.
+    for _, id in gone do
+        if shelved[id] then
+            shelved[id] = nil
+            expired[id] = true
+            server:close(id, "expired")
+        end
+    end
 end
 
 -- Clearing clears what is still on screen too. A critical one never leaves
@@ -307,6 +359,8 @@ end
 function M.forget()
     local live = table.clone(g.untracked(function() return urgent.value end))
     for _, n in g.untracked(function() return queue.value end) do table.insert(live, n) end
+    for id in shelved do table.insert(live, id) end
+    shelved = {}
     g.batch(function()
         urgent.value = {}
         queue.value = {}
@@ -416,6 +470,7 @@ g.watch(function() return by_id.value end, function(now: { [number]: any })
     for id in seen do
         if not now[id] then
             seen[id] = nil
+            shelved[id] = nil
             gone = true
             -- Expiring is not reading: what went past while nobody looked
             -- is still unread. Closed by the user or by its sender, it is.
@@ -428,16 +483,24 @@ g.watch(function() return by_id.value end, function(now: { [number]: any })
         if not seen[id] then
             seen[id] = true
             table.insert(fresh, n)
+        elseif shelved[id] and shelved[id] ~= said(n) then
+            shelved[id] = nil
+            table.insert(fresh, n)
         end
     end
     table.sort(fresh, function(a, b) return a.id < b.id end)
     -- What the server kept across a reload is on screen already: it is
-    -- taken back, not announced again.
+    -- taken back, not announced again. One older than its time on screen
+    -- had left it, and only the history has it.
     if not started then
         started = true
         for _, n in fresh do
             if says(n) then
-                if M.is_critical(n) then
+                remember(n)
+                local stays = dwell_for(n)
+                if stays > 0 and asks(n) and os.time() - (n.at or 0) > stays then
+                    shelved[n.id] = said(n)
+                elseif M.is_critical(n) then
                     local u = table.clone(g.untracked(function() return urgent.value end))
                     table.insert(u, n.id)
                     urgent.value = u

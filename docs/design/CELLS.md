@@ -649,6 +649,14 @@ notification carries, in Orbitron like every button. While the pointer is there,
 **Expanded** — history, grouped by application, most recent first. **Do not disturb** lives
 here.
 
+**Opened again** (Akusen, 2026-12-27) — pressing an entry of the history brings its notification
+back in the panel's place: who and how long ago, the text whole (twelve lines at most), its
+picture and its actions, the reply included. The chevron beside HISTORY, or Escape, goes back to
+the list; an action closes the cell, since what it opens comes to the front. For this a
+notification that carries actions is not closed with its sender when its time on screen runs out:
+it stays open until it is answered, dismissed, cleared, or falls off the end of the history. One
+already closed, by its sender or with the cross, opens with its text and nothing to press.
+
 **Behaviour**
 - Dwell by urgency: low 4 s, normal 8 s, critical never — as the freedesktop convention
   requires.

@@ -185,6 +185,11 @@ return {
         -- was asked: the pointer brings the body and the actions, a press
         -- brings the history, and only the press claims the attention.
         local history = g.signal(false)
+        -- The history's entry opened again, by its key ("" for the list):
+        -- pressed in the list, what it said comes back whole, with the
+        -- actions its sender still answers (Akusen, 2026-12-27).
+        local opened = g.signal("")
+        local now = g.signal(g.now())
         -- An answer being typed (see Replying, below): declared here, as the
         -- opening and the clock read it too.
         local replying = g.signal(false)
@@ -206,6 +211,7 @@ return {
         g.watch(function() return cell.open.value end, function(open: boolean)
             if not open then
                 if g.untracked(function() return history.value end) then history.value = false end
+                if g.untracked(function() return opened.value end) ~= "" then opened.value = "" end
             elseif not g.untracked(cell.touched) then
                 history.value = true
             end
@@ -232,6 +238,25 @@ return {
         local function body_size(): number return m().font_secondary end
         local function body_line(): number return body_size() * 19 / 13.5 end
 
+        -- What the panel tells of: the entry opened in the history (the
+        -- notification itself while its sender has it, else what was kept
+        -- of it, with nothing to press), or the one on the pill.
+        local entry = g.computed(function(): any
+            return if history.value and opened.value ~= "" then notifications.entry(opened.value) else nil
+        end)
+        local function detail(): boolean return entry.value ~= nil end
+        local function subject(): any
+            local e = entry.value
+            if e then return notifications.live(e) or e end
+            return shout()
+        end
+        local function subject_id(): number?
+            local e = entry.value
+            if e then return if notifications.live(e) then e.id else nil end
+            return shout_id()
+        end
+        local function back() opened.value = "" end
+
         -- ---- Replying -----------------------------------------------------------------
         --
         -- A sender that takes a typed answer gets a Reply among its actions,
@@ -240,7 +265,7 @@ return {
         -- stays and its clock stops, even with the pointer gone. Return
         -- sends, Escape lets it go (Akusen, 2026-11-16).
         local function can_reply(): boolean
-            local n = shout()
+            local n = subject()
             return n ~= nil and n.can_reply == true
         end
         local function stop_replying()
@@ -250,7 +275,7 @@ return {
             end)
         end
         local function send()
-            local id = g.untracked(shout_id)
+            local id = g.untracked(subject_id)
             local text = g.untracked(function() return answer.value end)
             if id and string.match(text, "%S") then notifications.reply(id, text) end
             stop_replying()
@@ -267,7 +292,7 @@ return {
                 size = function() return m().font_secondary end,
                 -- A string, read as the panel is built: the field takes no binding.
                 placeholder = g.untracked(function()
-                    local n = shout()
+                    local n = subject()
                     return if n and (n.reply_placeholder or "") ~= "" then n.reply_placeholder else "Reply"
                 end),
                 taking = function() return replying.value end,
@@ -278,12 +303,12 @@ return {
             return node
         end
         -- Another notification in its place is another conversation.
-        g.watch(shout_id, function() if g.untracked(function() return replying.value end) then stop_replying() end end)
+        g.watch(subject_id, function() if g.untracked(function() return replying.value end) then stop_replying() end end)
 
         -- At most three actions: past that the first two, because a row of
         -- five buttons is a dialog. A Reply counts among the three.
         local function actions(): { any }
-            local n = shout()
+            local n = subject()
             local carried = if n then n.actions or {} else {}
             local room = if can_reply() then 2 else 3
             local out = {}
@@ -301,7 +326,7 @@ return {
         -- PNG Genoma made of the sender's pixels, else a picture file it
         -- named. An icon name is the application's, already on the pill.
         local function picture(): string
-            local n = shout()
+            local n = subject()
             if not n then return "" end
             if (n.image or "") ~= "" then return n.image end
             local p = n.image_path or ""
@@ -316,13 +341,14 @@ return {
         end
 
         -- Three lines and then an ellipsis: the rest is in the history, and a
-        -- membrane is not a page.
+        -- membrane is not a page. Opened there, it is said whole, or nearly.
+        local function most_lines(): number return if detail() then 12 else 3 end
         local function body(): string
-            local n = shout()
+            local n = subject()
             local text = plain(if n then n.body else "")
             text = (string.gsub(text, "%s+", " "))
             if text == "" then return "" end
-            local room = text_width() * 3 * 0.96
+            local room = text_width() * most_lines() * 0.96
             local font, size = typography.expressive(), body_size()
             if g.text_width { text = text, font = font, size = size } <= room then return text end
             local words, out = string.split(text, " "), ""
@@ -337,7 +363,7 @@ return {
             local b = body()
             if b == "" then return 0 end
             local w = g.text_width { text = b, font = typography.expressive(), size = body_size() }
-            return math.clamp(math.ceil(w / text_width()), 1, 3)
+            return math.clamp(math.ceil(w / text_width()), 1, most_lines())
         end
         local function notify_height(): number
             local words = m().font_meta * 1.4 + 4 * f() + m().font_title * 1.4
@@ -351,9 +377,13 @@ return {
             local reply_node = reply_field()
             return g.box {
                 width = inner,
+                -- Under the history's header the room is all taken, so the
+                -- header stays where the list had it.
+                height = function() return notify_height() - padding() * 2 end,
+                justify = function() return if detail() then "start" else "center" end,
                 direction = "column",
                 align = "start",
-                present = function() return not history.value end,
+                present = function() return not history.value or detail() end,
                 g.box {
                     width = inner,
                     direction = "row",
@@ -366,7 +396,11 @@ return {
                         -- Who is speaking, in the machine's voice: a name the
                         -- system knows, not a sentence somebody wrote.
                         g.text {
-                            text = function() local n = shout() return if n then n.app_name or "" else "" end,
+                            text = function()
+                                local n, e = subject(), entry.value
+                                local who = if n then n.app_name or "" else ""
+                                return if e then who .. " · " .. notifications.since(e.at, now.value) else who
+                            end,
                             color = theme.text_faint,
                             font = typography.technical,
                             size = function() return m().font_meta end,
@@ -376,7 +410,7 @@ return {
                         },
                         g.box { width = 1, height = function() return 4 * f() end },
                         g.text {
-                            text = function() local n = shout() return if n then plain(n.summary) else "" end,
+                            text = function() local n = subject() return if n then plain(n.summary) else "" end,
                             color = theme.text,
                             font = typography.expressive,
                             size = function() return m().font_title end,
@@ -416,6 +450,7 @@ return {
                     -- it is still a command: the technical voice.
                     row = function(a: () -> any)
                         return choice.new {
+                            id = "action-" .. tostring(g.untracked(a).key),
                             label = function() local x = a() return if (x.label or "") ~= "" then x.label else x.key end,
                             metrics = m,
                             on_click = function()
@@ -427,8 +462,12 @@ return {
                                     g.after(0.01, function() grown.value = true end)
                                     return
                                 end
-                                local id = g.untracked(shout_id)
+                                local id = g.untracked(subject_id)
+                                local from_history = g.untracked(detail)
                                 if id then notifications.invoke(id, key) end
+                                -- What it opens comes to the front: the
+                                -- history is not left standing before it.
+                                if from_history then history.value = false end
                             end,
                         }
                     end,
@@ -497,7 +536,7 @@ return {
             for _, group in notifications.grouped() do
                 table.insert(out, { section = true, key = "s:" .. group.app_name, name = group.app_name })
                 for _, e in group.entries do
-                    table.insert(out, { section = false, key = "e:" .. tostring(e.id) .. ":" .. tostring(e.at), entry = e })
+                    table.insert(out, { section = false, key = "e:" .. e.key, entry = e })
                 end
             end
             return out
@@ -513,7 +552,6 @@ return {
         end
 
         -- "now", "5m": rewritten while the history is open, a minute apart.
-        local now = g.signal(g.now())
         local minute: any = nil
         g.watch(function() return history.value and cell.open.value end, function(on: boolean)
             if minute then minute:stop() minute = nil end
@@ -545,6 +583,7 @@ return {
 
         local function history_node(): any
             local clear_hovered = g.signal(false)
+            local back_hovered = g.signal(false)
             local function list_row(item: () -> any, index: () -> number): any
                 local function y(): number
                     local at = 0
@@ -555,6 +594,9 @@ return {
                     return at
                 end
                 local function r(): any return item() end
+                local hovered = g.signal(false)
+                local first = g.untracked(r).entry
+                local kept = if first then first.key else ""
                 return g.box {
                     overlay = true,
                     attach = "corner",
@@ -578,11 +620,34 @@ return {
                         },
                     },
                     g.box {
+                        id = "history-" .. kept,
+                        role = "button",
+                        name = if first then plain(first.summary) else "",
                         present = function() return not r().section end,
                         width = function() return inner() - well_inset() * 2 - list_margin() * 2 end,
+                        height = row_height,
                         direction = "row",
                         align = "center",
                         justify = "between",
+                        on_hover = function(on: boolean) hovered.value = on end,
+                        on_click = function(button: number)
+                            if button ~= 272 then return end
+                            local e = g.untracked(r).entry
+                            if e then opened.value = e.key end
+                        end,
+                        -- Under the hand it lights, as what can be pressed.
+                        g.capsule {
+                            overlay = true,
+                            attach = "corner",
+                            offset_x = function() return -6 * f() end,
+                            offset_y = function() return 3 * f() end,
+                            width = function() return inner() - well_inset() * 2 - list_margin() * 2 + 12 * f() end,
+                            height = function() return row_height() - 6 * f() end,
+                            radius = function() return metrics_mod.inner_radius(m().radius_panel, 16 * f()) end,
+                            fill = function() return colour.alpha(theme.text(), if hovered.value then 0.08 else 0) end,
+                            rim_top = CLEAR,
+                            rim_bottom = CLEAR,
+                        },
                         g.text {
                             text = function()
                                 local e = r().entry
@@ -618,7 +683,26 @@ return {
                     direction = "row",
                     align = "center",
                     justify = "between",
-                    technical("HISTORY", function() return m().font_label end, theme.text),
+                    g.box {
+                        id = "history-back",
+                        role = "button",
+                        name = "History",
+                        height = header_height,
+                        direction = "row",
+                        align = "center",
+                        gap = function() return 8 * f() end,
+                        on_hover = function(on: boolean) back_hovered.value = on end,
+                        on_click = function() back() end,
+                        g.icon {
+                            present = detail,
+                            width = function() return 14 * f() end,
+                            height = function() return 14 * f() end,
+                            icon = "chevron-left",
+                            gradient_top = function() return if back_hovered.value then theme.text() else theme.gradient_top(theme.primary()) end,
+                            gradient_bottom = function() return if back_hovered.value then theme.text() else theme.gradient_bottom(theme.primary()) end,
+                        },
+                        technical("HISTORY", function() return m().font_label end, theme.text),
+                    },
                     g.box {
                         direction = "row",
                         align = "center",
@@ -627,8 +711,9 @@ return {
                         -- shape of one.
                         g.capsule {
                             role = "button",
+                            id = "history-clear",
                             name = "Clear",
-                            present = function() return #notifications.history() > 0 end,
+                            present = function() return #notifications.history() > 0 and not detail() end,
                             height = function() return 22 * f() end,
                             padding_left = function() return 9 * f() end,
                             padding_right = function() return 14 * f() end,
@@ -650,6 +735,7 @@ return {
                 },
                 g.box { width = 1, height = function() return 8 * f() end },
                 g.capsule {
+                    present = function() return not detail() end,
                     width = inner,
                     height = well_height,
                     radius = function() return metrics_mod.inner_radius(m().radius_panel, 10 * f()) end,
@@ -695,6 +781,7 @@ return {
         end
 
         local function panel_height(): number
+            if detail() then return notify_height() + header_height() + 16 * f() end
             return if history.value then history_height() else notify_height()
         end
 
@@ -870,8 +957,8 @@ return {
                         padding_left = function() return padding() - 10 * f() end,
                         padding_right = function() return padding() - 10 * f() end,
                         direction = "column",
-                        notification_node(),
                         history_node(),
+                        notification_node(),
                     }
                 end,
                 outline = function()
@@ -885,7 +972,11 @@ return {
             claims_focus = function() return history.value or replying.value end,
             -- The keys, while an answer is being typed.
             on_key = function(name: string, typed: string?, mods: { [string]: boolean }): boolean
-                if not g.untracked(function() return replying.value end) then return false end
+                if not g.untracked(function() return replying.value end) then
+                    if name ~= "Escape" or not g.untracked(detail) then return false end
+                    back()
+                    return true
+                end
                 if name == "Escape" then
                     stop_replying()
                     return true
