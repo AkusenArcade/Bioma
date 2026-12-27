@@ -24,7 +24,7 @@ local EVERY = 6 * 3600
 
 local NAMES: { [string]: string } = {
     ["bioma-shell"] = "Bioma", filloma = "Filloma", fitocromo = "Fitocromo", floema = "Floema", genoma = "Genoma",
-    meristema = "Meristema", rizoma = "Rizoma", sinestesia = "Sinestesia", soma = "Soma", stigma = "Stigma", stroma = "Stroma",
+    meristema = "Meristema", rizoma = "Rizoma", sinestesia = "Sinestesia", ["soma-monitor"] = "Soma", stigma = "Stigma", stroma = "Stroma",
 }
 
 export type Update = { package: string, name: string, from: string, to: string, installed: string, version: string }

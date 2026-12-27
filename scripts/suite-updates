@@ -16,7 +16,7 @@ import json
 import subprocess
 import sys
 
-SUITE = ["bioma-shell", "filloma", "fitocromo", "floema", "genoma", "meristema", "rizoma", "sinestesia", "soma", "stigma", "stroma"]
+SUITE = ["bioma-shell", "filloma", "fitocromo", "floema", "genoma", "meristema", "rizoma", "sinestesia", "soma-monitor", "stigma", "stroma"]
 AUR = "https://aur.archlinux.org/rpc/v5/info?" + "&".join("arg[]=" + name for name in SUITE)
 
 

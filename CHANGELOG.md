@@ -5,6 +5,13 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.119 — 2026-12-27
+
+**Update:** `yay -Syu`.
+
+### Fixed
+- **Soma, the suite's system monitor, is on the AUR as `soma-monitor`** (`yay -S soma-monitor`): the name `soma` was taken. The updates cell looks for it there.
+
 ## 1.0.0-beta.118 — 2026-12-27
 
 **Update:** `yay -Syu`.
@@ -20,7 +27,7 @@ paragraphs and `-` lists, with **bold**, `code` and [links](url).
 **Update:** `yay -Syu`.
 
 ### New
-- **Soma, the suite's system monitor**, is on the AUR (`yay -S soma`): applications with what each one uses, games, system processes, systemd's services, sensors and the room on the disks. Where it is installed, the vitals cell has a button beside "sorted by" that opens it on the same order.
+- **Soma, the suite's system monitor**, is on the AUR (`yay -S soma-monitor`): applications with what each one uses, games, system processes, systemd's services, sensors and the room on the disks. Where it is installed, the vitals cell has a button beside "sorted by" that opens it on the same order.
 - **Bioma says when the suite has updates.** A few minutes after it starts and then every six hours it asks the AUR for the suite's newer versions, and announces each one once, in a notification whose Update opens a terminal on the system's update. Nothing is installed by itself, and what you have installed is not told: the request always names the whole suite. Settings → About lists what is waiting, with CHECK NOW and the switch to turn it off.
 
 ## 1.0.0-beta.116 — 2026-12-27
