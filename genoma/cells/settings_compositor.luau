@@ -5,7 +5,7 @@
 -- the gaps, the border, the focus following the pointer, the hot corners
 -- (Stroma's by monitor), num lock, the mouse and the touchpad, the layouts (everywhere, by
 -- monitor and by workspace), the window opacity and the window rules; on
--- Stroma, the title bars, the applications that bind into a tissue by themselves (TISSUES)
+-- Stroma, the title bars, the resolution while Steam streams, the applications that bind into a tissue by themselves (TISSUES)
 -- and the programs allowed for good to capture or type (PERMISSIONS);
 -- what starts with the session (AT STARTUP, SERVICES:
 -- cells/settings_startup.luau). A search at the top keeps the wells that
@@ -333,6 +333,14 @@ function M.new(t: { [string]: any }): any
                 else "Windows have no title bar; the keys and the overview move and close them. ") .. written("title_bars")
         end),
     }, function() return settings.supports("title_bars") end)
+
+    local streaming = section("STEAM STREAMING", toggle("stream_match"), {
+        line(function()
+            return (if on("stream_match")
+                then "While Steam streams to another device, a Steam Deck or a phone, the monitor it sends takes that device's resolution, whole in the middle of the panel, and has its own back as the stream ends. A device that does not say its resolution is taken as 16:9. "
+                else "Steam sends the monitor at its own resolution, whatever the device's shape. ") .. written("stream_match")
+        end),
+    }, function() return settings.supports("stream_match") end)
 
     local opacity = section("WINDOW OPACITY", nil, {
         labelled("IN FOCUS", amount("opacity_focused", 10, 100, 5, "%", 100)),
@@ -1484,7 +1492,7 @@ function M.new(t: { [string]: any }): any
     }, function() return settings.name == "stroma" end)
 
     settings.look()
-    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, softened, shown_keys, starting.startup, starting.services, numlock, mouse, touchpad, title_bars, opacity, workspaces, rules, tissues, allowed }
+    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, softened, shown_keys, starting.startup, starting.services, numlock, mouse, touchpad, title_bars, streaming, opacity, workspaces, rules, tissues, allowed }
 end
 
 return M
