@@ -120,6 +120,21 @@ local function freeze(on: string, wait: number, done: () -> ())
     end)
 end
 
+-- While a region of the screen is chosen over the drawing, the sheet takes
+-- nothing: the selection is another whole surface on the same layer, and two
+-- that both take the pointer leave it to each other, so neither had it
+-- (Akusen, 2026-12-27). What is drawn stays, and is drawn on again after.
+function M.taking(): boolean return output.value ~= "" and not capture.selecting() end
+-- The tools stand on the screen as long as it is drawn on.
+capture.in_the_way = function(): boolean return output.value ~= "" end
+g.lasting(function()
+    g.watch(capture.selecting, function(on: boolean)
+        if not on then return end
+        M.release()
+        M.keep_text()
+    end)
+end)
+
 -- `after_close`: asked from a cell, which is still on the screen and closing.
 function M.start(on: string, after_close: boolean?)
     if on == "" or g.untracked(M.output) == on then return end

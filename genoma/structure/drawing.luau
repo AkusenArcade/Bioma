@@ -19,6 +19,7 @@ local theme = require("core/theme")
 local timing = require("core/timing")
 local typography = require("core/typography")
 local segmented = require("components/segmented")
+local capture = require("services/capture")
 local drawing = require("services/drawing")
 
 local M = {}
@@ -150,6 +151,7 @@ function M.node(output: string, size: { width: number, height: number }): any
     local function here(): boolean return drawing.output() == output end
     -- Not while the screen is being photographed.
     local function seen(): boolean return not drawing.aside() end
+    local function taking(): boolean return here() and drawing.taking() end
     -- The monitor gone with what is drawn on it.
     g.cleanup(function()
         if g.untracked(here) then drawing.finish() end
@@ -232,31 +234,6 @@ function M.node(output: string, size: { width: number, height: number }): any
             width = size.width,
             height = size.height,
             present = here,
-            catch = here,
-            cursor = function() return if drawing.tool() == "text" then "text" else "crosshair" end,
-            on_press = function(which: number, x: number, y: number)
-                if which == RIGHT then drawing.finish() elseif which == LEFT then drawing.press(x, y) end
-            end,
-            on_drag = function(x: number, y: number)
-                drawing.drag(math.clamp(x, 0, size.width), math.clamp(y, 0, size.height))
-            end,
-            on_release = function(which: number) if which == LEFT then drawing.release() end end,
-            on_key = function(name: string, _typed: string?, mods: any)
-                if g.untracked(drawing.typing) then
-                    if name == "Escape" then drawing.drop_text() end
-                elseif name == "Escape" then
-                    drawing.finish()
-                elseif name == "BackSpace" or (string.lower(name) == "z" and mods and mods.ctrl) then
-                    drawing.undo()
-                else
-                    local tool = drawing.TOOLS[tonumber(name) or 0]
-                    if tool then
-                        drawing.set_tool(tool.key)
-                    elseif string.lower(name) == "f" then
-                        drawing.toggle_freeze()
-                    end
-                end
-            end,
             -- The screen as it was, when it is frozen.
             g.image {
                 overlay = true,
@@ -278,33 +255,67 @@ function M.node(output: string, size: { width: number, height: number }): any
                 row = function(mark: () -> drawing.Mark) return drawn(mark, f, size) end,
             },
             drawn(drawing.draft, f, size),
+            -- The hand, over what is drawn: apart from it, so that it can go
+            -- while a region is chosen and leave the drawing on the screen.
             g.box {
                 overlay = true,
                 attach = "corner",
-                present = function() return drawing.typing() ~= nil end,
-                offset_x = function() local at = drawing.typing() return if at then text_x(at.x, f, size.width) else 0 end,
-                offset_y = function() local at = drawing.typing() return if at then text_y(at.y, f, size.height) else 0 end,
-                height = LETTER * LINE * f,
-                align = "center",
-                cursor = "text",
-                -- On the text, not on the sheet: it is not a new one.
-                on_press = function(which: number) if which == RIGHT then drawing.finish() end end,
-                g.field {
-                    width = function()
-                        local at = drawing.typing()
-                        return if at then size.width - text_x(at.x, f, size.width) - 8 * f else 0
-                    end,
-                    font = typography.expressive,
-                    weight = 600,
-                    size = LETTER * f,
-                    color = function() return ink(drawing.colour()) end,
-                    caret_color = function() return ink(drawing.colour()) end,
-                    shadow = SHADE,
-                    shadow_blur = 4 * f,
-                    focused = function() return drawing.typing() ~= nil end,
-                    text = drawing.typed,
-                    on_change = drawing.type_text,
-                    on_submit = drawing.keep_text,
+                width = size.width,
+                height = size.height,
+                present = taking,
+                catch = taking,
+                cursor = function() return if drawing.tool() == "text" then "text" else "crosshair" end,
+                on_press = function(which: number, x: number, y: number)
+                    if which == RIGHT then drawing.finish() elseif which == LEFT then drawing.press(x, y) end
+                end,
+                on_drag = function(x: number, y: number)
+                    drawing.drag(math.clamp(x, 0, size.width), math.clamp(y, 0, size.height))
+                end,
+                on_release = function(which: number) if which == LEFT then drawing.release() end end,
+                on_key = function(name: string, _typed: string?, mods: any)
+                    if g.untracked(drawing.typing) then
+                        if name == "Escape" then drawing.drop_text() end
+                    elseif name == "Escape" then
+                        drawing.finish()
+                    elseif name == "BackSpace" or (string.lower(name) == "z" and mods and mods.ctrl) then
+                        drawing.undo()
+                    else
+                        local tool = drawing.TOOLS[tonumber(name) or 0]
+                        if tool then
+                            drawing.set_tool(tool.key)
+                        elseif string.lower(name) == "f" then
+                            drawing.toggle_freeze()
+                        end
+                    end
+                end,
+                g.box {
+                    overlay = true,
+                    attach = "corner",
+                    present = function() return drawing.typing() ~= nil end,
+                    offset_x = function() local at = drawing.typing() return if at then text_x(at.x, f, size.width) else 0 end,
+                    offset_y = function() local at = drawing.typing() return if at then text_y(at.y, f, size.height) else 0 end,
+                    height = LETTER * LINE * f,
+                    align = "center",
+                    cursor = "text",
+                    -- On the text, not on the sheet: it is not a new one.
+                    on_press = function(which: number) if which == RIGHT then drawing.finish() end end,
+                    g.field {
+                        width = function()
+                            local at = drawing.typing()
+                            return if at then size.width - text_x(at.x, f, size.width) - 8 * f else 0
+                        end,
+                        font = typography.expressive,
+                        weight = 600,
+                        size = LETTER * f,
+                        color = function() return ink(drawing.colour()) end,
+                        caret_color = function() return ink(drawing.colour()) end,
+                        shadow = SHADE,
+                        shadow_blur = 4 * f,
+                        focused = function() return drawing.typing() ~= nil end,
+                        text = drawing.typed,
+                        on_change = drawing.type_text,
+                        on_submit = drawing.keep_text,
+                    },
                 },
             },
         },
@@ -312,7 +323,7 @@ function M.node(output: string, size: { width: number, height: number }): any
         g.capsule {
             overlay = true,
             attach = "corner",
-            present = seen,
+            present = function() return seen() and not capture.selecting() and not capture.clearing() end,
             offset_x = function() return cx - width() / 2 end,
             offset_y = function() return cy - tall() / 2 end,
             width = width,

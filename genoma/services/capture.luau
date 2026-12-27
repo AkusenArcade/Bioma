@@ -199,12 +199,26 @@ end
 -- closing and the rectangle going are animations still running when the
 -- call returns. So every capture waits here, once, for the shell to be gone.
 
+-- What stands on the screen for the hand and not for the picture, the tools
+-- of a drawing (services/drawing.luau), goes while one is taken (Akusen,
+-- 2026-12-27). `M.in_the_way`: whether there is any, said by whose it is.
+local clearing = g.signal(false)
+M.in_the_way = nil :: (() -> boolean)?
+function M.clearing(): boolean return clearing.value end
+local function anything_in_the_way(): boolean
+    return M.in_the_way ~= nil and g.untracked(M.in_the_way :: () -> boolean)
+end
+-- Two frames or three, for it to have gone.
+local CLEAR_IN = 0.08
+
 local settling: any = nil
 -- When the cell a capture is asked from was told to close.
 local cell_closed = -math.huge
 function M.cell_closing() cell_closed = g.now() end
 local function settle_then(action: () -> ())
     if settling then settling:stop() end
+    -- What was waited for is not taken any more.
+    clearing.value = false
     -- The rectangle goes at once; a cell takes longer.
     local wait = math.max(timing.seconds.close + 0.08, cell_closed + timing.closed() - g.now())
     settling = g.after(wait, function()
@@ -268,17 +282,27 @@ local function freeze_then(done: () -> ())
     end
     freezes += 1
     local serial = freezes
-    local left, pictures = #screens, {}
-    for _, o in screens do
-        local name = o.name
-        M.still(name, function(path: string?)
-            if path then pictures[name] = path end
-            left -= 1
-            if left == 0 and serial == freezes then
-                frozen.value = pictures
-                done()
-            end
-        end)
+    local function take()
+        if serial ~= freezes then return end
+        local left, pictures = #screens, {}
+        for _, o in screens do
+            local name = o.name
+            M.still(name, function(path: string?)
+                if path then pictures[name] = path end
+                left -= 1
+                if left == 0 and serial == freezes then
+                    frozen.value = pictures
+                    done()
+                    clearing.value = false
+                end
+            end)
+        end
+    end
+    if anything_in_the_way() then
+        clearing.value = true
+        g.after(CLEAR_IN, take)
+    else
+        take()
     end
 end
 
@@ -301,8 +325,15 @@ end
 
 -- ---- Selection --------------------------------------------------------------
 
+-- Asked again while it is there, the selection stays as it is: frozen anew,
+-- the picture would have the selection itself on it.
+local function already(what: string): boolean
+    return g.untracked(function() return selecting.value and choosing.value == what end)
+end
+
 -- `after_close`: asked from a cell, which is still on the screen and closing.
 function M.select_region(after_close: boolean?)
+    if already("region") then return end
     last_error.value = ""
     choosing.value = "region"
     if M.pending_action == "record" then
@@ -317,6 +348,7 @@ end
 -- A whole monitor, picked by a click on it over its frozen picture: the
 -- screen to read, of two or more (Akusen, 2026-11-03).
 function M.select_screen(after_close: boolean?)
+    if already("screen") then return end
     last_error.value = ""
     choosing.value = "screen"
     local function begin() freeze_then(function() selecting.value = true end) end
@@ -380,6 +412,7 @@ local function shoot(what: { output: string?, area: any? }, target: string)
     busy.value = true
     settle_then(function()
         capture:screenshot({ output = what.output, area = what.area, path = target }, function(taken: string?, why: string?)
+            clearing.value = false
             if not taken then
                 fail("capture failed: " .. tostring(why))
                 return
@@ -391,6 +424,8 @@ local function shoot(what: { output: string?, area: any? }, target: string)
             announce(target, false)
         end)
     end)
+    -- Gone long before the wait is over.
+    if anything_in_the_way() then clearing.value = true end
 end
 
 function M.capture_region(region: string)
@@ -518,6 +553,7 @@ function M.recognise_region(region: string)
         end
         settle_then(function()
             capture:screenshot({ area = area, path = source[2] }, function(taken: string?, why: string?)
+                clearing.value = false
                 if not taken then
                     busy.value = false
                     fail("recognition failed: " .. tostring(why))
@@ -526,6 +562,7 @@ function M.recognise_region(region: string)
                 f()
             end)
         end)
+        if anything_in_the_way() then clearing.value = true end
     end
     photographed(function()
         local lines = {}
