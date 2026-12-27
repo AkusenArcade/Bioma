@@ -5,6 +5,16 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.118 — 2026-12-27
+
+**Update:** `yay -Syu`.
+
+### New
+- **A notification can be opened again from the history.** Press its row: the text comes back whole, with its picture and its actions, the reply included. A notification that has actions now stays answerable after it leaves the screen, until you answer it, press CLEAR or it falls off the end of the history. The cross still dismisses it for good.
+
+### Fixed
+- **The shell could crash when a sound ended**, most often a notification's (Genoma 0.1.58).
+
 ## 1.0.0-beta.117 — 2026-12-27
 
 **Update:** `yay -Syu`.
