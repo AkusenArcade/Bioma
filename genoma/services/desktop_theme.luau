@@ -9,13 +9,16 @@
 -- crossing): the four interface roles, the alert colour for that side, and
 -- whether it is dark; the radius a 32-unit control takes at the
 -- Appearance's RADIUS, the panel radius, the two voices and the mono font,
--- and a terminal's sixteen colours as the templates derive them. Nothing in
+-- and a terminal's sixteen colours as the templates derive them; and how
+-- times, dates and numbers are written (Appearance → FORMATS), `auto` already
+-- told as what it stands for here. Nothing in
 -- Genoma names Bioma: any shell built on Genoma writes the same file.
 --
 -- Only the shell writes it (shell.luau starts this): the lock screen and
 -- the greeter read the same theme, and never write it.
 local g = require("@genoma")
 local config = require("core/config")
+local formats = require("core/formats")
 local metrics = require("core/metrics")
 local templates = require("services/templates")
 local theme = require("core/theme")
@@ -66,6 +69,7 @@ local text = g.computed(function(): string
         "  },",
         `  "sizes": \{ "radius": {radius}, "radius_panel": {panel} \},`,
         `  "fonts": \{ "technical": {quoted(typography.technical())}, "expressive": {quoted(typography.expressive())}, "mono": {quoted(typography.mono())} \},`,
+        `  "formats": \{ "twelve_hours": {formats.twenty_four() == false}, "month_first": {formats.month_first()}, "decimal_comma": {formats.comma()} \},`,
         `  "terminal": \{ "colours": [ {table.concat(ansi, ", ")} ], "selection": {quoted(terminal.selection)} \}`,
         "}",
         "",
