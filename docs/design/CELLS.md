@@ -709,6 +709,11 @@ for the others. The cell never shows what is switched off.
 one more glyph, width growing in 250 ms like an opening. No connection: the cell is gone and the
 tissue closes on its neighbours — a struck-through icon would say something is broken.
 
+**A device low on battery** — at 20 % or less and not charging, it adds its own glyph (headphones,
+pad, mouse, keyboard, phone) after the wireless one, in the alert colour: lit from the left as far
+as the charge goes, faint beyond, no figure. It stays, and keeps a conditional cell there, until
+the device is charged or disconnected. Above that a battery is not news (2026-12-28).
+
 **Expanded** — one well per family, each with its own switch. Names in IBM Plex Serif, state in
 Orbitron, strength in bars that are never state-coloured.
 
@@ -732,6 +737,8 @@ field. The text stays, the focus stays, no dialog arrives.
 - **Devices have no selection.** More than one can stay connected at a time, so each row stands
   alone: clicking connects or disconnects that one. The lit glyph means connected, the dim one
   paired but idle.
+- A connected device that tells its battery has the percentage where the others say *Connected*, in
+  the alert colour when low. From BlueZ, or UPower for the pads only the kernel reads.
 - **Business Network Wizard**, when it is installed, is offered by a `COMPANY NETWORK` pill in the
   proxy well's bottom row, opposite `+ PROXY`; pressed, it opens the application and the panel
   closes. Not installed, the pill is not there — no placeholder, no hint.
