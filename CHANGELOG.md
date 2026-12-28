@@ -5,6 +5,18 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.120 — 2026-12-28
+
+**Update:** `yay -Syu`. This release needs Genoma 0.1.60.
+
+### New
+- **The wallpaper's leaves have motion blur**, in proportion to how fast each one flies: sharp while still, drawn out along their way in a gust.
+
+### Fixed
+- **The leaves move evenly at any wind.** They are drawn at a steady 60 frames a second, in the same frames as the shell's other motion.
+- **Less drawn on a fast monitor while a vital is past its threshold:** the alarm's ring keeps to 60 frames a second, and looks the same.
+- **A stopped mycelium asks for no frames.**
+
 ## 1.0.0-beta.119 — 2026-12-27
 
 **Update:** `yay -Syu`.
