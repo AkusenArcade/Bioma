@@ -178,12 +178,15 @@ function M.pass(t: { [string]: any }): any
         return palette(path) or nil
     end
     local function running(): boolean
+        if not M.on() or not t.present() then return false end
         if performance.still() or focus_mode.active() then return false end
         return not mycelium.covered(t.output, t.size)
     end
-    local function level(): number return idleness.level.value end
+    -- Stopped, the least, as the mycelium's: a level still rising would
+    -- ask a frame of the screen for each step.
+    local function level(): number return if running() then idleness.level.value else 0 end
     -- Rising slowly with the idle time; falling at once to the least.
-    local function ease(): string return if idleness.rising.value then "mycelium_ramp" else "mycelium_wake" end
+    local function ease(): string return if idleness.rising.value and running() then "mycelium_ramp" else "mycelium_wake" end
     return g.shader {
         pass = true,
         overlay = true,

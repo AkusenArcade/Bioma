@@ -425,14 +425,17 @@ function M.layer(t: { [string]: any }): any
     end
 
     -- How many light now, and how bright: the idle level.
+    -- Stopped, the least: a level still rising would ease the light of
+    -- hyphae that stand still, and ask a frame of the screen for each step.
+    local function at(): number return if running() then level.value else 0 end
     local function alpha(rank: number): number
-        local l = level.value
+        local l = at()
         local shown = LEAST + (MOST - LEAST) * l
         return math.clamp(shown - rank + 1, 0, 1) * (DIM + (BRIGHT - DIM) * l)
     end
-    local function rate(): number return SLOW + (FAST - SLOW) * level.value end
+    local function rate(): number return SLOW + (FAST - SLOW) * at() end
     -- Rising slowly with the idle time; falling at once to the least.
-    local function ease(): string return if rising.value then "mycelium_ramp" else "mycelium_wake" end
+    local function ease(): string return if rising.value and running() then "mycelium_ramp" else "mycelium_wake" end
 
     local function row(item: () -> any): any
         local function it(): any return item() end
