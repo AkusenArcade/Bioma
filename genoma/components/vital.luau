@@ -35,6 +35,7 @@ local M = {}
 local QT_AA = 1
 
 local NUCLEUS = paths.root .. "/genoma/components/nucleus.wgsl"
+local ALARM_RING = paths.root .. "/genoma/components/alarm_ring.wgsl"
 -- The nucleus organism's constants. Its fall, 260 px/s² over a 70 px
 -- envelope, is taken in envelopes; its mass fills a little less of the
 -- room, so that a drop near the full charge still has a wall to come from.
@@ -161,6 +162,28 @@ local function nucleus(t: { [string]: any }, unit: () -> number, radius: () -> n
     }
 end
 
+-- Past the threshold the ring emits a wave: it expands and fades. Drawn by
+-- a shader on its own clock, for the ambient rate: a width on its way has
+-- the screen's whole rate, and a card at work in a game kept a 120 Hz
+-- screen awake at every refresh. Made anew at each alarm, so that its first
+-- wave leaves from the ring.
+local function alarm_ring(unit: () -> number, radius: () -> number, stroke: () -> number): any
+    local function reach(): number return 8 * unit() end
+    -- A pixel around it for the edge's smoothing.
+    local function size(): number return 2 * (radius() + reach()) + stroke() + 2 end
+    return g.shader {
+        src = ALARM_RING,
+        width = size,
+        height = size,
+        values = function(): { number }
+            local c = colour.parse(theme.alert())
+            return { radius(), reach(), stroke(), timing.alarm.period, timing.alarm.fade, 0.5, 0, 0, c.r, c.g, c.b, c.a }
+        end,
+        clock = true,
+        fps = timing.ambient_fps,
+    }
+end
+
 -- `t`: kind ("cpu" | "ram" | "gpu" | "battery"), size(), load() (0…1, the
 -- colour and nothing else), rate() (0…1, the rhythm), level() (0…1, how
 -- full), present(); for the battery, inflow() (watts going in),
@@ -237,26 +260,6 @@ function M.new(t: { [string]: any }): any
         table.insert(inner, nucleus(t, unit, radius, stroke, vessel, base, shown, level))
     end
 
-    -- Past the threshold the ring emits a wave: it expands and fades.
-    local spread = g.signal(0)
-    local halo_opacity = g.signal(0)
-    local halo_moving = g.signal(false)
-    local function emit()
-        halo_moving.value = false
-        spread.value = 0
-        halo_opacity.value = 0.5
-        g.after(0, function()
-            halo_moving.value = true
-            spread.value = 8 * g.untracked(unit)
-            halo_opacity.value = 0
-        end)
-    end
-    g.effect(function()
-        if not critical() then return end
-        g.untracked(emit)
-        g.timer { every = 0.9, on_tick = emit }
-    end)
-
     -- Memory at the top: a full disc in the alert colour, pulsing.
     local full_small = g.signal(false)
     g.effect(function()
@@ -282,20 +285,11 @@ function M.new(t: { [string]: any }): any
         present = t.present,
         justify = "center",
         align = "center",
-        g.capsule {
+        g.each {
+            items = function(): { any } return if critical() then { "alarm" } else {} end,
+            key = function(k: any): any return k end,
             overlay = true,
-            present = critical,
-            width = function() return 2 * (radius() + spread.value) + stroke() end,
-            height = function() return 2 * (radius() + spread.value) + stroke() end,
-            stroke = stroke,
-            rim_top = theme.alert,
-            rim_bottom = theme.alert,
-            opacity = function() return halo_opacity.value end,
-            transition = {
-                width = function() return if halo_moving.value then "alarm" else "instant" end,
-                height = function() return if halo_moving.value then "alarm" else "instant" end,
-                opacity = function() return if halo_moving.value then "alarm_fade" else "instant" end,
-            },
+            row = function(): any return alarm_ring(unit, radius, stroke) end,
         },
         g.capsule(ring),
         g.capsule {

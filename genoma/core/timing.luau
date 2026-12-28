@@ -36,6 +36,10 @@ M.curves = {
 -- every transition, has the screen's whole rate (Akusen, 2026-12-16).
 M.ambient_fps = 60
 
+-- The ring a vital sends out past its threshold: how often, and how long
+-- one takes to fade, in seconds. Never scaled, never instant.
+M.alarm = { period = 0.9, fade = 0.405 }
+
 -- Seconds, after the speed setting: what timers and the cascade read.
 -- Updated, with the set, whenever the configuration moves.
 M.seconds = {} :: { [string]: number }
@@ -259,9 +263,7 @@ g.effect(function()
         step = { duration = 1 / 30 },
         -- The alarms (Vital.qml), the one thing that repeats at a fixed rate:
         -- an alarm has no value to encode beyond the fact that it is one.
-        -- Never scaled, never instant.
-        alarm = { duration = 0.9, curve = c.out_quad },
-        alarm_fade = { duration = 0.405, curve = c.out_quad },
+        -- Never scaled, never instant (the ring's own are M.alarm).
         full_pulse = { duration = 0.45, curve = c.in_out_quad },
         jolt = { duration = s.jolt, curve = c.out_quad },
         -- A mark stepping once (WorkspaceBars), small, so it may overshoot.
