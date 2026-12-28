@@ -424,7 +424,12 @@ local function announce(n: any)
     require("services/sounds").notification(n)
 end
 
--- What focus mode is holding back, by id.
+-- Focus mode, or do not disturb by itself (services/hush.luau): what
+-- arrives waits for the end of it.
+local function holding_back(): boolean
+    return require("core/focus_mode").active() or require("services/hush").active()
+end
+-- What is being held back, by id.
 local waiting: { number } = {}
 
 local function receive(n: any)
@@ -441,20 +446,21 @@ local function receive(n: any)
         return
     end
     if g.untracked(M.quiet) then return end
-    -- Focus mode holds it, silent, until the mode ends.
-    if g.untracked(require("core/focus_mode").active) then
+    if g.untracked(holding_back) then
         table.insert(waiting, n.id)
         return
     end
     announce(n)
 end
 
--- Focus mode over: what it held comes now, oldest first, as if it had just
--- arrived; one that was closed or read meanwhile stays gone.
-g.watch(function() return require("core/focus_mode").active() end, function(on: boolean)
+-- Over: what was held comes now, oldest first, as if it had just arrived;
+-- one that was closed or read meanwhile stays gone. With QUIET switched on
+-- since, none does: they are in the history.
+g.watch(holding_back, function(on: boolean)
     if on or #waiting == 0 then return end
     local ids = waiting
     waiting = {}
+    if g.untracked(M.quiet) then return end
     for _, id in ids do
         local n = g.untracked(function() return by_id.value[id] end)
         if n then announce(n) end

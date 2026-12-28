@@ -6,6 +6,8 @@
 return {
     ["GAPS"] = "spacing space between windows margin outer inner",
     ["BORDER"] = "frame outline colour color width active inactive focus",
+    ["DO NOT DISTURB IN GAMES"] = "notifications quiet silence dnd fullscreen steam gaming",
+    ["DO NOT DISTURB WHILE SHARING"] = "notifications quiet silence dnd screen share record cast obs meeting",
     ["FOCUS RING"] = "border frame outline colour color width active inactive gradient",
     ["FOCUS FOLLOWS THE POINTER"] = "mouse hover cursor focus",
     ["POINTER GOES WITH THE FOCUS"] = "warp mouse cursor jump centre center middle dock keyboard switcher",

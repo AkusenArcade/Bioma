@@ -1,8 +1,11 @@
 --!strict
--- Settings → Modes: the two ways the shell steps back.
+-- Settings → Modes: the ways the shell steps back.
 --
 -- Focus mode first (core/focus_mode.luau): its switch, and where a cell
 -- asked for by its key appears while it lasts (Akusen, 2026-11-06).
+--
+-- Then do not disturb by itself (services/hush.luau): in a game, and while
+-- the screen is shared.
 --
 -- Then performance mode (cells/settings/SettingsPerformance.qml at
 -- 11bb81e): the switch, what turns it on by itself, and what it quietens,
@@ -20,6 +23,7 @@ local focus_mode = require("core/focus_mode")
 local page = require("components/page")
 local switch = require("components/switch")
 local compositor = require("services/compositor")
+local hush = require("services/hush")
 local workload = require("services/workload")
 
 local M = {}
@@ -212,6 +216,28 @@ function M.new(t: { [string]: any }): any
                 "A cell asked for by its key appears in the middle of the monitor, as a cell with no place does."),
             summon_option("place", "AT ITS PLACE",
                 "Its membrane unfolds for it alone, and folds away again when it closes."),
+        }),
+        section("DO NOT DISTURB IN GAMES", switch.new {
+            on = hush.in_games,
+            factor = f,
+            on_toggle = hush.set_in_games,
+        }, {
+            line(function()
+                if not hush.in_games() then return "Notifications come during a game as at any other time." end
+                return "While a game has the focus, notifications wait, silent, and come when you leave it; critical ones still come. "
+                    .. "A game is one of Steam's, gamescope, or an application listed below."
+            end),
+        }),
+        section("DO NOT DISTURB WHILE SHARING", switch.new {
+            on = hush.in_sharing,
+            factor = f,
+            on_toggle = hush.set_in_sharing,
+        }, {
+            line(function()
+                if not hush.in_sharing() then return "Notifications come while the screen is shared or recorded, and whoever watches sees them." end
+                return "While a program takes the screen, to share or to record it, notifications wait, silent, and come when it stops; critical ones still come."
+                    .. (if hush.for_sharing() then " The screen is being taken now." else "")
+            end),
         }),
         section("PERFORMANCE MODE", switch.new {
             on = performance.active,
