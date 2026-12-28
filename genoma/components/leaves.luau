@@ -11,7 +11,8 @@
 -- land. Where no fan says its speed, the processor's heat stands in.
 --
 -- Near ones are larger, quicker and out of focus; far ones small and faint.
--- They wear the theme's colours, and move with the wallpaper's depth.
+-- They wear the theme's colours, and move with the wallpaper's depth. Each is
+-- drawn out along its way as far as it is quick, as a camera would see it.
 --
 -- Its datum is not idle time, so it goes with the mycelium or the colour
 -- cycling. It stops while windows cover the screen; in performance mode and
@@ -45,6 +46,9 @@ local P = {
     breeze = 70, gale = 480, -- how fast it carries them
     falls = 74, -- how fast one comes down in still air
     away = 1.2, -- how long one may stay out of sight, at most
+    -- How long the eye holds one, in seconds: its blur is as long as the way
+    -- it makes in that time.
+    shutter = 0.025,
 }
 -- From the back: how long a leaf is, how fast it seems, how solid, how soft.
 local DEPTHS = {
@@ -109,7 +113,8 @@ function M.layer(t: { [string]: any }): any
         table.insert(leaves, leaf)
     end
     local function show(leaf: any)
-        leaf.shown.value = { leaf.x, leaf.y, leaf.angle, leaf.turn, if leaf.stage == "away" then 0 else leaf.long }
+        leaf.shown.value = { leaf.x, leaf.y, leaf.angle, leaf.turn, if leaf.stage == "away" then 0 else leaf.long,
+            leaf.vx * P.shutter, leaf.vy * P.shutter }
     end
     -- How it comes to lie: along the ground either way, seen nearly by its
     -- edge, from the pose it is in.
@@ -147,6 +152,15 @@ function M.layer(t: { [string]: any }): any
                 -- The last of its landing.
                 local left = leaf.lies - leaf.angle
                 local turns = leaf.lies_turn - leaf.turn
+                if math.abs(leaf.vx) + math.abs(leaf.vy) > 1 then
+                    -- Its blur goes with the rest of its speed.
+                    any = true
+                    local k = math.max(0, 1 - 12 * dt)
+                    leaf.vx *= k
+                    leaf.vy *= k
+                    if math.abs(leaf.vx) + math.abs(leaf.vy) <= 1 then leaf.vx, leaf.vy = 0, 0 end
+                    show(leaf)
+                end
                 if math.abs(left) + math.abs(turns) > 0.01 then
                     any = true
                     local k = math.min(1, 5 * dt)
@@ -209,11 +223,16 @@ function M.layer(t: { [string]: any }): any
     end
     -- Sixty a second and no easing between: a transition on so many places
     -- would ask for the screen's every refresh, and this is ambient motion.
+    -- On the beat all such motion keeps, so what moves is drawn together and
+    -- evenly; and one timer throughout, not another at each reading of the
+    -- fans, which would miss a frame.
+    local awake = g.computed(function(): boolean return running() and (moving.value or blowing() > 0) end)
     g.effect(function()
-        if not running() or not (moving.value or blowing() > 0) then return end
+        if not awake.value then return end
         local last = g.now()
         g.timer {
             every = 1 / timing.ambient_fps,
+            beat = true,
             on_tick = function()
                 local now = g.now()
                 local dt = math.min(now - last, 0.05)
@@ -239,20 +258,26 @@ function M.layer(t: { [string]: any }): any
 
     local function node(leaf: any): any
         -- Room for the stem and the bow at any angle.
-        local side = math.ceil(leaf.long * 1.5 + 2 * leaf.depth.soft + 2)
+        local still = math.ceil(leaf.long * 1.5 + 2 * leaf.depth.soft + 2)
+        -- And for its blur, in steps: a new size is a new layout.
+        local size = g.computed(function(): number
+            local s = leaf.shown.value
+            return still + 8 * math.ceil(math.max(math.abs(s[6]), math.abs(s[7])) / 8)
+        end)
+        local function side(): number return size.value :: any end
         local solid = leaf.depth.solid
         return g.shader {
             overlay = true,
             attach = "corner",
             width = side,
             height = side,
-            offset_x = function() return leaf.shown.value[1] - side / 2 end,
-            offset_y = function() return leaf.shown.value[2] - side / 2 end,
+            offset_x = function() return leaf.shown.value[1] - side() / 2 end,
+            offset_y = function() return leaf.shown.value[2] - side() / 2 end,
             src = SHADER,
             follow = 0,
             values = function()
                 local s, c = leaf.shown.value, (tints[leaf.tint] :: any).value
-                return { s[3], s[4], s[5], leaf.depth.soft, c[1], c[2], c[3], solid, c[4], c[5], c[6], solid, leaf.bow }
+                return { s[3], s[4], s[5], leaf.depth.soft, c[1], c[2], c[3], solid, c[4], c[5], c[6], solid, leaf.bow, s[6], s[7] }
             end,
         }
     end

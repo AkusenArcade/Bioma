@@ -10,13 +10,11 @@
 //   4…7      the colour of its face
 //   8…11     the colour of its back
 //   12       how far its length is bowed, a fraction of it
+//   13, 14   its blur: the way it makes while the eye holds it, logical units
 
-fn shade(p: vec2<f32>) -> vec4<f32> {
+// What is seen of it `d` from its middle, its colour already times its cover.
+fn leaf(d: vec2<f32>, soft: f32) -> vec4<f32> {
     let long = value(2);
-    if (long < 0.5) { return vec4<f32>(0.0); }
-    let px = max(fwidth(p.x), 1e-4);
-    let soft = max(value(3), px);
-    let d = p - shader.size * 0.5;
     let c = cos(value(0));
     let s = sin(value(0));
     let along = dot(d, vec2<f32>(c, s));
@@ -56,4 +54,20 @@ fn shade(p: vec2<f32>) -> vec4<f32> {
     let a = max(blade * (1.0 - 0.38 * rib - 0.16 * vein), stem * 0.8) * tint.a;
     let rgb = min(tint.rgb * lit, vec3<f32>(1.0));
     return vec4<f32>(rgb * a, a);
+}
+
+fn shade(p: vec2<f32>) -> vec4<f32> {
+    if (value(2) < 0.5) { return vec4<f32>(0.0); }
+    let px = max(fwidth(p.x), 1e-4);
+    let soft = max(value(3), px);
+    let d = p - shader.size * 0.5;
+    let way = vec2<f32>(value(13), value(14));
+    // The mean of it at places along its way, no further apart than its edge
+    // hides; lying still, the one it is at.
+    let n = i32(clamp(ceil(length(way) / (1.5 * soft)), 1.0, 16.0));
+    var seen = vec4<f32>(0.0);
+    for (var i = 0; i < n; i++) {
+        seen += leaf(d - way * ((f32(i) + 0.5) / f32(n) - 0.5), soft);
+    }
+    return seen / f32(n);
 }
