@@ -846,6 +846,7 @@ return {
         end)
         local function burst(): any
             return g.emitter {
+                fps = timing.ambient_fps,
                 overlay = true,
                 attach = "corner",
                 width = icon_size,

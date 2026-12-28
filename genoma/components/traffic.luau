@@ -10,6 +10,7 @@
 local g = require("@genoma")
 local colour = require("core/colour")
 local theme = require("core/theme")
+local timing = require("core/timing")
 local performance = require("core/performance")
 
 local M = {}
@@ -40,6 +41,7 @@ function M.new(t: { [string]: any }): any
     end
     local function flow(inbound: boolean): any
         return g.emitter {
+            fps = timing.ambient_fps,
             overlay = true,
             attach = "corner",
             width = t.width,

@@ -13,6 +13,7 @@ local g = require("@genoma")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
 local theme = require("core/theme")
+local timing = require("core/timing")
 local performance = require("core/performance")
 
 local M = {}
@@ -45,6 +46,7 @@ function M.new(t: { [string]: any }): any
             rim_bottom = "#00000000",
         },
         g.emitter {
+            fps = timing.ambient_fps,
             overlay = true,
             attach = "corner",
             width = t.width,

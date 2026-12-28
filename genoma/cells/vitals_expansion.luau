@@ -410,6 +410,7 @@ function M.new(cell: any)
             -- Out of the pod and into the list, while the list is sorted by
             -- this domain.
             g.emitter(placed {
+                fps = require("core/timing").ambient_fps,
                 width = gap,
                 height = function() return metrics_mod.node_size * 2 end,
                 from_x = 0,
