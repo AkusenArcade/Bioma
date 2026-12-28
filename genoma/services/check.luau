@@ -335,7 +335,11 @@ function M.connectivity()
     end)
     g.effect(function()
         local names = {}
-        for _, d in bluetooth.paired_devices() do table.insert(names, bluetooth.describe(d)) end
+        for _, d in bluetooth.paired_devices() do
+            local level = bluetooth.battery_level(d)
+            table.insert(names, bluetooth.describe(d)
+                .. (if level then string.format(" %d%%%s", math.round(level * 100), if bluetooth.battery_low(d) then " low" else "") else ""))
+        end
         print(string.format("check bluetooth available %s %q on %s settling %s scanning %s, paired [%s], connected %d, found %d",
             tostring(bluetooth.available()), bluetooth.adapter_name(), tostring(bluetooth.enabled()),
             tostring(bluetooth.settling()), tostring(bluetooth.scanning()), table.concat(names, ", "),

@@ -8,6 +8,9 @@
 -- to an empty pill — offline is a condition, not a fault. Kept by an
 -- `always` visibility, it shows its own mark instead, dim, as a paired
 -- device not connected is drawn: present, idle (Akusen, 2026-10-23).
+--
+-- A device running out of battery adds its own glyph, the charge in its
+-- extent (components/charge_glyph.luau), until it is charged or gone.
 local g = require("@genoma")
 local theme = require("core/theme")
 local network = require("services/network")
@@ -16,6 +19,10 @@ local vpn = require("services/vpn")
 local printers = require("services/printers")
 local expansion = require("cells/connectivity_expansion")
 local glyph_mod = require("components/glyph")
+local charge_glyph = require("components/charge_glyph")
+
+-- What a low device is called in the row of glyphs: this, then its address.
+local LOW = "low:"
 
 return {
     new = function(cell: any)
@@ -31,6 +38,7 @@ return {
             if network.wired_connected() then table.insert(out, "ethernet") end
             if network.wifi_connected() then table.insert(out, "wifi") end
             if bluetooth.any_connected() then table.insert(out, "wireless-link") end
+            for _, d in bluetooth.low_devices() do table.insert(out, LOW .. d.address) end
             if vpn.any_active() then table.insert(out, "lock") end
             if printers.printing() then table.insert(out, "printer") end
             return out
@@ -111,6 +119,15 @@ return {
             }
         end
 
+        local function low_glyph(address: string): any
+            local function d(): any return bluetooth.device_at(address) end
+            return charge_glyph.new {
+                icon = function() return bluetooth.glyph(d()) end,
+                size = glyph_size,
+                level = function() return bluetooth.battery_level(d()) or 0 end,
+            }
+        end
+
         local function lead(): string return glyphs.value[1] or "wireless-link" end
         local function none(): boolean return #glyphs.value == 0 end
         local function never(): boolean return false end
@@ -135,7 +152,7 @@ return {
             padding_trailing = function()
                 return if composed() then 14 * f() else (cell.metrics().cell_height - glyph_size()) / 2
             end,
-            condition = function() return if cell.pulsing() then 1 else 0 end,
+            condition = function() return if cell.pulsing() or #bluetooth.low_devices() > 0 then 1 else 0 end,
             content_width = function()
                 local n = #glyphs.value
                 return if n > 0 then n * glyph_size() + (n - 1) * pitch() else glyph_size()
@@ -158,7 +175,11 @@ return {
                         gap = pitch,
                         items = function() return glyphs.value end,
                         key = function(name: string) return name end,
-                        row = function(name: () -> string) return glyph(name, never, glyph_size) end,
+                        row = function(name: () -> string)
+                            local which = g.untracked(name)
+                            if string.sub(which, 1, #LOW) == LOW then return low_glyph(string.sub(which, #LOW + 1)) end
+                            return glyph(name, never, glyph_size)
+                        end,
                     },
                     g.box { present = none, glyph(lead, function() return true end, glyph_size) },
                 }

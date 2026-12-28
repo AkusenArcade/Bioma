@@ -7,6 +7,7 @@
 -- list nobody is looking at.
 local g = require("@genoma")
 local bluez = require("@genoma/bluetooth")
+local theme = require("core/theme")
 local timing = require("core/timing")
 
 local M = {}
@@ -84,11 +85,148 @@ function M.describe(d: any): string
     return d.address or ""
 end
 function M.icon(d: any): string return if d then d.icon or "" else "" end
-function M.has_battery(d: any): boolean return d ~= nil and d.battery ~= nil end
-function M.battery_percent(d: any): number
-    local v = if d and d.battery then d.battery else 0
-    return math.floor((if v <= 1 then v * 100 else v) + 0.5)
+-- The drawing that says what a device is (assets/icons).
+function M.glyph(d: any): string
+    local name = string.lower(M.icon(d))
+    local function has(...: string): boolean
+        for _, word in { ... } do
+            if string.find(name, word, 1, true) then return true end
+        end
+        return false
+    end
+    if has("headset", "headphone", "audio") then return "headphones" end
+    if has("mouse", "pointing") then return "mouse" end
+    if has("keyboard") then return "keyboard" end
+    if has("gaming", "joystick") then return "action-game" end
+    if has("phone") then return "phone" end
+    return "wireless-link"
 end
+
+-- ---- Batteries --------------------------------------------------------------------
+--
+-- BlueZ knows the charge of what tells it (headphones, most low-energy
+-- devices). A pad whose battery the kernel reads (a DualSense) is only in
+-- UPower, which also says whether it is charging. UPower is asked while a
+-- device is connected and never otherwise.
+local UPOWER = "org.freedesktop.UPower"
+-- By address, lower case: { level = 0…1, charging }.
+local reported = g.signal({} :: { [string]: { level: number, charging: boolean } })
+local round = 0
+
+-- The address a UPower device is of: its serial, or part of the path of
+-- what it was read from ("/org/bluez/hci0/dev_AA_BB…").
+local ADDRESS = "%x%x" .. string.rep(":%x%x", 5)
+local function address_of(p: any): string?
+    for _, said in { p.Serial, p.NativePath } do
+        if type(said) == "string" then
+            local found = string.match(string.gsub(string.lower(said), "[_%-]", ":"), ADDRESS)
+            if found then return found end
+        end
+    end
+    return nil
+end
+
+local function read_batteries()
+    round += 1
+    local mine = round
+    g.dbus.call {
+        bus = "system",
+        destination = UPOWER,
+        path = "/org/freedesktop/UPower",
+        interface = UPOWER,
+        method = "EnumerateDevices",
+        reply = function(ok: boolean, paths: any)
+            if mine ~= round then return end
+            if not ok or type(paths) ~= "table" or #paths == 0 then
+                reported.value = {}
+                return
+            end
+            local out: { [string]: { level: number, charging: boolean } } = {}
+            local left = #paths
+            for _, path in paths do
+                g.dbus.call {
+                    bus = "system",
+                    destination = UPOWER,
+                    path = path,
+                    interface = "org.freedesktop.DBus.Properties",
+                    method = "GetAll",
+                    signature = "s",
+                    args = { UPOWER .. ".Device" },
+                    reply = function(read: boolean, p: any)
+                        if mine ~= round then return end
+                        local address = if read and type(p) == "table" then address_of(p) else nil
+                        if address and p.IsPresent ~= false then
+                            -- 1 charging, 5 about to.
+                            out[address] = { level = (p.Percentage or 0) / 100, charging = p.State == 1 or p.State == 5 }
+                        end
+                        left -= 1
+                        if left == 0 then reported.value = out end
+                    end,
+                }
+            end
+        end,
+    }
+end
+
+local watches: { any } = {}
+local settle_timer: any = nil
+-- One change is several signals: read once they have settled.
+local function battery_moved()
+    if settle_timer then settle_timer:stop() end
+    settle_timer = g.after(timing.seconds.debounce, function()
+        settle_timer = nil
+        if #watches > 0 then read_batteries() end
+    end)
+end
+local function follow_batteries(on: boolean)
+    if on == (#watches > 0) then return end
+    if on then
+        for member, interface in {
+            PropertiesChanged = "org.freedesktop.DBus.Properties",
+            DeviceAdded = UPOWER,
+            DeviceRemoved = UPOWER,
+        } do
+            table.insert(watches, g.dbus.watch {
+                bus = "system",
+                sender = UPOWER,
+                interface = interface,
+                member = member,
+                on_signal = battery_moved,
+            })
+        end
+        read_batteries()
+    else
+        for _, w in watches do w:stop() end
+        watches = {}
+        round += 1
+        reported.value = {}
+    end
+end
+g.watch(M.any_connected, follow_batteries)
+follow_batteries(g.untracked(M.any_connected))
+
+local function report_of(d: any): any
+    return if d then reported.value[string.lower(d.address or "")] else nil
+end
+-- 0…1, or nil for a device that does not say.
+function M.battery_level(d: any): number?
+    if not d or not d.connected then return nil end
+    if d.battery ~= nil then return d.battery end
+    local r = report_of(d)
+    return if r then r.level else nil
+end
+function M.battery_charging(d: any): boolean
+    local r = report_of(d)
+    return r ~= nil and r.charging
+end
+-- As empty as the machine's own battery is when the vitals raise it, and
+-- nobody has plugged it in yet.
+function M.battery_low(d: any): boolean
+    local level = M.battery_level(d)
+    return level ~= nil and 1 - level >= theme.threshold_alert and not M.battery_charging(d)
+end
+local low = g.computed(function() return where(M.battery_low) end)
+function M.low_devices(): { any } return low.value end
 
 function M.connect_device(d: any) if d then bluez:connect(d.address) end end
 function M.disconnect_device(d: any) if d then bluez:disconnect(d.address) end end

@@ -439,10 +439,10 @@ function M.new(cell: any): { [string]: any }
         t.color = t.color or theme.text
         return g.text(t)
     end
-    local function meta(content: () -> string): any
+    local function meta(content: () -> string, color: (() -> string)?): any
         return g.text {
             text = content,
-            color = theme.text_muted,
+            color = color or theme.text_muted,
             font = typography.technical,
             size = function() return m().font_meta end,
         }
@@ -864,17 +864,13 @@ function M.new(cell: any): { [string]: any }
             end
             return own
         end
-        local function glyph(): string
-            local name = string.lower(bluetooth.icon(d()))
-            if string.find(name, "headset") or string.find(name, "headphone") or string.find(name, "audio") then
-                return "headphones"
-            end
-            if string.find(name, "mouse") or string.find(name, "pointing") then return "mouse" end
-            return "wireless-link"
-        end
         local function state(): string
             if found() then return if bluetooth.is_pairing(d()) then "Pairing" elseif did_fail() then "Failed" else "Pair" end
             if busy() then return "Working" end
+            -- Lit says connected already: the charge, from a device that
+            -- tells it, says more.
+            local level = bluetooth.battery_level(d())
+            if level then return math.round(level * 100) .. "%" end
             return if connected() then "Connected" else "Paired"
         end
         local function activate()
@@ -901,7 +897,7 @@ function M.new(cell: any): { [string]: any }
             g.icon {
                 width = function() return 18 * f() end,
                 height = function() return 18 * f() end,
-                icon = glyph,
+                icon = function() return bluetooth.glyph(d()) end,
                 gradient_top = function() return if connected() then theme.gradient_top(theme.primary()) else theme.text_muted() end,
                 gradient_bottom = function() return if connected() then theme.gradient_bottom(theme.primary()) else theme.text_muted() end,
             },
@@ -913,7 +909,10 @@ function M.new(cell: any): { [string]: any }
                     max_width = function() return inner() - 18 * f() - 12 * f() * 2 - 70 * f() end,
                 },
             },
-            g.box { present = function() return not marked() end, meta(state) },
+            g.box { present = function() return not marked() end,
+                meta(state, function()
+                    return if not busy() and bluetooth.battery_low(d()) then theme.alert() else theme.text_muted()
+                end) },
         }
         local node: { [any]: any } = {
             overlay = true,
