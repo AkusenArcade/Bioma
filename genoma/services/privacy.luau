@@ -1,6 +1,7 @@
 --!strict
 -- Who is taking the microphone, a camera or the screen (services/
--- Privacy.qml at 11bb81e). Read only while a cell holds it.
+-- Privacy.qml at 11bb81e). Read only while a cell holds it, but for
+-- `M.sharing`, whose reader holds it by reading.
 --
 -- A capture is a PipeWire link from a device's source to an application's
 -- stream; a sink's monitor captured is sound already leaving, not the
@@ -190,6 +191,24 @@ function M.uses(): { any }
     end
     return out
 end
+-- Whether the screen alone is being taken, by whatever tells it: the
+-- compositor's casts, or a stream fed by a video source that is no camera
+-- (Stroma's and Umbriel's casts). The cell need not be there.
+local shared = g.computed(function(): boolean
+    for _, c in compositor.casts() do
+        if c.active ~= false then return true end
+    end
+    for _, link in audio.links() do
+        local source, target = audio.node(link.output), audio.node(link.input)
+        if source and target and source.kind == "video-source" and target.kind == "video-stream"
+            and not is_camera(source) then
+            return true
+        end
+    end
+    return false
+end)
+function M.sharing(): boolean return shared.value end
+
 function M.in_use(): boolean return #M.uses() > 0 end
 
 return M

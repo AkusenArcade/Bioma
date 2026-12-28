@@ -127,8 +127,10 @@
   },
 
   "notifications": {
-    "$comment": "The temporal grammar of what other programs have to say. Dwell is by urgency and critical never expires, as the freedesktop convention requires. Past the cap a burst stops queueing and becomes a count.",
+    "$comment": "The temporal grammar of what other programs have to say. Dwell is by urgency and critical never expires, as the freedesktop convention requires. Past the cap a burst stops queueing and becomes a count. quiet is do not disturb by hand: kept in the history, never shown. quiet_game and quiet_sharing are do not disturb by itself, while a game has the focus and while the screen is shared or recorded: what arrives waits, and comes when that ends (genoma/services/hush.luau).",
     "quiet": false,
+    "quiet_game": false,
+    "quiet_sharing": false,
     "dwell_low": 4000,
     "dwell_normal": 8000,
     "queue_cap": 20,

@@ -649,6 +649,12 @@ notification carries, in Orbitron like every button. While the pointer is there,
 **Expanded** — history, grouped by application, most recent first. **Do not disturb** lives
 here.
 
+**Do not disturb by itself** (2026-12-28) — two choices in Settings, Modes, both off until made:
+while a game has the focus, and while the screen is shared or recorded. It holds rather than
+silences: what arrives waits and comes when that ends, oldest first, as in focus mode, and past the
+queue cap as a count. Critical ones still come. The QUIET switch is the hand's and stays apart:
+what arrives under it is only in the history.
+
 **Opened again** (Akusen, 2026-12-27) — pressing an entry of the history brings its notification
 back in the panel's place: who and how long ago, the text whole (twelve lines at most), its
 picture and its actions, the reply included. The chevron beside HISTORY, or Escape, goes back to
