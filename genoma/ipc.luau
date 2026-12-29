@@ -522,10 +522,10 @@ function M.register()
         window = function(): string
             local capture = require("services/capture")
             local compositor = require("services/compositor")
-            local window = g.untracked(compositor.focused_window)
+            local window = g.untracked(compositor.window_in_use)
             capture.pending_action = "still"
             capture.capture_window(if window then window.id else nil)
-            return g.untracked(compositor.focused_title)
+            return if window then window.title else ""
         end,
         colour = function(): string
             require("services/capture").pick_colour()

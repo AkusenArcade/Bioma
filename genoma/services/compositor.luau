@@ -84,6 +84,14 @@ function M.focused_window(): any
     local focused = c.focused
     return if focused then windows.value[focused.id] else nil
 end
+-- The window in use, also while a cell holds the keyboard: Stroma says then
+-- that no window is focused, and it is the focused workspace's own.
+function M.window_in_use(): any
+    local w = M.focused_window()
+    if w then return w end
+    local ws = M.focused_workspace()
+    return if ws then windows.value[ws.active_window_id] else nil
+end
 function M.focused_title(): string
     local w = M.focused_window()
     return if w then w.title else ""

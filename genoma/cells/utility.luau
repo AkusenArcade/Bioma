@@ -122,8 +122,7 @@ return {
                 -- Closing gives the focus back to the window the text is for.
                 dictation.start()
             elseif place == "window" then
-                local window = g.untracked(compositor.focused_window)
-                capture.capture_window(if window then window.id else nil)
+                capture.capture_window()
             elseif w == "video" then
                 capture.record_output(cell.output)
             elseif w == "text" then

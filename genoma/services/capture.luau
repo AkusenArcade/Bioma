@@ -406,12 +406,21 @@ end
 
 -- ---- Stills -----------------------------------------------------------------
 
--- `what`: an `output`, an `area`, or neither for every screen.
+-- `what`: an `output`, an `area`, or neither for every screen. An area may
+-- be a function, asked once what is in the way has gone; with nothing to
+-- give it says why.
 local function shoot(what: { output: string?, area: any? }, target: string)
     last_error.value = ""
     busy.value = true
     settle_then(function()
-        capture:screenshot({ output = what.output, area = what.area, path = target }, function(taken: string?, why: string?)
+        local area, problem = what.area, nil
+        if type(area) == "function" then area, problem = area() end
+        if problem then
+            clearing.value = false
+            fail(problem)
+            return
+        end
+        capture:screenshot({ output = what.output, area = area, path = target }, function(taken: string?, why: string?)
             clearing.value = false
             if not taken then
                 fail("capture failed: " .. tostring(why))
@@ -477,10 +486,14 @@ end
 -- Elsewhere the compositor says where a window is (Hyprland, Umbriel), and
 -- its tile on the screen is taken like any area: what is in front of it
 -- comes too, as it would in a region drawn round it.
+--
+-- Which window it is, and where, is read once the cell it was asked from
+-- has closed: an open cell holds the keyboard, and on Stroma no window is
+-- the focused one meanwhile.
 local function window_area(id: string?): { x: number, y: number, w: number, h: number }?
     local windows = require("services/compositor")
     windows.refresh()
-    local w = if id and id ~= "" then windows.windows()[id] else windows.focused_window()
+    local w = if id and id ~= "" then windows.windows()[id] else windows.window_in_use()
     if not w then return nil end
     local layout = windows.layout_for(w.id)
     local screen = monitors.output_of(w.output)
@@ -491,12 +504,10 @@ end
 
 function M.capture_window(id: string?)
     if require("services/compositor").name() ~= "niri" then
-        local area = g.untracked(function() return window_area(id) end)
-        if not area then
-            fail("window capture: the compositor does not say where the window is")
-            return
-        end
-        shoot({ area = area }, still_path())
+        shoot({ area = function(): (any, string?)
+            local area = g.untracked(function() return window_area(id) end)
+            return area, if area then nil else "window capture: no window, or the compositor does not say where it is"
+        end }, still_path())
         return
     end
     last_error.value = ""
