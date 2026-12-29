@@ -68,7 +68,7 @@ function M.new(t: { [string]: any }): any
         })),
         spacer(36),
         g.text(greeted(5, {
-            text = "A few steps put the desktop together: where things go, how it looks, its keys in niri, "
+            text = "A few steps put the desktop together: where things go, how it looks, its keys, "
                 .. "and the login screen. Every answer can be changed later, and any step can be skipped.",
             color = theme.text,
             font = typography.expressive,
