@@ -5,6 +5,21 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.124 — 2026-12-30
+
+**Update:** `yay -Syu`.
+
+### New
+- **What each organism shows, before adding it.** In Settings, Organisms, the pointer on one in the list says it in a line.
+
+### Fixed
+- **Taking away the last organism of a full row.** Its question no longer pushes it to the line below, away from the pointer.
+
+### Alongside
+- **Stroma beta.33**: on a light theme (Paper) the title bars' words and buttons are dark, and so are the tabs', the window switcher's, the overview's and the permission question's. They were light on light. Open tabs follow the theme when it changes.
+- **Genoma 0.1.64**: LocalSend 1.19 can add this computer to its favourites. Hebrew and Arabic start at the right, with the caret and the selection where the letters are.
+- **Sinestesia 1.2.1**: its interface is in English.
+
 ## 1.0.0-beta.123 — 2026-12-30
 
 **Update:** `yay -Syu`.
