@@ -8,7 +8,9 @@
 -- with several, wait in the opened panel for a device to be chosen. A
 -- transfer coming in opens the cell by itself as a question, on the
 -- focused monitor's cell when it has one: ACCEPT or DECLINE, and closing
--- it is no. Opened, each device on its row (a drop on the row sends to it)
+-- it is no. A device that wants its PIN before it takes anything is asked
+-- about in the same place, and closing that cancels what was being sent.
+-- Opened, each device on its row (a drop on the row sends to it)
 -- and each transfer with its progress, CANCEL while it runs and OPEN once
 -- received.
 local g = require("@genoma")
@@ -21,6 +23,8 @@ local compositor = require("services/compositor")
 local files = require("services/files")
 local proxy = require("services/proxy")
 local choice = require("components/choice")
+local field = require("components/field")
+local switch = require("components/switch")
 local rate_thread = require("components/rate_thread")
 
 -- The monitors a nearby cell is placed on: a question opens on the focused
@@ -52,6 +56,8 @@ return {
         local function row_height(): number return 52 * f() end
         local function error_height(): number return 20 * f() end
         local function question_height(): number return 104 * f() end
+        local function pin_height(): number return 146 * f() end
+        local function field_height(): number return 34 * f() end
         local function note_height(): number return 30 * f() end
         local function actions_width(): number return 100 * f() end
 
@@ -98,6 +104,7 @@ return {
 
         local holding = false
         local opened_for = 0
+        local pin_opened_for = 0
         g.watch(function() return cell.open.value end, function(open: boolean)
             if open ~= holding then
                 holding = open
@@ -109,6 +116,9 @@ return {
             local asked = g.untracked(nearby.asking)
             if asked and asked.id == opened_for then nearby.answer(asked.id, false) end
             opened_for = 0
+            local wanted = g.untracked(nearby.wanting)
+            if wanted and wanted.id == pin_opened_for then nearby.cancel(wanted.id) end
+            pin_opened_for = 0
         end)
         g.cleanup(function()
             if holding then nearby.hold(false) end
@@ -121,6 +131,20 @@ return {
             g.untracked(function()
                 shown_question = asked.id
                 opened_for = asked.id
+                cell.open.value = true
+            end)
+        end)
+
+        local shown_pin = 0
+        g.effect(function()
+            local wanted = nearby.wanting()
+            -- Asked again after a wrong one, it is a question again.
+            if not wanted then shown_pin = 0 return end
+            if wanted.id == shown_pin or not cell.placed.value then return end
+            if home_of(compositor.focused_output()) ~= here then return end
+            g.untracked(function()
+                shown_pin = wanted.id
+                pin_opened_for = wanted.id
                 cell.open.value = true
             end)
         end)
@@ -210,6 +234,118 @@ return {
                             nearby.answer(t.id, true)
                         end
                     end },
+                },
+            }
+        end
+
+        -- ---- The PIN the other device asks for ----
+
+        local pin_text = g.signal("")
+        local remember = g.signal(true)
+        local function wanted(): any return nearby.wanting() end
+        local function wrong(): string
+            local x = wanted()
+            return if x then (x.error:gsub("^%l", string.upper)) else ""
+        end
+        local function give_pin()
+            local x = g.untracked(wanted)
+            local pin = g.untracked(function() return pin_text.value end)
+            if x and pin ~= "" then nearby.pin(x.id, pin, g.untracked(function() return remember.value end)) end
+        end
+        local pin_node, pin_field = field.new {
+            text = pin_text,
+            name = "PIN",
+            placeholder = "PIN",
+            width = function() return inner() - 52 * f() end,
+            font = typography.technical,
+            size = function() return m().font_secondary end,
+            weight = typography.weight_label,
+            tabular = true,
+            taking = function() return cell.open.value and wanted() ~= nil end,
+            on_submit = give_pin,
+        }
+        -- Another question, or the same after a wrong one: typed anew.
+        g.watch(function()
+            local x = wanted()
+            return if x then tostring(x.id) .. x.error else ""
+        end, function() pin_field.set("") end)
+        local function pin_block(): any
+            local function edge(): string return if wrong() ~= "" then theme.alert() else theme.primary() end
+            return g.box {
+                present = function() return wanted() ~= nil end,
+                width = inner,
+                height = pin_height,
+                direction = "column",
+                align = "start",
+                padding_x = function() return 10 * f() end,
+                padding_y = function() return 10 * f() end,
+                gap = function() return 4 * f() end,
+                g.text {
+                    text = function()
+                        local x = wanted()
+                        return if x then x.peer.alias .. " asks for its PIN." else ""
+                    end,
+                    color = theme.text,
+                    font = typography.expressive,
+                    size = function() return math.floor(15 * f() + 0.5) end,
+                    max_width = function() return inner() - 20 * f() end,
+                    ellipsize = "end",
+                },
+                g.text {
+                    text = function()
+                        local x = wanted()
+                        if not x then return "" end
+                        return if x.error ~= "" then string.upper(wrong()) else string.upper(nearby.what(x)) .. " · " .. nearby.bytes(x.total)
+                    end,
+                    color = function() return if wrong() ~= "" then theme.alert() else theme.text_muted() end,
+                    font = typography.technical,
+                    size = function() return m().font_meta end,
+                    weight = typography.weight_secondary,
+                    tracking = typography.label_tracking,
+                    max_width = function() return inner() - 20 * f() end,
+                    ellipsize = "middle",
+                },
+                g.box { width = 1, height = function() return 2 * f() end },
+                g.capsule {
+                    width = function() return inner() - 20 * f() end,
+                    height = field_height,
+                    radius = function() return metrics_mod.radius_for(field_height(), m()) end,
+                    stroke = 1.5,
+                    rim_top = edge,
+                    rim_bottom = edge,
+                    fill = "#00000000",
+                    direction = "row",
+                    align = "center",
+                    justify = "start",
+                    padding_x = function() return 16 * f() end,
+                    on_click = function() end,
+                    pin_node,
+                },
+                g.box { width = 1, height = function() return 2 * f() end },
+                g.box {
+                    width = function() return inner() - 20 * f() end,
+                    direction = "row",
+                    align = "center",
+                    gap = function() return 8 * f() end,
+                    switch.new {
+                        name = "Remember this device's PIN",
+                        factor = f,
+                        on = function() return remember.value end,
+                        on_toggle = function(on: boolean) remember.value = on end,
+                    },
+                    g.text {
+                        text = "REMEMBER",
+                        color = theme.text_muted,
+                        font = typography.technical,
+                        size = function() return m().font_meta end,
+                        tracking = typography.label_tracking,
+                    },
+                    g.box { grow = 1 },
+                    choice.new { label = "Cancel", metrics = m, on_click = function()
+                        local x = g.untracked(wanted)
+                        if x then nearby.cancel(x.id) end
+                    end },
+                    choice.new { label = "Send", kind = "primary", metrics = m, on_click = give_pin },
                 },
             }
         end
@@ -308,7 +444,7 @@ return {
                     return table.concat(parts, " · ")
                 end
                 local words = ({
-                    asking = "ASKING", waiting = "WAITING FOR AN ANSWER", done = "DONE", declined = "DECLINED",
+                    asking = "ASKING", waiting = "WAITING FOR AN ANSWER", pin = "WAITING FOR ITS PIN", done = "DONE", declined = "DECLINED",
                     busy = "BUSY WITH ANOTHER", cancelled = "CANCELLED", failed = "FAILED",
                 } :: { [string]: string })[s] or string.upper(s)
                 return way .. " · " .. words
@@ -431,11 +567,12 @@ return {
             }
         end
 
-        -- The transfers shown: all but the one asked above.
+        -- The transfers shown: all but those asked about above.
         local function shown_transfers(): { any }
             local out = {}
+            local pin = wanted()
             for _, x in nearby.transfers() do
-                if x.stage ~= "asking" then table.insert(out, x) end
+                if x.stage ~= "asking" and not (pin and pin.id == x.id) then table.insert(out, x) end
             end
             return out
         end
@@ -454,6 +591,7 @@ return {
         local function content_height(): number
             local h = 0
             if asked() then h += question_height() end
+            if wanted() then h += pin_height() end
             h += #devices() * row_height()
             for _, x in shown_transfers() do
                 h += row_height()
@@ -480,6 +618,7 @@ return {
                     direction = "column",
                     align = "start",
                     question_block(),
+                    pin_block(),
                     g.each {
                         direction = "column",
                         items = devices,
@@ -527,6 +666,11 @@ return {
             condition = function() return if #nearby.devices() > 0 or #nearby.transfers() > 0 then 1 else 0 end,
             content_width = function()
                 return count() * glyph() + (count() - 1) * glyph_gap() + (if moving() then spacing() + thread_width() else 0)
+            end,
+            on_key = function(name: string, typed: string?, mods: { [string]: boolean }): boolean
+                -- Escape is the cell's: it closes, and closing cancels.
+                if name == "Escape" or g.untracked(wanted) == nil then return false end
+                return pin_field.key(name, typed, mods)
             end,
             header_title = "NEARBY",
             header_mark_size = glyph,

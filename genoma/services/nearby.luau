@@ -9,7 +9,10 @@
 --
 -- Config: `nearby.alias` (the name the others see; the host's name when
 -- empty), `nearby.folder` (where received files go; the downloads folder
--- when empty), `nearby.receive` (false: every transfer is refused).
+-- when empty), `nearby.receive` (false: every transfer is refused),
+-- `nearby.port` (the port it serves on; 53317 when absent or 0). The PINs
+-- other devices ask for are not here: Genoma keeps them in its state folder,
+-- since this file is one people copy about.
 local g = require("@genoma")
 local formats = require("core/formats")
 local config = require("core/config")
@@ -27,6 +30,13 @@ local runtime = g.env("XDG_RUNTIME_DIR") or "/tmp"
 M.DEVICES_FILE = runtime .. "/bioma-nearby.json"
 local devices_file = g.file { path = M.DEVICES_FILE, watch = false }
 
+M.PORT = 53317
+-- A port a program run by a person may open, or nil.
+function M.port_of(text: string): number?
+    local port = if string.match(text, "^%d+$") then tonumber(text) else nil
+    return if port and port >= 1024 and port <= 65535 then port else nil
+end
+
 function M.start()
     if started then return end
     started = true
@@ -35,6 +45,7 @@ function M.start()
             alias = config.get("nearby.alias", ""),
             folder = config.get("nearby.folder", ""),
             receive = config.get("nearby.receive", true) ~= false,
+            port = M.port_of(tostring(config.get("nearby.port", 0))) or M.PORT,
         })
     end)
     g.effect(function()
@@ -63,6 +74,19 @@ function M.asking(): any
     end
     return nil
 end
+
+-- The first transfer waiting for the other device's PIN, typed here.
+function M.wanting(): any
+    for _, t in native.transfers do
+        if t.stage == "pin" then return t end
+    end
+    return nil
+end
+function M.pin(id: number, pin: string, remember: boolean) native:pin(id, pin, remember) end
+
+-- The devices whose PIN is kept, { id, alias }.
+function M.remembered(): { any } return native.remembered end
+function M.forget_pin(id: string) native:forget_pin(id) end
 
 function M.live(t: any): boolean return t ~= nil and not t.over end
 

@@ -1523,6 +1523,12 @@ cell (else the first monitor with one): "Pixel 8 wants to send 3 files." in IBM 
 and how much in Orbitron 11 muted, DECLINE and ACCEPT (primary). Closing it is no, as with the
 permission cell. One comes in at a time; a second sender is told the machine is busy.
 
+**A device that wants its PIN is a question too** (asked for on Matrix, 2026-12-30). In the same place, and
+opened by itself the same way: "Pixel 8 asks for its PIN.", what is being sent, the field, a REMEMBER
+switch (on), CANCEL and SEND. A wrong one is said in the alert colour in place of what is being sent,
+and the field starts again. Closing it cancels. One remembered is tried first the next time, and asked
+for again only once the device refuses it.
+
 **Expanded** — NEARBY; the question when there is one; then each device (glyph, its name in IBM
 Plex Serif 14, `PIXEL 8 · PHONE` in Orbitron 11 muted; a drop on the row sends to it); then each
 transfer: what (the file's name, the folder's, or "3 files"), `TO STUDIO · 35% · 23 MB/S` with the
@@ -1539,6 +1545,10 @@ stays `nearby_dwell` (8 s) closed, and while the panel is open until it closes.
   refuses every transfer at once.
 - The port (53317, TCP and UDP) opens only once a nearby cell is built, and stays open until the
   shell ends. A firewall has to let it through (`sudo ufw allow 53317`); the catalogue says so.
+- `nearby.port` is the port served on (53317 when 0 or absent); the devices are looked for on 53317
+  whatever it is. It and the name are typed in Settings → Cells, under OPTIONS on the cell's row,
+  where the PINs kept are listed too, each with its trash. The PINs are not in the configuration, a file
+  people copy about: Genoma keeps them in its state folder, readable by their owner alone.
 - Not in the default layout: a server on the network is the person's choice.
 - Every compositor alike: nothing here touches the compositor.
 
@@ -1546,6 +1556,6 @@ stays `nearby_dwell` (8 s) closed, and while the panel is open until it closes.
 |---|---|---|
 | glyph | 18 px, 6 apart | primary's light gradient; one is a round cell |
 | thread | 44 × 6 px | the download's (`components/rate_thread.luau`) |
-| panel | 380 px | a well; question 104, rows of 52, 20 more for a reason, note 30 |
+| panel | 380 px | a well; question 104, PIN 146, rows of 52, 20 more for a reason, note 30 |
 | dwell | 8 s | an ended transfer, closed |
 

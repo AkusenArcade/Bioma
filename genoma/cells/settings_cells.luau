@@ -24,7 +24,9 @@ local page = require("components/page")
 local segmented = require("components/segmented")
 local switch = require("components/switch")
 local dropdown = require("components/dropdown")
+local field = require("components/field")
 local registry = require("cells/registry")
+local nearby = require("services/nearby")
 
 local M = {}
 
@@ -72,6 +74,65 @@ function M.new(t: { [string]: any }): any
             end
         end
         return nil
+    end
+
+    -- ---- The nearby cell's options: its name, its port, the PINs kept ----------------
+
+    local nearby_open = g.signal(false)
+    local typing = g.signal("") -- "name", "port" or ""
+    local typed_text = { name = g.signal(""), port = g.signal("") }
+    local port_wrong = g.signal(false)
+    local function kept(which: string): string
+        if which == "name" then return config.get("nearby.alias", "") or "" end
+        local port = config.get("nearby.port", 0)
+        return if port == nil or port == 0 then "" else tostring(port)
+    end
+    local function option_width(): number return 220 * f() end
+    local fields = {} :: { [string]: any }
+    local nodes = {} :: { [string]: any }
+    for which, about in { name = { "This computer's name", "This computer's own" }, port = { "The port", tostring(nearby.PORT) } } do
+        nodes[which], fields[which] = field.new {
+            text = typed_text[which],
+            name = about[1],
+            placeholder = about[2],
+            width = function() return option_width() - 28 * f() end,
+            font = if which == "port" then typography.technical else typography.expressive,
+            tabular = which == "port",
+            size = function() return m().font_secondary end,
+            taking = function() return typing.value == which end,
+        }
+        -- What is kept, while nobody is typing over it.
+        g.effect(function()
+            local now = kept(which)
+            if typing.value ~= which then g.untracked(function() fields[which].set(now) end) end
+        end)
+    end
+    local function keep(which: string)
+        local said = string.match(g.untracked(function() return typed_text[which].value end), "^%s*(.-)%s*$") or ""
+        if which == "port" then
+            local port = if said == "" then 0 else nearby.port_of(said)
+            port_wrong.value = port == nil
+            if port == nil then return end
+            config.set("nearby.port", if port == nearby.PORT then 0 else port)
+        else
+            config.set("nearby.alias", said)
+        end
+        typing.value = ""
+    end
+    -- True when an option being typed took the key.
+    local function option_key(name: string, typed: string?, mods: { [string]: boolean }): boolean
+        local which = g.untracked(function() return typing.value end)
+        if which == "" then return false end
+        if name == "Escape" then
+            typing.value = ""
+            port_wrong.value = false
+            return true
+        end
+        if name == "Return" or name == "KP_Enter" then
+            keep(which)
+            return true
+        end
+        return fields[which].key(name, typed, mods)
     end
 
     local rows = g.computed(function(): { any }
@@ -149,12 +210,12 @@ function M.new(t: { [string]: any }): any
         on_choose = function(key: string) config.set("sinestesia.effect", key) end,
     }
 
-    t.keyed(function(name: string): boolean
+    t.keyed(function(name: string, typed: string?, mods: { [string]: boolean }): boolean
         if name == "Escape" and g.untracked(function() return effect.open.value end) then
             effect.close()
             return true
         end
-        return false
+        return option_key(name, typed, mods)
     end)
 
     local function row(r: () -> any): any
@@ -182,6 +243,7 @@ function M.new(t: { [string]: any }): any
             if k == "dock" and r().placed then return "dock" end
             if k == "media" then return "media" end
             if k == "launcher" then return "launcher" end
+            if k == "nearby" and r().placed then return "nearby" end
             return ""
         end
 
@@ -217,7 +279,7 @@ function M.new(t: { [string]: any }): any
                 padding_right = function() return 12 * f() end,
                 meta(function()
                     local e = extra()
-                    return if e == "dock" then "LAUNCHER" elseif e == "launcher" then "FORM" else "EFFECT"
+                    return if e == "dock" then "LAUNCHER" elseif e == "launcher" then "FORM" elseif e == "nearby" then "" else "EFFECT"
                 end, theme.text),
                 g.box {
                     present = function() return extra() == "dock" end,
@@ -229,6 +291,27 @@ function M.new(t: { [string]: any }): any
                     },
                 },
                 g.box { present = function() return extra() == "media" end, effect_node },
+                g.box {
+                    present = function() return extra() == "nearby" end,
+                    g.capsule {
+                        role = "button",
+                        name = "Nearby's options",
+                        expanded = function() return nearby_open.value end,
+                        height = function() return 22 * f() end,
+                        padding_x = function() return 10 * f() end,
+                        align = "center",
+                        justify = "center",
+                        radius = function() return metrics_mod.radius_for(22 * f(), m()) end,
+                        fill = CLEAR,
+                        rim_top = function() return if nearby_open.value then theme.primary() else theme.control_edge() end,
+                        rim_bottom = function() return if nearby_open.value then theme.primary() else theme.control_edge() end,
+                        on_click = function()
+                            nearby_open.value = not g.untracked(function() return nearby_open.value end)
+                            typing.value = ""
+                        end,
+                        meta("OPTIONS", theme.text),
+                    },
+                },
                 g.box {
                     present = function() return extra() == "launcher" end,
                     segmented.new {
@@ -374,10 +457,105 @@ function M.new(t: { [string]: any }): any
             },
         }
 
+        -- The nearby cell's options, grown from its row.
+        local function options_there(): boolean return kind() == "nearby" and r().placed and nearby_open.value end
+        local function option_inner(): number return note_width() - note_padding() * 2 end
+        local function option_height(): number return 28 * f() end
+        local function options_note(): string
+            if port_wrong.value then return "A port is a number from 1024 to 65535." end
+            if nearby.error() ~= "" then return (nearby.error():gsub("^%l", string.upper)) .. "." end
+            return "Enter keeps it. On another port the devices still find this computer, once the firewall lets that port through too."
+        end
+        local function options_note_height(): number
+            return g.text_height { text = options_note(), font = typography.expressive(), size = m().font_secondary, width = option_inner() }
+        end
+        local function options_height(): number
+            local lines = 2 + #nearby.remembered()
+            return lines * (option_height() + 8 * f()) + options_note_height() + note_padding() * 2
+        end
+        local function option(label: string | () -> string, control: any): any
+            return g.box {
+                width = option_inner,
+                height = option_height,
+                direction = "row",
+                align = "center",
+                justify = "between",
+                meta(label, theme.text_faint),
+                control,
+            }
+        end
+        local function typed_option(which: string): any
+            local function edge(): string
+                if which == "port" and port_wrong.value then return theme.alert() end
+                return if typing.value == which then theme.primary() else theme.control_edge()
+            end
+            return g.capsule {
+                width = option_width,
+                height = option_height,
+                padding_x = function() return 14 * f() end,
+                direction = "row",
+                align = "center",
+                justify = "start",
+                radius = function() return metrics_mod.radius_for(option_height(), m()) end,
+                fill = CLEAR,
+                rim_top = edge,
+                rim_bottom = edge,
+                cursor = "text",
+                on_click = function()
+                    port_wrong.value = false
+                    typing.value = which
+                end,
+                nodes[which],
+            }
+        end
+        local options = if g.untracked(kind) ~= "nearby" then g.box { present = false } else g.box {
+            padding_left = index_width,
+            width = width,
+            height = function() return if options_there() then options_height() + note_gap() else 0 end,
+            direction = "column",
+            clip = true,
+            transition = { height = function() return if options_there() then "grow" else "close" end },
+            g.capsule {
+                present = options_there,
+                width = note_width,
+                height = options_height,
+                padding = note_padding,
+                direction = "column",
+                align = "start",
+                justify = "start",
+                gap = function() return 8 * f() end,
+                radius = function() return metrics_mod.inner_radius(m().radius_panel, 10 * f()) end,
+                fill = function() return colour.alpha(theme.lift(theme.background(), -0.01), 0.8) end,
+                rim_top = CLEAR,
+                rim_bottom = CLEAR,
+                option("NAME THE OTHERS SEE", typed_option("name")),
+                option("PORT", typed_option("port")),
+                g.each {
+                    direction = "column",
+                    gap = function() return 8 * f() end,
+                    items = nearby.remembered,
+                    key = function(d: any) return d.id end,
+                    row = function(d: () -> any): any
+                        return option(function() return "PIN KEPT FOR " .. string.upper(d().alias) end,
+                            p.remove(function() nearby.forget_pin(g.untracked(d).id) end, nil, "FORGET?", function() return "the PIN of " .. d().alias end))
+                    end,
+                },
+                g.text {
+                    text = options_note,
+                    color = function() return if port_wrong.value or nearby.error() ~= "" then theme.alert() else theme.text_muted() end,
+                    font = typography.expressive,
+                    size = function() return m().font_secondary end,
+                    max_width = option_inner,
+                    wrap = true,
+                },
+            },
+        }
+
         return g.box {
             width = width,
             direction = "column",
             line,
+            options,
             form,
             note,
         }
