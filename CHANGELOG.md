@@ -5,6 +5,15 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.127 — 2026-12-30
+
+**Update:** `yay -Syu`.
+
+Nothing changes on the screen: Bioma now accepts Genoma 1.0, and every 1.x after it.
+
+### Alongside
+- **Genoma 1.0.0**: the toolkit Bioma runs on reaches 1.0. What is written for it today keeps working on every later 1.x.
+
 ## 1.0.0-beta.126 — 2026-12-30
 
 **Update:** `yay -Syu`.
