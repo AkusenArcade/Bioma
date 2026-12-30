@@ -35,6 +35,9 @@ M.curves = {
 -- own rate, at a third of the cost on a fast one. What the hand moves, and
 -- every transition, has the screen's whole rate (Akusen, 2026-12-16).
 M.ambient_fps = 60
+-- The slow ones among them, small and always on screen: the contracted
+-- vitals' wave and orbit.
+M.calm_fps = 30
 
 -- The ring a vital sends out past its threshold: how often, and how long
 -- one takes to fade, in seconds. Never scaled, never instant.

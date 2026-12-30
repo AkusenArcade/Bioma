@@ -188,7 +188,8 @@ end
 -- colour and nothing else), rate() (0…1, the rhythm), level() (0…1, how
 -- full), present(); for the battery, inflow() (watts going in),
 -- mains_full(), and active() (false while it is not seen: a
--- closed expansion's pod steps nothing).
+-- closed expansion's pod steps nothing); fps, the most frames the memory's
+-- wave and the card's orbit ask for (the ambient rate unless said).
 function M.new(t: { [string]: any }): any
     local kind = t.kind
     local function unit(): number return t.size() / 64 end
@@ -239,7 +240,7 @@ function M.new(t: { [string]: any }): any
             wave = function() return 3 * unit() end,
             wave_period = function() return 46 * unit() end,
             wave_time = 2.4,
-            fps = timing.ambient_fps,
+            fps = t.fps or timing.ambient_fps,
             transition = { level = "reflow", fill = "theme", fill_bottom = "theme" },
         })
     elseif kind == "gpu" then
@@ -253,7 +254,7 @@ function M.new(t: { [string]: any }): any
             fill_bottom = bottom,
             orbit = function() return if performance.still() then 0 else 1 / (6 - t.rate() * 4.8) end,
             orbit_radius = radius,
-            fps = timing.ambient_fps,
+            fps = t.fps or timing.ambient_fps,
             transition = { fill = "theme", fill_bottom = "theme" },
         })
     elseif kind == "battery" then

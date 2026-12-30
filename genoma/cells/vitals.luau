@@ -13,6 +13,7 @@ local g = require("@genoma")
 local system = require("services/system_monitor")
 local vital = require("components/vital")
 local theme = require("core/theme")
+local timing = require("core/timing")
 local expansion = require("cells/vitals_expansion")
 
 return {
@@ -65,10 +66,10 @@ return {
                     -- The processor: the beat is its clock, the colour its load.
                     vital.new { kind = "cpu", size = indicator, load = cpu, rate = system.cpu_clock_fraction },
                     -- The memory: the level is what is in use.
-                    vital.new { kind = "ram", size = indicator, load = ram, level = ram },
+                    vital.new { kind = "ram", size = indicator, load = ram, level = ram, fps = timing.calm_fps },
                     -- The graphics card: utilisation and clock, apart.
                     vital.new { kind = "gpu", size = indicator, load = gpu, rate = system.gpu_clock_fraction,
-                        present = shows_gpu },
+                        present = shows_gpu, fps = timing.calm_fps },
                     -- The battery, where there is one.
                     vital.new { kind = "battery", size = indicator, load = function() return 1 - battery() end,
                         level = battery, present = shows_battery, inflow = system.battery_inflow,
