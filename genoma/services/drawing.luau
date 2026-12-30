@@ -21,11 +21,11 @@ local M = {}
 export type Mark = { id: number, tool: string, colour: string, points: { number }, text: string? }
 
 M.TOOLS = {
-    { key = "pen", icon = "edit" },
-    { key = "arrow", icon = "draw-arrow" },
-    { key = "rect", icon = "draw-rect" },
-    { key = "marker", icon = "draw-marker" },
-    { key = "text", icon = "draw-text" },
+    { key = "pen", name = "Pen", icon = "edit" },
+    { key = "arrow", name = "Arrow", icon = "draw-arrow" },
+    { key = "rect", name = "Rectangle", icon = "draw-rect" },
+    { key = "marker", name = "Marker", icon = "draw-marker" },
+    { key = "text", name = "Text", icon = "draw-text" },
 }
 -- The theme's, by role: a mark follows the theme like everything else.
 M.COLOURS = { "primary", "secondary", "alert", "text" }

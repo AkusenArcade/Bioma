@@ -5,6 +5,7 @@
 --
 -- Not yet: Left and Right, with the keyboard's travel inside an open cell.
 local g = require("@genoma")
+local called = require("components/called")
 local theme = require("core/theme")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
@@ -23,8 +24,16 @@ function M.new(t: { [string]: any }): any
     end
     local held = false
 
-    return g.box {
+    local name = called.new(t.name, "Slider")
+    return called.keep(g.box {
         role = "slider",
+        name = name.read,
+        value = travel,
+        value_min = 0,
+        value_max = 1,
+        -- The figure as it is written beside it: "80%" says more than 0.8.
+        description = t.says,
+        disabled = t.dimmed,
         width = t.width,
         height = handle,
         justify = "start",
@@ -77,7 +86,7 @@ function M.new(t: { [string]: any }): any
             rim_top = "#00000000",
             rim_bottom = "#00000000",
         },
-    }
+    }, name)
 end
 
 return M

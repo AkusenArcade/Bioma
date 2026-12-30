@@ -10,6 +10,7 @@
 --
 -- Not yet: the keyboard's mark and Left/Right (shell-wide travel, to come).
 local g = require("@genoma")
+local called = require("components/called")
 local theme = require("core/theme")
 local colour = require("core/colour")
 local typography = require("core/typography")
@@ -75,8 +76,10 @@ function M.new(t: { [string]: any }): any
     end
     local function track_height(): number return button_height() + pad() * 2 end
 
-    return g.capsule {
+    local name = called.new(t.name, "Options")
+    return called.keep(g.capsule {
         role = "group",
+        name = name.read,
         width = track_width,
         height = track_height,
         radius = function() return metrics_mod.radius_for(track_height(), t.metrics()) end,
@@ -117,7 +120,13 @@ function M.new(t: { [string]: any }): any
                     return if dimmed() then theme.text_faint() else theme.text_muted()
                 end
                 return g.box {
-                    role = "button",
+                    role = "radio",
+                    name = function()
+                        local o = option()
+                        return o.name or o.label or o.key
+                    end,
+                    checked = chosen,
+                    disabled = dimmed,
                     width = function() return width_of(option()) end,
                     height = button_height,
                     align = "center",
@@ -145,7 +154,7 @@ function M.new(t: { [string]: any }): any
                 }
             end,
         },
-    }
+    }, name)
 end
 
 return M

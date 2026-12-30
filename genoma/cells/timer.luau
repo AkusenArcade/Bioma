@@ -72,8 +72,9 @@ return {
                 return if lit() then theme.primary() elseif hovered.value then theme.text() else theme.line()
             end
             return g.capsule {
-                role = "button",
-                name = "Preset",
+                role = "radio",
+                checked = lit,
+                name = if minutes < 60 then minutes .. " minutes" else "1 hour",
                 height = function() return 24 * f() end,
                 padding_x = function() return 11 * f() end,
                 align = "center",
@@ -159,6 +160,7 @@ return {
             padding_trailing = function() return (m().cell_height - dial_size()) / 2 end,
             condition = function() return if time.running() or time.paused() then 1 else 0 end,
             content_width = dial_size,
+            says = function() return if time.paused() then "Paused" else nil end,
             header_title = "TIMER",
             header_mark_size = dial_size,
             header_mark = function(mark: () -> number) return face(mark) end,

@@ -277,7 +277,8 @@ return {
             local moved = false
             return g.capsule {
                 role = "button",
-                name = "Application",
+                name = function() return label_of(t.app_id()) end,
+                description = function() return if t.running() then "Running" else nil end,
                 overlay = t.x ~= nil,
                 attach = if t.x ~= nil then "corner" else nil,
                 offset_x = if t.x then function() return t.x() - (size() - icon_size()) / 2 end else nil,
@@ -535,8 +536,9 @@ return {
             local function r(): any return item() end
             local hovered = g.signal(false)
             return g.capsule {
-                role = "button",
-                name = "Menu entry",
+                role = "menu_item",
+                name = function() return if r().separator then "Separator" else nil end,
+                disabled = function() return r().separator == true end,
                 width = function() return menu_inner() - 10 * f() end,
                 height = function() return height_of(r()) end,
                 radius = function() return metrics_mod.radius_for(row_height(), m()) end,

@@ -2,6 +2,7 @@
 -- A figure chosen on a slider, for a settings page: the slider and what it
 -- stands at, written once the hand rests.
 local g = require("@genoma")
+local called = require("components/called")
 local theme = require("core/theme")
 local timing = require("core/timing")
 local typography = require("core/typography")
@@ -24,13 +25,25 @@ function M.new(t: { [string]: any }): any
     end
     local function figure(): number return 64 * f() end
     local function gap(): number return 12 * f() end
-    return g.box {
+    local function said(): string
+        local v = shown()
+        if v == nil then return "—" end
+        local words = if t.says then t.says(v) else nil
+        if words then return words end
+        local r = math.round(v * 10) / 10
+        if r == 0 then r = 0 end -- not -0
+        return tostring(r) .. t.unit
+    end
+    local name = called.new(t.name, "Amount")
+    return called.keep(g.box {
         width = t.width,
         height = function() return 28 * f() end,
         direction = "row",
         align = "center",
         gap = gap,
         slider.new {
+            name = name.read,
+            says = said,
             width = function() return t.width() - figure() - gap() end,
             factor = f,
             dimmed = t.dimmed,
@@ -55,22 +68,14 @@ function M.new(t: { [string]: any }): any
             width = figure,
             justify = "end",
             g.text {
-                text = function()
-                    local v = shown()
-                    if v == nil then return "—" end
-                    local words = if t.says then t.says(v) else nil
-                    if words then return words end
-                    local r = math.round(v * 10) / 10
-                    if r == 0 then r = 0 end -- not -0
-                    return tostring(r) .. t.unit
-                end,
+                text = said,
                 color = theme.text,
                 font = typography.technical,
                 size = function() return m().font_secondary end,
                 tabular = true,
             },
         },
-    }
+    }, name)
 end
 
 return M

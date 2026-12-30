@@ -97,6 +97,7 @@ return {
             leaves_on_close = not as_capsule,
             -- Open, its glyph is the dial itself, still live: the wheel keeps
             -- working while the panel is open.
+            says = function() return audio.volume_percent() .. "%" .. (if audio.muted() then ", muted" else "") end,
             header_title = if as_capsule then nil else "AUDIO",
             header_mark_size = function() return 20 * f() end,
             header_mark = if as_capsule then nil else face,

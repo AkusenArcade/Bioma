@@ -3,6 +3,7 @@
 -- text; on, the primary's light with a knob in the background colour, the
 -- knob travelling between them.
 local g = require("@genoma")
+local called = require("components/called")
 local theme = require("core/theme")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
@@ -20,9 +21,12 @@ function M.new(t: { [string]: any }): any
     local function h(): number return 24 * f() end
     local function knob(): number return 16 * f() end
     local function inset(): number return (h() - knob()) / 2 end
-    return g.capsule {
-        role = "button",
-        name = "Switch",
+    local name = called.new(t.name, "Switch")
+    return called.keep(g.capsule {
+        role = "switch",
+        name = name.read,
+        checked = t.on,
+        disabled = t.dimmed,
         width = w,
         height = h,
         radius = function() return metrics_mod.shaped(h() / 2) end,
@@ -58,7 +62,7 @@ function M.new(t: { [string]: any }): any
             -- The knob hops across and settles (core/timing.luau, motion).
             transition = { offset_x = function() return timing.motion("hop", "transition") end, fill = "transition" },
         },
-    }
+    }, name)
 end
 
 return M

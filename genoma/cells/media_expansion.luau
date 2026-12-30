@@ -89,7 +89,8 @@ function M.new(cell: any): any
     local function step(glyph: string, enabled: () -> boolean, act: () -> ()): any
         return g.capsule {
             role = "button",
-            name = if glyph == "skip-previous" then "Previous" else "Next",
+            name = if glyph == "skip-previous" then "Previous track" else "Next track",
+            disabled = function() return not enabled() end,
             width = function() return 36 * f() end,
             height = function() return 36 * f() end,
             fill = "#00000000",
@@ -117,7 +118,8 @@ function M.new(cell: any): any
         step("skip-previous", media.can_go_previous, media.previous),
         g.capsule {
             role = "button",
-            name = "Play or pause",
+            name = function() return if media.playing() then "Pause" else "Play" end,
+            disabled = function() return not toggles() end,
             width = function() return 44 * f() end,
             height = function() return 44 * f() end,
             fill = function() return theme.gradient_top(theme.primary()) end,
@@ -164,6 +166,7 @@ function M.new(cell: any): any
     end
     local chooser = g.capsule {
         role = "button",
+        description = "The next player",
         present = function() return media.count() > 1 and chooser_room() > 60 * f() end,
         width = chooser_width,
         height = function() return 30 * f() end,
@@ -197,6 +200,12 @@ function M.new(cell: any): any
     local function elapsed(): number return column() * math.clamp(media.progress(), 0, 1) end
     local progress = g.box {
         role = "slider",
+        name = "Position",
+        value = function() return math.clamp(media.progress(), 0, 1) end,
+        value_min = 0,
+        value_max = 1,
+        description = function() return media.format_time(media.position()) .. " of " .. media.format_time(media.length()) end,
+        disabled = function() return not media.can_seek() end,
         present = media.has_length,
         width = column,
         height = function() return 14 * f() end,
@@ -311,7 +320,7 @@ function M.new(cell: any): any
 
     local function zero(): number return 0 end
     local track = g.capsule(light.dress({
-        name = "track",
+        name = "Track",
         role = "group",
         overlay = true,
         attach = if down then "below" else "above",

@@ -128,12 +128,15 @@ M.catalogue = {
     { "actions", "Quick actions" }, { "performance", "Performance" }, { "game", "Game session" }, { "nearby", "Nearby devices" },
 } :: { { string } }
 
+-- The engine's own cells, which no page lists.
+M.asked_names = { polkit = "Authentication", permission = "Permission", share = "Share the screen" } :: { [string]: string }
+
 function M.name_of(kind: string): string
     kind = M.canonical(kind)
     for _, pair in M.catalogue do
         if pair[1] == kind then return pair[2] end
     end
-    return kind
+    return M.asked_names[kind] or kind
 end
 
 -- When each cell is there by itself, said the way the Cells page explains

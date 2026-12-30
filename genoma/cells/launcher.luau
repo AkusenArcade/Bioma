@@ -221,8 +221,8 @@ local function simple(cell: any): any
             -- means "surface" in this shell. The pointer only lights the
             -- row it is over; the choice belongs to the keyboard.
             g.capsule {
-                role = "button",
-                name = "Result",
+                role = "list_item",
+                active = picked,
                 width = function() return inner() - 10 * f() end,
                 height = result_height,
                 direction = "row",
@@ -282,6 +282,7 @@ local function simple(cell: any): any
             font = typography.expressive,
             size = function() return 16 * f() end,
             placeholder = "Search",
+            walks = true,
             taking = function() return true end,
         }
         handle = h

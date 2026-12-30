@@ -507,9 +507,11 @@ return {
                 return if cell.open.value then "cascade_content_" .. math.min(index, 12) else "content_leave"
             end
             return g.capsule(light.dress({
-                name = "Category",
+                name = function() return c().label end,
+                description = function() local o = outcome() return if o ~= "" then o else c().hint end,
+                selected = is_chosen,
                 id = "category-" .. index,
-                role = "button",
+                role = "tab",
                 present = function() return index <= #entries() end,
                 overlay = true,
                 attach = "left",

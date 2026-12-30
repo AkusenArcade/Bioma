@@ -7,6 +7,7 @@
 -- IBM Plex Serif saying what the current choice does: a page of bare rows says
 -- nothing a person can check against (Akusen, 2026-09-29).
 local g = require("@genoma")
+local called = require("components/called")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
 local theme = require("core/theme")
@@ -56,6 +57,7 @@ function M.new(t: { [string]: any }): any
     -- A row inside a well: what it is for on the left, its control on the
     -- right.
     function p.row(label: string | () -> string, control: any): any
+        called.by(control, label)
         return g.box {
             width = p.inner,
             direction = "row",
@@ -97,7 +99,11 @@ function M.new(t: { [string]: any }): any
     function p.section(label: string | () -> string, trailing: any?, body: { any }, present: (() -> boolean)?, words: string?): any
         local function there(): boolean return present == nil or present() end
         table.insert(registered, { there = there, label = label, words = words })
+        called.by(trailing, label)
+        for _, node in body do called.by(node, label) end
         local well: { [any]: any } = {
+            role = "group",
+            name = label,
             present = function() return there() and finds(label, words) end,
             width = t.width,
             padding = p.inset,
@@ -115,6 +121,7 @@ function M.new(t: { [string]: any }): any
                 align = "center",
                 justify = "between",
                 g.text {
+                    role = "heading",
                     text = label,
                     color = theme.text,
                     font = typography.technical,
@@ -169,7 +176,7 @@ function M.new(t: { [string]: any }): any
     -- does (components/RemoveTool.qml): the trash at rest; the first press
     -- grows the question out of it toward the row, alert, the second
     -- answers; leaving withdraws the question. Red only while it asks.
-    function p.remove(on_confirm: () -> (), visible: (() -> boolean)?, question: string?): any
+    function p.remove(on_confirm: () -> (), visible: (() -> boolean)?, question: string?, of: (string | () -> string)?): any
         local asking = g.signal(false)
         local hovered = g.signal(false)
         local words = question or "REMOVE?"
@@ -181,9 +188,14 @@ function M.new(t: { [string]: any }): any
                 weight = typography.weight_label, tracking = typography.label_tracking,
             }
         end
-        return g.capsule {
+        local name = called.new(of, "")
+        return called.keep(g.capsule {
             role = "button",
-            name = "Remove",
+            name = function()
+                if asking.value then return words end
+                local what = name.read()
+                return if what ~= "" then "Remove " .. what else "Remove"
+            end,
             opacity = function()
                 if visible == nil or asking.value or hovered.value then return 1 end
                 return if visible() then 1 else theme.tool_rest
@@ -242,7 +254,7 @@ function M.new(t: { [string]: any }): any
                 quiet = function() return asking.value end,
                 factor = f,
             },
-        }
+        }, name)
     end
 
     -- A small press on a row, with no words: an icon, its name under the
@@ -253,6 +265,7 @@ function M.new(t: { [string]: any }): any
         return g.box {
             role = "button",
             name = name,
+            disabled = dimmed,
             width = function() return 22 * f() end,
             height = function() return 22 * f() end,
             align = "center",
@@ -360,6 +373,7 @@ function M.new(t: { [string]: any }): any
             width = function() return p.inner() - 28 * f() end,
             font = typography.expressive,
             size = function() return m().font_secondary end,
+            name = a.name,
             placeholder = a.placeholder,
             taking = a.taking,
         }
@@ -438,6 +452,7 @@ function M.new(t: { [string]: any }): any
     -- attention, alert when it failed. `a`: label (string or getter),
     -- detail(), state(), trailing (a node), present().
     function p.fact(a: { [string]: any }): any
+        called.by(a.trailing, a.label)
         local function dot_colour(): string
             local s = a.state()
             if s == "calm" then return theme.calm() end
@@ -495,8 +510,8 @@ function M.new(t: { [string]: any }): any
         local function edge(): string return if a.chosen() then theme.primary() else colour.alpha(theme.control_edge(), 0.7) end
         local sweep = require("components/sweep")
         return g.capsule {
-            role = "button",
-            name = "Option",
+            role = "radio",
+            checked = a.chosen,
             width = p.inner,
             padding_x = function() return 14 * f() end,
             padding_y = function() return 10 * f() end,
@@ -603,9 +618,12 @@ function M.new(t: { [string]: any }): any
     -- compositor's startup entries). `a`: open(), openable, icon(),
     -- name(), faint(), summary(), on_click, tools, trailing.
     function p.headline(a: { [string]: any }): any
+        called.by(a.trailing, a.name)
+        for _, node in a.tools or {} do called.by(node, a.name) end
         local hovered = g.signal(false)
         return g.capsule {
             role = "button",
+            expanded = if a.openable then a.open else nil,
             width = p.inner,
             height = function() return 34 * f() end,
             direction = "row",

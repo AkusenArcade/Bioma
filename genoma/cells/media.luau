@@ -102,6 +102,10 @@ return {
             end,
             least_width = function() return band_width() + 32 * f() end,
             -- Open, it names itself.
+            says = function()
+                if media.title() == "" then return nil end
+                return media.title() .. (if media.artist() ~= "" then ", " .. media.artist() else "") .. (if media.playing() then "" else ", paused")
+            end,
             header_title = "MEDIA",
             header_mark_size = function() return 22 * f() end,
             header_mark = function(mark: () -> number)

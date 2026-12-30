@@ -226,14 +226,16 @@ function M.new(t: { [string]: any }): any
     local function muted(text: () -> string): any return line(text, theme.text_muted) end
 
     -- A round capsule with a glyph: a macro in the ring, or an icon to give it.
-    local function glyph(icon: () -> string, chosen: () -> boolean, size: () -> number, on_click: () -> ()): any
+    local function glyph(icon: () -> string, chosen: () -> boolean, size: () -> number, on_click: () -> (), name: () -> string): any
         local hovered = g.signal(false)
         local function edge(): string
             if chosen() then return theme.primary() end
             return if hovered.value then theme.text() else theme.control_edge()
         end
         return g.capsule {
-            role = "button",
+            role = "radio",
+            name = name,
+            checked = chosen,
             width = size,
             height = size,
             radius = function() return size() / 2 end,
@@ -269,6 +271,7 @@ function M.new(t: { [string]: any }): any
         end
         return g.capsule {
             role = "button",
+            name = placeholders[which],
             width = width or p.inner,
             height = chip_height,
             padding_x = function() return 14 * f() end,
@@ -311,6 +314,8 @@ function M.new(t: { [string]: any }): any
             align = "center",
             gap = function() return 12 * f() end,
             slider.new {
+                name = key,
+                says = function() return tostring(math.round(value() * 10) / 10) .. unit end,
                 width = function() return p.inner() - 44 * f() - 64 * f() - 12 * f() end,
                 factor = f,
                 dimmed = function() return false end,
@@ -347,6 +352,7 @@ function M.new(t: { [string]: any }): any
 
     local function on_off(index: () -> number): any
         return segmented.new {
+            name = "State",
             metrics = m,
             options = function() return { { key = "on", label = "ON" }, { key = "off", label = "OFF" } } end,
             current = function() local s = steps()[index()] return if s and s.on then "on" else "off" end,
@@ -440,6 +446,7 @@ function M.new(t: { [string]: any }): any
 
     editors.profile = function(index)
         return segmented.new {
+            name = "Power profile",
             metrics = m,
             options = function()
                 return { { key = "saver", label = "SAVER" }, { key = "balanced", label = "BALANCED" }, { key = "performance", label = "PERFORMANCE" } }
@@ -455,6 +462,7 @@ function M.new(t: { [string]: any }): any
         local row: { [any]: any } = { direction = "row", gap = function() return 6 * f() end }
         for _, group in actions.groups do
             table.insert(row, choice_mod.new {
+                chosen = true,
                 label = group.label,
                 kind = function() return if table.find(groups(), group.key) then "primary" else "plain" end,
                 metrics = m,
@@ -499,6 +507,7 @@ function M.new(t: { [string]: any }): any
             direction = "column",
             gap = function() return m().gap_row end,
             segmented.new {
+                name = "Monitor",
                 metrics = m,
                 options = function()
                     local out = {}
@@ -520,6 +529,7 @@ function M.new(t: { [string]: any }): any
             key = function(pr: any) return pr.name end,
             chip = function(pr: () -> any)
                 return choice_mod.new {
+                    chosen = true,
                     label = function() return string.upper(pr().name) end,
                     kind = function() local s = steps()[index()] return if s and s.name == pr().name then "primary" else "plain" end,
                     metrics = m,
@@ -540,7 +550,9 @@ function M.new(t: { [string]: any }): any
                     local hovered = g.signal(false)
                     local function chosen(): boolean local s = steps()[index()] return s ~= nil and s.path == path() end
                     return g.capsule {
-                        role = "button",
+                        role = "radio",
+                        name = function() return wallpaper.name_of(path()) end,
+                        checked = chosen,
                         width = function() return 88 * f() end,
                         height = function() return 54 * f() end,
                         radius = function() return 6 * f() end,
@@ -593,7 +605,8 @@ function M.new(t: { [string]: any }): any
                 if g.untracked(item).kind == "new" then return g.box { height = capsule, align = "center", p.offer("NEW", add_macro) } end
                 return glyph(function() return actions.icon_of(macros()[item().index]) end,
                     function() return item().index == selected.value end, capsule,
-                    function() selected.value = g.untracked(item).index end)
+                    function() selected.value = g.untracked(item).index end,
+                    function() local mc = macros()[item().index] return if mc then mc.name else "Quick action" end)
             end,
         },
         line(function()
@@ -610,7 +623,8 @@ function M.new(t: { [string]: any }): any
         key = function(name: string) return name end,
         chip = function(name: () -> string)
             return glyph(name, function() local mc = macro() return mc ~= nil and actions.icon_of(mc) == name() end,
-                function() return 32 * f() end, function() set_icon(g.untracked(name)) end)
+                function() return 32 * f() end, function() set_icon(g.untracked(name)) end,
+                function() return "Icon " .. (string.gsub(string.gsub(name(), "^action%-", ""), "-", " ")) end)
         end,
     }
 
@@ -657,6 +671,7 @@ function M.new(t: { [string]: any }): any
             gap = function() return m().gap_row end,
             g.capsule {
                 role = "button",
+                expanded = open,
                 width = p.inner,
                 height = step_row,
                 direction = "row",
@@ -688,7 +703,7 @@ function M.new(t: { [string]: any }): any
                     opacity = function() return if hovered.value or open() then 1 else theme.tool_rest end,
                     tool("chevron-up", function() return index() == 1 end, function() move_step(g.untracked(index), -1) end),
                     tool("chevron-down", function() return index() == #steps() end, function() move_step(g.untracked(index), 1) end),
-                    p.remove(function() remove_step(g.untracked(index)) end),
+                    p.remove(function() remove_step(g.untracked(index)) end, nil, nil, function() return "step " .. index() end),
                 },
             },
             g.box {

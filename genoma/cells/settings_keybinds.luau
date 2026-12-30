@@ -558,11 +558,12 @@ function M.new(t: { [string]: any }): any
     end
 
     -- A star: in the primary once it is one, faint until the hand is near.
-    local function star(on: () -> boolean, near: () -> boolean, press: () -> ()): any
+    local function star(on: () -> boolean, near: () -> boolean, press: () -> (), of: () -> string): any
         local over = g.signal(false)
         return g.box {
             role = "button",
-            name = "Favourite",
+            name = function() return (if on() then "Unstar " else "Favourite ") .. of() end,
+            checked = on,
             width = function() return 22 * f() end,
             height = list_row,
             align = "center",
@@ -778,26 +779,31 @@ function M.new(t: { [string]: any }): any
                 p.remove(function()
                     if g.untracked(function() return picking.value end) or g.untracked(keybinds.busy) then return end
                     drop(g.untracked(r))
-                end, function() return hovered.value end, "REMOVE KEYS?"),
+                end, function() return hovered.value end, "REMOVE KEYS?", function() return "the keys of " .. r().label end),
             },
             g.box {
                 present = function() return not live() and removable() and empty() end,
                 p.remove(function()
                     if g.untracked(function() return picking.value end) then return end
                     drop(g.untracked(r))
-                end, function() return hovered.value end, "REMOVE ROW?"),
+                end, function() return hovered.value end, "REMOVE ROW?", function() return r().label end),
             },
             g.box {
                 present = function() return not live() and r().id ~= "new" end,
                 star(function() return functions.is_favourite(r().does) end, function() return hovered.value end, function()
                     if swallowed or g.untracked(function() return picking.value end) then return end
                     functions.star(g.untracked(r).kept)
-                end),
+                end, function() return r().label end),
             },
             -- The pencil, or (listening) the cross that removes it.
             g.box {
                 role = "button",
-                name = "Edit or remove",
+                name = function()
+                    if not live() then return "Edit " .. r().label end
+                    return if removable() then "Remove" else "Cancel"
+                end,
+                description = function() return if empty() then "No keys" else table.concat(r().caps, " ") end,
+                disabled = function() return r().fixed == true end,
                 width = slot_width,
                 height = list_row,
                 align = "center",
@@ -882,6 +888,7 @@ function M.new(t: { [string]: any }): any
     -- its own, and the count said in words on the other side.
     local search_row = g.box {
         role = "button",
+        name = "Search shortcuts",
         width = width,
         height = function() return m().field_height end,
         direction = "row",
@@ -987,7 +994,7 @@ function M.new(t: { [string]: any }): any
             g.box { grow = 1 },
             if kept then star(function() return functions.is_favourite(kept.does) end, function() return hovered.value end, function()
                 functions.star(kept)
-            end) else nil,
+            end, function() return item().choice.label end) else nil,
         }
     end
 
@@ -1057,6 +1064,7 @@ function M.new(t: { [string]: any }): any
         g.capsule {
             role = "button",
             name = "Add a shortcut",
+            expanded = function() return picking.value end,
             width = adder_width,
             height = chip_height,
             align = "center",
@@ -1089,7 +1097,6 @@ function M.new(t: { [string]: any }): any
             grow = 1,
             justify = "end",
             role = "button",
-            name = "Show what has the combination",
             on_click = function()
                 local loser = g.untracked(function() return refused_by.value end)
                 if loser and not swallowed then reveal(function(r: any) return r.section == "all" and r.bind ~= nil and r.bind.id == loser.id end) end

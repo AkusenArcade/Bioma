@@ -141,6 +141,11 @@ end)
 
 function M.entries(): { string } return entries.value end
 -- Of what is on screen, the fallback included: it is in the list.
+-- What an image is called: its file's name, without the folder and the kind.
+function M.name_of(path: string): string
+    local name = string.match(path, "([^/]+)$") or path
+    return (string.gsub(string.gsub(name, "%.%w+$", ""), "[_%-]+", " "))
+end
 function M.index(): number return table.find(entries.value, M.current()) or 0 end
 
 -- The carousel's whole interaction, and it wraps: a folder of wallpapers has

@@ -50,6 +50,7 @@ function M.new(metrics: () -> { [string]: any }): { [string]: any }
                 },
             },
             slider.new {
+                name = "Volume",
                 width = track,
                 factor = f,
                 value = function() return math.min(1, audio.volume()) end,

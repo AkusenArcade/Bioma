@@ -622,7 +622,6 @@ return {
                     g.box {
                         id = "history-" .. kept,
                         role = "button",
-                        name = if first then plain(first.summary) else "",
                         present = function() return not r().section end,
                         width = function() return inner() - well_inset() * 2 - list_margin() * 2 end,
                         height = row_height,
@@ -686,7 +685,8 @@ return {
                     g.box {
                         id = "history-back",
                         role = "button",
-                        name = "History",
+                        name = function() return if detail() then "Back to the history" else "History" end,
+                        disabled = function() return not detail() end,
                         height = header_height,
                         direction = "row",
                         align = "center",
@@ -712,7 +712,7 @@ return {
                         g.capsule {
                             role = "button",
                             id = "history-clear",
-                            name = "Clear",
+                            name = "Clear the history",
                             present = function() return #notifications.history() > 0 and not detail() end,
                             height = function() return 22 * f() end,
                             padding_left = function() return 9 * f() end,
@@ -730,7 +730,7 @@ return {
                         -- Do not disturb, where it is looked for, and said in
                         -- a word.
                         technical("QUIET", function() return m().font_meta end, theme.text),
-                        switch.new { on = notifications.quiet, factor = f, on_toggle = notifications.set_quiet },
+                        switch.new { name = "Do not disturb", on = notifications.quiet, factor = f, on_toggle = notifications.set_quiet },
                     },
                 },
                 g.box { width = 1, height = function() return 8 * f() end },
@@ -909,6 +909,8 @@ return {
                         },
                     },
                     g.text {
+                        -- A screen reader says it as it comes.
+                        role = "status",
                         text = line,
                         color = theme.text,
                         font = function() return line_font().font end,
@@ -990,6 +992,7 @@ return {
             padding_trailing = trailing,
             content_width = content_width,
             contracted = contracted,
+            says = function() return if shout() then line() else nil end,
             header_title = function() return if resting() then "NOTIFICATIONS" else "" end,
             header_mark_size = icon_size,
             header_mark = function(size: () -> number) return resting_bell(size) end,

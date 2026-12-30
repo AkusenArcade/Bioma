@@ -67,6 +67,7 @@ return {
             font = typography.expressive,
             size = function() return m().font_title end,
             placeholder = "Add a layout",
+            walks = true,
             taking = function() return cell.open.value end,
             on_submit = function()
                 local list = g.untracked(found)
@@ -94,8 +95,9 @@ return {
             local hovered = g.signal(false)
             local function highlighted(): boolean return hovered.value or (finding() and index() == chosen.value) end
             return g.capsule {
-                role = "button",
-                name = "Layout",
+                role = "list_item",
+                selected = active,
+                active = function() return finding() and index() == chosen.value end,
                 overlay = true,
                 attach = "corner",
                 offset_y = function() return (index() - 1) * row_height() end,
@@ -158,7 +160,7 @@ return {
                         },
                         g.box {
                             role = "button",
-                            name = "Remove",
+                            name = function() return "Remove " .. e().name end,
                             present = removable,
                             width = function() return 18 * f() end,
                             height = function() return 18 * f() end,
@@ -288,6 +290,7 @@ return {
                 return glyph() + glyph_gap() + g.text_width { text = keyboard.current_code(), font = typography.technical(),
                     size = m().font_label, weight = typography.weight_label, tracking = typography.label_tracking }
             end,
+            says = keyboard.current_code,
             header_title = "KEYBOARD",
             header_mark_size = glyph,
             header_mark = function(mark: () -> number)

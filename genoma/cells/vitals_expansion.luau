@@ -305,6 +305,8 @@ function M.new(cell: any)
 
         return g.capsule(light.dress({
             name = kind.label,
+            description = function() local d = detail_of(key) return reading_of(key) .. (if d ~= "" then ", " .. d else "") end,
+            selected = function() return sort.value == key end,
             role = "button",
             overlay = true,
             attach = "left",
@@ -510,7 +512,7 @@ function M.new(cell: any)
                 -- Nothing is terminated on one click: the cross asks.
                 g.icon {
                     role = "button",
-                    name = "Close",
+                    name = function() return "Close " .. p().name end,
                     width = function() return 14 * f() end,
                     height = function() return 14 * f() end,
                     icon = "close",

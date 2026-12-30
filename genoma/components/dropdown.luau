@@ -8,6 +8,7 @@
 -- the page under it so the sharp rows did not show through the blur. The
 -- choice is exclusive, so the mark may be a dot.
 local g = require("@genoma")
+local called = require("components/called")
 local colour = require("core/colour")
 local config = require("core/config")
 local metrics_mod = require("core/metrics")
@@ -71,7 +72,8 @@ function M.new(t: { [string]: any }): (any, any)
         local over = g.signal(false)
         local function current(): boolean return option().key == t.current() end
         return g.capsule {
-            role = "button",
+            role = "list_item",
+            selected = current,
             overlay = true,
             attach = "corner",
             offset_y = function() return (index() - 1) * row() end,
@@ -123,8 +125,12 @@ function M.new(t: { [string]: any }): (any, any)
         return if hovered.value then theme.text() else theme.control_edge()
     end
 
+    local name = called.new(t.name, "Choose")
     local node = g.capsule {
-        role = "button",
+        role = "combo",
+        name = name.read,
+        description = label,
+        expanded = function() return open.value end,
         width = t.width,
         height = height,
         direction = "row",
@@ -165,7 +171,7 @@ function M.new(t: { [string]: any }): (any, any)
             color = function() return colour.alpha(theme.text(), 0.6) end,
         },
         g.capsule {
-            name = "list",
+            name = "Options",
             role = "group",
             overlay = true,
             attach = "corner",
@@ -207,6 +213,7 @@ function M.new(t: { [string]: any }): (any, any)
             },
         },
     }
+    called.keep(node, name)
     return node, { open = open, close = function() open.value = false end }
 end
 

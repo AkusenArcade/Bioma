@@ -93,7 +93,7 @@ return {
                     align = "center",
                     justify = "between",
                     technical("PERFORMANCE MODE", function() return m().font_secondary end, theme.text),
-                    switch.new { on = performance.active, factor = f,
+                    switch.new { name = "Performance mode", on = performance.active, factor = f,
                         on_toggle = function(on: boolean) if on then performance.on() else performance.off() end end },
                 },
                 g.text {

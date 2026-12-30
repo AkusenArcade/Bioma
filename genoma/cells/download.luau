@@ -48,7 +48,7 @@ return {
             end
             return g.capsule {
                 role = "button",
-                name = "Download",
+                description = "Shows it in its folder",
                 overlay = true,
                 attach = "corner",
                 offset_y = function() return (index() - 1) * row_height() end,

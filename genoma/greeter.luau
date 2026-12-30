@@ -363,6 +363,8 @@ local function corner_menu(size: any, t: { [string]: any }): (any, (string, stri
         local hover = g.signal(false)
         local function marked(): boolean return t.marked ~= nil and t.marked(item().item) end
         return g.capsule {
+            role = "menu_item",
+            checked = if t.marked then marked else nil,
             width = function() return panel_width() - 16 * f() end,
             height = row,
             radius = function() return metrics_mod.radius_for(row(), m()) end,
@@ -462,6 +464,9 @@ local function corner_menu(size: any, t: { [string]: any }): (any, (string, stri
             align = "center",
             justify = "center",
             cursor = "pointer",
+            role = "button",
+            name = t.name,
+            expanded = is_open,
             on_click = function()
                 open.value = if g.untracked(is_open) then "" else t.id
             end,
@@ -502,6 +507,7 @@ end
 local function commands(size: any): (any, (string, string?) -> boolean)
     return corner_menu(size, {
         id = "power",
+        name = "Power",
         icon = "power",
         slot = 0,
         width = 300,
@@ -520,6 +526,7 @@ end
 local function session_menu(size: any): (any, (string, string?) -> boolean)
     return corner_menu(size, {
         id = "session",
+        name = "Session",
         icon = "workspaces",
         slot = 1,
         width = 300,

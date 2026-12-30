@@ -141,6 +141,7 @@ return {
             padding_leading = 5,
             padding_trailing = 16,
             interactive = true,
+            says = function() return shown.value end,
             -- It exists while something has the focus, either of the two.
             condition = function() return if compositor.focused_window() ~= nil or on_cell() then 1 else 0 end,
             content_width = function() return icon_size() + spacing() + waiting_room() + label_width() end,

@@ -51,6 +51,7 @@ return {
         end
         local field_node, field_handle = field.new {
             text = secret,
+            name = "Password",
             secret = true,
             -- As wide as what is typed, so the capsule centres it.
             width = function()

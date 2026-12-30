@@ -102,6 +102,8 @@ function M.new(t: { [string]: any }): any
         return plain_row {
             label(r.label),
             slider.new {
+                name = r.label,
+                says = function() return math.round(value() * r.scale) .. r.unit end,
                 width = slider_width,
                 factor = f,
                 value = function() return (value() - r.from) / span end,
@@ -148,8 +150,10 @@ function M.new(t: { [string]: any }): any
     -- row, because the strength of glass that is off means nothing.
     table.insert(numbers, plain_row {
         label("BLUR"),
-        switch.new { on = glass, factor = f, on_toggle = function(value: boolean) config.set("cell.blur", value) end },
+        switch.new { name = "Blur", on = glass, factor = f, on_toggle = function(value: boolean) config.set("cell.blur", value) end },
         slider.new {
+            name = "Blur strength",
+            says = function() return tostring(strength()) end,
             width = function() return slider_width() - 42 * f() - 12 * f() end,
             factor = f,
             dimmed = function() return not glass() end,
@@ -162,6 +166,7 @@ function M.new(t: { [string]: any }): any
     table.insert(numbers, plain_row {
         label("SCALE"),
         segmented.new {
+            name = "Scale",
             metrics = m,
             font_size = function() return m().font_meta end,
             options = function()
@@ -175,6 +180,7 @@ function M.new(t: { [string]: any }): any
     table.insert(numbers, plain_row {
         label("TIMING"),
         segmented.new {
+            name = "Timing",
             metrics = m,
             font_size = function() return m().font_meta end,
             options = function()
@@ -195,6 +201,7 @@ function M.new(t: { [string]: any }): any
     table.insert(numbers, plain_row {
         label("MOTION"),
         segmented.new {
+            name = "Motion",
             metrics = m,
             font_size = function() return m().font_meta end,
             options = function()
@@ -246,6 +253,7 @@ function M.new(t: { [string]: any }): any
     -- `fallback`: the default's family, always there and always first.
     local function font_row(name: string, list: any, now: () -> string, key: string, fallback: string?): any
         local node = dropdown.new {
+            name = name,
             metrics = m,
             width = function() return 220 * f() end,
             rows = 8,
@@ -337,6 +345,8 @@ function M.new(t: { [string]: any }): any
             gap = function() return 12 * f() end,
             g.box { width = label_width, p.label("STRENGTH") },
             slider.new {
+                name = "Strength",
+                says = function() return math.round(shown()) .. "%" end,
                 width = function() return math.max(0, p.inner() - label_width() - value_width() - 24 * f()) end,
                 factor = f,
                 dimmed = function() return not on() end,
@@ -367,6 +377,7 @@ function M.new(t: { [string]: any }): any
                 opacity = function() return if on() then 1 else 0.45 end,
                 p.label("ON WINDOWS"),
                 switch.new {
+                    name = "On windows",
                     on = chosen,
                     factor = f,
                     on_toggle = function(value: boolean) config.set("appearance.depth_windows", value) end,
@@ -392,6 +403,7 @@ function M.new(t: { [string]: any }): any
                 opacity = function() return if on() then 1 else 0.45 end,
                 g.box { width = label_width, p.label("STYLE") },
                 segmented.new {
+                    name = "Style",
                     metrics = m,
                     font_size = function() return m().font_meta end,
                     options = function()
@@ -471,7 +483,8 @@ function M.new(t: { [string]: any }): any
             end, function() return 12 * f() end))
         end
         return g.capsule {
-            role = "button",
+            role = "radio",
+            checked = chosen,
             height = chip_height,
             direction = "row",
             align = "center",
@@ -581,6 +594,8 @@ function M.new(t: { [string]: any }): any
         end
         return g.capsule {
             role = "button",
+            name = if which == "name" then "The palette's name" else ROLE_LABELS[which] .. " colour",
+            description = if which == "name" then nil else function() return tostring(palettes.colours()[which] or "") end,
             width = width,
             height = chip_height,
             padding_x = function() return 14 * f() end,
@@ -619,6 +634,7 @@ function M.new(t: { [string]: any }): any
         end
         return g.capsule {
             role = "button",
+            selected = chosen,
             width = p.inner,
             height = function() return 34 * f() end,
             direction = "row",
@@ -651,7 +667,7 @@ function M.new(t: { [string]: any }): any
             }, function() return 112 * f() end, r, hex_wrong),
             g.box {
                 role = "button",
-                name = "Pick from the screen",
+                name = "Pick " .. string.lower(ROLE_LABELS[r]) .. " from the screen",
                 width = function() return 22 * f() end,
                 height = function() return 22 * f() end,
                 align = "center",
@@ -709,6 +725,7 @@ function M.new(t: { [string]: any }): any
             gap = function() return 0 end,
             g.box { width = label_width, meta(name) },
             slider.new {
+                name = name,
                 width = function() return p.inner() - label_width() - value_width() - 12 * f() end,
                 factor = f,
                 dimmed = function() return false end,
@@ -804,6 +821,7 @@ function M.new(t: { [string]: any }): any
             gap = function() return 12 * f() end,
             label(name),
             segmented.new {
+                name = name,
                 metrics = m,
                 font_size = function() return m().font_meta end,
                 options = options,

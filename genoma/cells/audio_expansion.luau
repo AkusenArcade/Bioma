@@ -84,7 +84,8 @@ function M.new(cell: any, bare: boolean): any
             local function mark(): number return 16 * f() end
             local function meta(): string return audio.connection(node()) end
             return g.box {
-                role = "button",
+                role = "radio",
+                checked = on,
                 overlay = true,
                 attach = "corner",
                 offset_y = function() return (index() - 1) * row_height() end,
@@ -211,6 +212,7 @@ function M.new(cell: any, bare: boolean): any
             },
             -- Deliberately short: a fine adjustment, not the main one.
             slider.new {
+                name = function() return label() .. " volume" end,
                 width = function() return 80 * f() end,
                 factor = f,
                 value = level,
@@ -231,7 +233,7 @@ function M.new(cell: any, bare: boolean): any
             },
             g.box {
                 role = "button",
-                name = "Mute",
+                name = function() return (if muted() then "Unmute " else "Mute ") .. label() end,
                 width = function() return 22 * f() end,
                 height = function() return 22 * f() end,
                 align = "center",
@@ -344,7 +346,7 @@ function M.new(cell: any, bare: boolean): any
     local function curve(): string return if shown() then "pod_1" else "pod_retract_1" end
 
     local devices = g.capsule(light.dress({
-        name = "devices",
+        name = "Devices",
         role = "group",
         overlay = true,
         attach = if down then "below" else "above",

@@ -32,6 +32,7 @@ return {
         local opened = expansion.new(cell)
         return {
             panel = opened.panel,
+            says = reading,
             on_key = opened.on_key,
             -- The dial is round and sits against the trailing cap.
             padding_leading = 16,

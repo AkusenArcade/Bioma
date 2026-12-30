@@ -38,6 +38,8 @@
 --                      dock's menu, under the icon it belongs to)
 --   on_key(name)       a key while it is open, Escape aside
 --   on_wheel(dx, dy)   the wheel over the cell
+--   says()             what it shows at rest, in words, for a screen reader:
+--                      its form says it to the eye alone
 --   on_swipe(direction, speed)
 --                      a press carried across the cell and let go: "left",
 --                      "right", "up" or "down". A cell that takes it stops
@@ -497,7 +499,7 @@ function M.new(kind: any, ctx: { [string]: any })
         end
 
         local panel: { [any]: any } = {
-            name = c.domain .. " panel",
+            name = registry.name_of(c.domain),
             role = "group",
             overlay = true,
             attach = if down then "below" else "above",
@@ -773,7 +775,9 @@ function M.new(kind: any, ctx: { [string]: any })
         end
 
         local node: { [any]: any } = {
-            name = c.domain,
+            name = registry.name_of(c.domain),
+            description = spec.says,
+            expanded = if c.has_panel then function() return c.open.value end else nil,
             role = if interactive then "button" else "group",
             overlay = true,
             attach = "corner",

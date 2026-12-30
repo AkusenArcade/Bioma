@@ -143,6 +143,12 @@ return {
             end)
             return g.capsule {
                 role = "button",
+                name = function()
+                    local d = describe(ws())
+                    return "Workspace " .. tostring(ws().idx) .. ", " .. (if d ~= "" then d else "empty")
+                end,
+                selected = function() return ws().is_active end,
+                active = function() return marked.value == index() end,
                 width = list_width,
                 height = row_height,
                 offset_y = function() return if landed.value then 0 else -row_height() * 0.5 end,

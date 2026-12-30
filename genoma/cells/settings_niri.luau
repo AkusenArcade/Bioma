@@ -13,6 +13,7 @@
 -- says is counted and left alone. Everything is written as it is changed,
 -- into niri's own files, by Bioma on Quickshell for now.
 local g = require("@genoma")
+local called = require("components/called")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
 local theme = require("core/theme")
@@ -159,13 +160,23 @@ function M.new(t: { [string]: any }): any
         local timer: any = nil
         local function shown(): number? local h = held.value if h ~= nil then return h end return value() end
         local function w(): number return if width then width() else p.inner() end
-        return g.box {
+        local function said(): string
+            local v = shown()
+            if v == nil then return "—" end
+            local r = math.round(v * 10) / 10
+            if r == 0 then r = 0 end -- not -0
+            return tostring(r) .. unit
+        end
+        local name = called.new(nil, "Amount")
+        return called.keep(g.box {
             width = w,
             height = function() return 28 * f() end,
             direction = "row",
             align = "center",
             gap = function() return 12 * f() end,
             slider.new {
+                name = name.read,
+                says = said,
                 width = function() return w() - 64 * f() - 12 * f() end,
                 factor = f,
                 dimmed = busy,
@@ -187,20 +198,14 @@ function M.new(t: { [string]: any }): any
                 width = function() return 64 * f() end,
                 justify = "end",
                 g.text {
-                    text = function()
-                        local v = shown()
-                        if v == nil then return "—" end
-                        local r = math.round(v * 10) / 10
-                        if r == 0 then r = 0 end -- not -0
-                        return tostring(r) .. unit
-                    end,
+                    text = said,
                     color = theme.text,
                     font = typography.technical,
                     size = function() return m().font_secondary end,
                     tabular = true,
                 },
             },
-        }
+        }, name)
     end
 
     -- A small press on a row.
@@ -323,6 +328,7 @@ function M.new(t: { [string]: any }): any
             gap = function() return m().gap_row end,
             g.capsule {
                 role = "button",
+                name = search,
                 width = p.inner,
                 height = function() return 28 * f() end,
                 padding_x = function() return 14 * f() end,
@@ -444,6 +450,7 @@ function M.new(t: { [string]: any }): any
     }
     local function corner_chip(corner: string): any
         return choice_mod.new {
+            chosen = true,
             id = "corner-" .. corner,
             label = CORNER_LABELS[corner],
             kind = function() return if niri_settings.hot_corners()[corner] then "primary" else "plain" end,
@@ -493,6 +500,7 @@ function M.new(t: { [string]: any }): any
     -- niri applies a block to every device of its kind: no device is named.
 
     local function labelled(label: string, body: any): any
+        called.by(body, label)
         return g.box {
             direction = "column",
             gap = function() return 6 * f() end,
@@ -513,6 +521,7 @@ function M.new(t: { [string]: any }): any
         local chips: { [any]: any } = { direction = "row", gap = function() return 6 * f() end }
         for _, pair in list do
             table.insert(chips, choice_mod.new {
+                chosen = true,
                 label = pair[2],
                 kind = function() return if niri_settings.device_word(device, name, default) == pair[1] then "primary" else "plain" end,
                 metrics = m,
@@ -640,7 +649,7 @@ function M.new(t: { [string]: any }): any
                 tools = {
                     tool("chevron-up", function() return index() == 1 end, function() niri_settings.move_workspace(g.untracked(ws), -1) end),
                     tool("chevron-down", function() return index() == #niri_settings.workspaces() end, function() niri_settings.move_workspace(g.untracked(ws), 1) end),
-                    p.remove(function() niri_settings.remove_workspace(g.untracked(ws)) end),
+                    p.remove(function() niri_settings.remove_workspace(g.untracked(ws)) end, nil, nil, function() return ws().name end),
                 },
             },
             g.box {
@@ -651,6 +660,7 @@ function M.new(t: { [string]: any }): any
                 padding_left = function() return 34 * f() end,
                 g.capsule {
                     role = "button",
+                    name = function() return "The workspace's name, " .. ws().name end,
                     width = function() return p.inner() - 34 * f() end,
                     height = function() return 28 * f() end,
                     padding_x = function() return 14 * f() end,
@@ -687,6 +697,7 @@ function M.new(t: { [string]: any }): any
                     key = function(name: string) return if name == "" then "any" else name end,
                     chip = function(name: () -> string)
                         return choice_mod.new {
+                            chosen = true,
                             label = function() return if name() ~= "" then name() else "ANY MONITOR" end,
                             kind = function() return if ws().output == name() then "primary" else "plain" end,
                             metrics = m,
@@ -771,6 +782,7 @@ function M.new(t: { [string]: any }): any
             gap = function() return m().gap_row end,
             g.capsule {
                 role = "button",
+                name = placeholders.command,
                 width = p.inner,
                 height = function() return 28 * f() end,
                 padding_x = function() return 14 * f() end,
@@ -880,6 +892,7 @@ function M.new(t: { [string]: any }): any
                     meta("FLOATING", theme.text_muted),
                     g.box { grow = 1 },
                     switch.new {
+                        name = "Floating",
                         on = function() return rule().floating == true end,
                         factor = f,
                         dimmed = busy,
@@ -911,6 +924,7 @@ function M.new(t: { [string]: any }): any
                     key = function(name: string) return if name == "" then "where" else name end,
                     chip = function(name: () -> string)
                         return choice_mod.new {
+                            chosen = true,
                             label = function() return if name() ~= "" then string.upper(name()) else "WHERE IT IS OPENED" end,
                             kind = function() return if (rule().workspace or "") == name() then "primary" else "plain" end,
                             metrics = m,

@@ -69,10 +69,13 @@ function M.new(cell: any)
     -- ---- Pieces -------------------------------------------------------------
 
     -- A pill to press: lit, the primary's tint and rim.
-    local function pill(label: () -> string, lit: () -> boolean, on_click: () -> ()): any
+    local function pill(label: () -> string, lit: () -> boolean, on_click: () -> (), name: string?): any
         local hovered = g.signal(false)
         return g.capsule {
             role = "button",
+            -- With a name it is one of a choice: lit is chosen.
+            name = name,
+            checked = if name then lit else nil,
             height = function() return 24 * f() end,
             padding_x = function() return 11 * f() end,
             radius = function() return metrics_mod.radius_for(24 * f(), m()) end,
@@ -240,6 +243,17 @@ function M.new(cell: any)
             return agenda_shown() and not adding_calendar.value and d().start == chosen_day.value
         end
         return g.box {
+            role = "button",
+            name = function()
+                local x = d()
+                return (string.gsub(os.date("%A %d %B %Y", x.start // 1000) :: string, " 0", " "))
+            end,
+            description = function()
+                local x = d()
+                return if x.busy then (if x.today then "Today, has events" else "Has events") elseif x.today then "Today" else nil
+            end,
+            selected = chosen,
+            disabled = function() return not agenda_shown() end,
             width = cell_width,
             height = function() return 32 * f() end,
             justify = "center",
@@ -325,6 +339,7 @@ function M.new(cell: any)
                 chevron(true, function() turn(-1) end),
                 g.text {
                     role = "button",
+                    description = "Goes back to today",
                     text = function() return MONTHS[view_month.value] .. " " .. view_year.value end,
                     font = typography.expressive,
                     size = function() return m().font_title end,
@@ -478,7 +493,7 @@ function M.new(cell: any)
                 -- The cross shows under the pointer.
                 g.box {
                     role = "button",
-                    name = "Remove",
+                    name = function() return "Remove " .. time.city_of(zone()) end,
                     width = function() return 16 * f() end,
                     height = function() return 16 * f() end,
                     justify = "center",
@@ -626,6 +641,7 @@ function M.new(cell: any)
         tabular = true,
         tracking = typography.label_tracking,
         color = function() return if alarm_wrong.value then theme.alert() else theme.text() end,
+        name = "Alarm time",
         placeholder = "HH:MM",
         taking = function() return setting_alarm.value end,
     }
@@ -680,7 +696,7 @@ function M.new(cell: any)
             local n = minutes
             table.insert(presets, pill(function() return if n < 60 then tostring(n) else "1 H" end,
                 function() return not time.running() and time.length() == n * 60 end,
-                function() time.set_length(n * 60) end))
+                function() time.set_length(n * 60) end, if n < 60 then n .. " minutes" else "1 hour"))
         end
         local preset_row: { [any]: any } = { direction = "row", gap = function() return 6 * f() end }
         for _, p in presets do table.insert(preset_row, p) end
@@ -774,6 +790,7 @@ function M.new(cell: any)
                 justify = "between",
                 technical(meta, nil, { text = "ALARM", color = theme.text_faint }),
                 switch.new {
+                    name = "Alarm",
                     factor = f,
                     on = function() return alarm().on == true end,
                     on_toggle = function(on: boolean)
@@ -786,6 +803,7 @@ function M.new(cell: any)
             -- press opens them as a field to type the time in.
             g.box {
                 role = "button",
+                name = function() return "Alarm, " .. formats.time(alarm().hour, alarm().minute) end,
                 present = function() return not setting_alarm.value end,
                 direction = "row",
                 on_hover = function(on: boolean) over_alarm.value = on end,
@@ -974,6 +992,7 @@ function M.new(cell: any)
         local function alerting(): boolean return asking.value or trouble() end
         return g.capsule {
             role = "button",
+            name = function() return if asking.value then nil else "Forget " .. (item().name or "Calendar") end,
             height = function() return 26 * f() end,
             padding_left = function() return 11 * f() end,
             padding_right = function() return 10 * f() end,
@@ -1009,6 +1028,7 @@ function M.new(cell: any)
         local function taken(): boolean return calendar.holds(account.goa, item().href) end
         return g.capsule {
             role = "button",
+            disabled = taken,
             width = inner(calendar_width),
             height = function() return 30 * f() end,
             radius = 0,

@@ -185,8 +185,8 @@ function M.new(t: { [string]: any }): any
             return if chosen() then theme.primary() else colour.alpha(theme.line(), 0.7)
         end
         return g.capsule {
-            role = "button",
-            name = "Layout",
+            role = "radio",
+            checked = chosen,
             width = t.width,
             height = function() return 76 * f() end,
             padding_left = function() return 11 * f() end,

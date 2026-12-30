@@ -90,6 +90,7 @@ function M.new(cell: any): { [string]: any }
     end
     local field_node, field_handle = field.new {
         text = secret,
+        name = "Network password",
         secret = true,
         width = function() return inner() - 16 * f() - 20 * f() - 90 * f() end,
         font = typography.expressive,
@@ -132,10 +133,10 @@ function M.new(cell: any): { [string]: any }
     end
     -- `hovered` is the row's: the mark sits over the row, and the hand on it
     -- is still on the row.
-    local function forget_mark(present: () -> boolean, on_forget: () -> (), hovered: any): any
+    local function forget_mark(present: () -> boolean, on_forget: () -> (), hovered: any, of: () -> string): any
         return g.capsule {
             role = "button",
-            name = "Forget",
+            name = function() return "Forget " .. of() end,
             overlay = true,
             attach = "corner",
             present = present,
@@ -481,7 +482,6 @@ function M.new(cell: any): { [string]: any }
         if t.searchable then
             search = g.capsule {
                 role = "button",
-                name = "Search",
                 present = t.on,
                 height = function() return 22 * f() end,
                 padding_x = function() return 10 * f() end,
@@ -492,7 +492,8 @@ function M.new(cell: any): { [string]: any }
                 fill = function() return if t.searching() then colour.alpha(theme.primary(), 0.16) else CLEAR end,
                 rim_top = function() return if t.searching() then theme.primary() else theme.line() end,
                 rim_bottom = function() return if t.searching() then theme.primary() else theme.line() end,
-                on_click = t.on_search,
+                name = function() return (if t.searching() then "Stop the search, " else "Search, ") .. t.title end,
+            on_click = t.on_search,
                 sweep.new { size = 16 * f(), present = t.searching, running = t.searching },
                 g.text {
                     text = function() return if t.searching() then "STOP" else "SEARCH" end,
@@ -510,7 +511,7 @@ function M.new(cell: any): { [string]: any }
         }
         if search then table.insert(right, search) end
         if t.switchable ~= false then
-            table.insert(right, switch.new { on = t.on, factor = f, on_toggle = t.on_switch, settling = t.settling })
+            table.insert(right, switch.new { name = t.title, on = t.on, factor = f, on_toggle = t.on_switch, settling = t.settling })
         end
         return g.box {
             width = inner,
@@ -716,8 +717,11 @@ function M.new(cell: any): { [string]: any }
             width = inner,
             transition = { offset_y = "reflow" },
             g.box {
-                role = "button",
-                name = "Network",
+                role = "radio",
+                checked = function() return n().connected end,
+                description = function()
+                    return (if network.is_secured(n()) then "Secured, " else "") .. "signal " .. network.bars_for(n().strength) .. " of 4"
+                end,
                 width = inner,
                 height = row_height,
                 direction = "row",
@@ -754,7 +758,7 @@ function M.new(cell: any): { [string]: any }
                     size = function() return m().font_meta end,
                 },
             },
-            forget_mark(marked, function() network.forget(g.untracked(n)) end, hovered),
+            forget_mark(marked, function() network.forget(g.untracked(n)) end, hovered, function() return n().ssid end),
             -- The traffic, along the bottom of the network it goes through
             -- when no wire carries it.
             g.box {
@@ -884,8 +888,8 @@ function M.new(cell: any): { [string]: any }
             end
         end
         local row = g.box {
-            role = "button",
-            name = "Device",
+            role = "radio",
+            checked = connected,
             width = inner,
             height = row_height,
             direction = "row",
@@ -922,7 +926,7 @@ function M.new(cell: any): { [string]: any }
             width = inner,
             transition = { offset_y = "reflow" },
             row,
-            forget_mark(marked, function() bluetooth.forget(g.untracked(d)) end, hovered),
+            forget_mark(marked, function() bluetooth.forget(g.untracked(d)) end, hovered, function() return bluetooth.describe(d()) end),
         }
         for _, piece in pairing_node(asked_here) do table.insert(node, piece) end
         return g.box(node)
@@ -964,7 +968,7 @@ function M.new(cell: any): { [string]: any }
         end
         return g.capsule {
             role = "button",
-            name = t.name or "Pill",
+            checked = if t.toggles then t.lit else nil,
             present = t.present,
             height = function() return 24 * f() end,
             padding_x = function() return 12 * f() end,
@@ -1113,7 +1117,7 @@ function M.new(cell: any): { [string]: any }
                 },
                 g.box {
                     role = "button",
-                    name = "Remove",
+                    name = function() return "Remove " .. p().name end,
                     present = function() return not is_asked() and hovered.value end,
                     width = function() return 16 * f() end,
                     height = function() return 16 * f() end,
@@ -1131,6 +1135,7 @@ function M.new(cell: any): { [string]: any }
                 g.box {
                     present = function() return not is_asked() end,
                     switch.new { on = up, factor = f, settling = moving,
+                    name = function() return p().name end,
                         on_toggle = function(on: boolean) vpn.toggle(g.untracked(p), on) end },
                 },
             },
@@ -1313,7 +1318,7 @@ function M.new(cell: any): { [string]: any }
             gap = function() return 10 * f() end,
             g.box {
                 role = "button",
-                name = "Edit proxy",
+                description = "Edits it",
                 grow = 1,
                 direction = "column",
                 align = "start",
@@ -1328,6 +1333,7 @@ function M.new(cell: any): { [string]: any }
                 },
             },
             switch.new { on = active, factor = f,
+            name = function() return p().name end,
                 on_toggle = function(on: boolean) proxy.set_mode(if on then g.untracked(p).id else "off") end },
         }
     end
@@ -1390,6 +1396,7 @@ function M.new(cell: any): { [string]: any }
             gap = function() return 8 * f() end,
             panel_field("proxy_name", proxy_name, { placeholder = "Name", on_escape = stop_editing }),
             segmented.new {
+                name = "Protocol",
                 metrics = m,
                 font_size = function() return m().font_meta end,
                 button_height = function() return 24 * f() end,
@@ -1429,7 +1436,7 @@ function M.new(cell: any): { [string]: any }
                 items = trigger_choices,
                 key = function(t: any) return t.kind .. ":" .. (t.uuid or t.ssid or "") end,
                 row = function(t: () -> any)
-                    return pill { label = function() return trigger_label(t()) end,
+                    return pill { toggles = true, label = function() return trigger_label(t()) end,
                         lit = function() return has_trigger(t()) end,
                         on_press = function() flip_trigger(g.untracked(t)) end }
                 end,
@@ -1476,8 +1483,8 @@ function M.new(cell: any): { [string]: any }
             return if (p().jobs or 0) > 0 then "Queued" else ""
         end
         return g.box {
-            role = "button",
-            name = "Printer",
+            role = "radio",
+            checked = function() return p().is_default == true end,
             overlay = true,
             attach = "corner",
             offset_x = well_inset,
@@ -1517,7 +1524,7 @@ function M.new(cell: any): { [string]: any }
                 },
                 g.box {
                     role = "button",
-                    name = "Remove",
+                    name = function() return "Remove " .. p().name end,
                     present = function() return not is_asked() and not found() and hovered.value end,
                     width = function() return 18 * f() end,
                     height = function() return 18 * f() end,

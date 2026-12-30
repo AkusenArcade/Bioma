@@ -23,6 +23,7 @@ local scroller_mod = require("components/scroller")
 local COLUMNS = 10
 local SHOWN_ROWS = 7
 local TONES = { "✋", "✋🏻", "✋🏼", "✋🏽", "✋🏾", "✋🏿" }
+local TONE_NAMES = { "No skin tone", "Light skin", "Medium-light skin", "Medium skin", "Medium-dark skin", "Dark skin" }
 -- Named, not left to the fallback: for many of them fontconfig finds a
 -- text face with outline glyphs first (DejaVu Sans), and the grid came out
 -- half in black and white.
@@ -142,6 +143,7 @@ return {
             font = typography.expressive,
             size = function() return m().font_title end,
             placeholder = "Search emoji",
+            walks = true,
             taking = function() return cell.open.value end,
             on_submit = function() send(g.untracked(function() return chosen.value end)) end,
         }
@@ -164,7 +166,8 @@ return {
             local function entry(): any return if column <= r().row.count then flat()[at()] else nil end
             return g.box {
                 role = "button",
-                name = "Emoji",
+                name = function() local e = entry() return if e then e.name else nil end,
+                active = function() return chosen.value == at() end,
                 overlay = true,
                 attach = "corner",
                 present = function() return entry() ~= nil end,
@@ -229,8 +232,9 @@ return {
             local hovered = g.signal(false)
             local function on(): boolean return emoji.tone() == i - 1 end
             return g.capsule {
-                role = "button",
-                name = "Tone",
+                role = "radio",
+                name = TONE_NAMES[i],
+                checked = on,
                 width = function() return 26 * f() end,
                 height = function() return 26 * f() end,
                 align = "center",

@@ -325,6 +325,7 @@ function M.new(t: { [string]: any }): any
         width = function() return p.inner() - 28 * f() end,
         font = typography.technical,
         size = function() return m().font_meta end,
+        name = "A file's name, an extension or a type",
         placeholder = "report.md, .md or text/markdown",
         taking = function() return typing.value end,
     }

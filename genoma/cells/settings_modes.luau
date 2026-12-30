@@ -161,7 +161,7 @@ function M.new(t: { [string]: any }): any
             name = function() local e = entry() return if e and e.name ~= "" then e.name else pattern() end,
             detail = function() return (if is_open(pattern()) then "OPEN NOW · " else "") .. string.upper(pattern()) end,
             trailing = {
-                p.remove(function() remove(g.untracked(pattern)) end, function() return hovered.value end),
+                p.remove(function() remove(g.untracked(pattern)) end, function() return hovered.value end, nil, function() return pattern() end),
             },
         }
     end

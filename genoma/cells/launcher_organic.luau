@@ -303,6 +303,7 @@ function M.new(cell: any): any
             font = typography.expressive,
             size = function() return 16 * f() end,
             placeholder = "Search",
+            walks = true,
             taking = function() return true end,
         }
         handle = h
@@ -510,8 +511,8 @@ function M.new(cell: any): any
                 return g.icon_path(icon) or ""
             end
             return g.capsule {
-                role = "button",
-                name = "Result",
+                role = "list_item",
+                active = picked,
                 width = function() return cluster_width() - pad() * 2 end,
                 height = row_height,
                 direction = "row",

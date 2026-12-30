@@ -498,7 +498,7 @@ function M.organism(a: { [string]: any }): (any, any)
     function handle.grid_point(): (number, number) return grid_point() end
 
     local node = g.capsule {
-        name = "organism",
+        name = function() return M.name_of(entry().type or "") end,
         role = "group",
         overlay = true,
         attach = "corner",
@@ -639,7 +639,7 @@ function M.organism(a: { [string]: any }): (any, any)
         -- panel does not jump to centre itself under the pointer.
         g.box {
             role = "button",
-            name = "Organism",
+            name = function() return "Move " .. M.name_of(entry().type or "") end,
             overlay = true,
             attach = "corner",
             cursor = function() return if held.value then "grabbing" else "grab" end,

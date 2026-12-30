@@ -71,8 +71,8 @@ function M.new(t: { [string]: any }): any
         local function h(): number return 48 * f() end
         local function radius(): number return metrics_mod.shaped(6 * f()) end
         return g.box {
-            role = if here then nil else "button",
-            name = "Wallpaper",
+            role = if here then "image" else "button",
+            name = if here then "Wallpaper" elseif offset < 0 then "Previous wallpaper" else "Next wallpaper",
             present = function() return path() ~= "" and (here or #wallpaper.entries() > 1) end,
             width = w,
             height = h,

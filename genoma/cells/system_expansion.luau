@@ -258,6 +258,8 @@ function M.new(cell: any): { [string]: any }
             g.box {
                 role = "button",
                 name = a.label,
+                disabled = function() return not available() end,
+                description = function() return if a.key == "restart" and session.restart_due() then "Due" else nil end,
                 overlay = true,
                 attach = "corner",
                 width = function() return capsule_width() - panel_padding() * 2 end,
@@ -400,6 +402,7 @@ function M.new(cell: any): { [string]: any }
             gap = function() return 8 * f() end,
             technical("POWER", { color = theme.text_faint }),
             segmented.new {
+                name = "Power profile",
                 metrics = m,
                 font_size = function() return m().font_meta end,
                 options = function()
@@ -429,7 +432,7 @@ function M.new(cell: any): { [string]: any }
 
     local function info_pad(): number return panel_padding() + 4 * f() end
     local power_panel = budding(3, {
-        name = "power",
+        name = "Power",
         attach = if down then "above" else "below",
         on = power.present,
         present = function() return cell.expanded() and power.present() end,
@@ -445,7 +448,7 @@ function M.new(cell: any): { [string]: any }
         content = { power_content() },
     }, {})
     local machine_panel = budding(2, {
-        name = "machine",
+        name = "Machine",
         attach = function() return if info_left() then "left" else "right" end,
         width = info_width,
         height = panel_height,
@@ -461,7 +464,7 @@ function M.new(cell: any): { [string]: any }
         power_panel,
     })
     local commands = budding(1, {
-        name = "actions",
+        name = "Actions",
         attach = if down then "below" else "above",
         width = capsule_width,
         height = panel_height,

@@ -159,6 +159,10 @@ return {
             end,
             -- The mark is whichever connection leads the row, so the glyph
             -- there a moment ago is still the one the cell wears.
+            says = function()
+                if network.wired_connected() then return "Wired" end
+                return if network.wifi_connected() then network.ssid() else "Not connected"
+            end,
             header_title = "CONNECTIVITY",
             header_mark_size = glyph_size,
             header_mark = function(mark: () -> number) return glyph(lead, none, mark) end,

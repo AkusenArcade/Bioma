@@ -18,6 +18,7 @@
 -- which wins over the same setting in the compositor's own files; a
 -- setting never touched here is left to them.
 local g = require("@genoma")
+local called = require("components/called")
 local theme = require("core/theme")
 local typography = require("core/typography")
 local page = require("components/page")
@@ -96,6 +97,7 @@ function M.new(t: { [string]: any }): any
         }
     end
     local function labelled(label: string, body: any): any
+        called.by(body, label)
         return g.box {
             direction = "column",
             gap = function() return 6 * f() end,
@@ -182,6 +184,7 @@ function M.new(t: { [string]: any }): any
     end
     local function corner_chip(corner: string): any
         return choice_mod.new {
+            chosen = true,
             id = "corner-" .. corner,
             label = CORNER_LABELS[corner],
             kind = function() return if hot(corner) then "primary" else "plain" end,
@@ -213,6 +216,7 @@ function M.new(t: { [string]: any }): any
         g.box {
             present = function() return not same() end,
             segmented.new {
+                name = "Monitor",
                 metrics = m,
                 font_size = function() return m().font_meta end,
                 button_height = function() return 26 * f() end,
@@ -352,6 +356,7 @@ function M.new(t: { [string]: any }): any
     local size_node, size_field = p.field {
         text = size_text,
         placeholder = "Automatic",
+        name = "Resolution",
         taking = function() return sizing.value end,
     }
     local function size_words(v: any): string
@@ -428,8 +433,9 @@ function M.new(t: { [string]: any }): any
         monocle = "one window at a time, filling the screen",
         stacking = "windows where they are put, one over another",
     }
-    local function layout_choice(current: () -> string, choose: (string) -> (), same: boolean): any
+    local function layout_choice(current: () -> string, choose: (string) -> (), same: boolean, name: (() -> string)?): any
         return segmented.new {
+            name = name,
             metrics = m,
             font_size = function() return m().font_meta end,
             button_height = function() return 26 * f() end,
@@ -459,7 +465,7 @@ function M.new(t: { [string]: any }): any
                         layout_choice(
                             function() return settings.layout_for(of, which()) or "" end,
                             function(key: string) settings.set_layout(of, g.untracked(which), if key ~= "" then key else nil) end,
-                            true),
+                            true, function() return "Layout of " .. (if label then label(which()) else which()) end),
                     },
                     g.box {
                         present = own,
@@ -755,8 +761,9 @@ function M.new(t: { [string]: any }): any
         local function wide(): number return 118 * f() end
         return g.capsule {
             id = "preset-" .. preset.name,
-            role = "button",
+            role = "radio",
             name = if whole then "Whole" else preset.name,
+            checked = chosen,
             width = wide,
             padding = function() return 8 * f() end,
             direction = "column",
@@ -956,6 +963,7 @@ function M.new(t: { [string]: any }): any
             gap = function() return m().gap_row end,
             g.capsule {
                 role = "button",
+                expanded = open,
                 width = p.inner,
                 height = function() return 34 * f() end,
                 direction = "row",
@@ -996,7 +1004,7 @@ function M.new(t: { [string]: any }): any
                 g.box { grow = 1 },
                 g.box {
                     opacity = function() return if hovered.value or open() then 1 else theme.tool_rest end,
-                    p.remove(function() settings.remove_rule(app) end),
+                    p.remove(function() settings.remove_rule(app) end, nil, nil, if entry then entry.name else app),
                 },
             },
             g.box {
@@ -1020,6 +1028,7 @@ function M.new(t: { [string]: any }): any
                     meta("DIALOGS IN A RACK", theme.text_muted),
                     g.box { grow = 1 },
                     switch.new {
+                        name = "Dialogs in a rack",
                         on = function() return rule().rack == true end,
                         factor = f,
                         dimmed = busy,
@@ -1038,6 +1047,7 @@ function M.new(t: { [string]: any }): any
                         meta("NEW WINDOWS AS TABS", theme.text_muted),
                         g.box { grow = 1 },
                         switch.new {
+                            name = "New windows as tabs",
                             on = function() return rule().group == true end,
                             factor = f,
                             dimmed = busy,
@@ -1053,6 +1063,7 @@ function M.new(t: { [string]: any }): any
                     meta("FLOATING", theme.text_muted),
                     g.box { grow = 1 },
                     switch.new {
+                        name = "Floating",
                         on = function() return rule().floating == true end,
                         factor = f,
                         dimmed = busy,
@@ -1091,6 +1102,7 @@ function M.new(t: { [string]: any }): any
                     key = function(n: string) return if n == "" then "where" else n end,
                     chip = function(n: () -> string)
                         return choice_mod.new {
+                            chosen = true,
                             label = function() return if n() ~= "" then string.upper(n()) else "WHERE IT IS OPENED" end,
                             kind = function() return if (rule().workspace or "") == n() then "primary" else "plain" end,
                             metrics = m,
@@ -1110,9 +1122,11 @@ function M.new(t: { [string]: any }): any
 
     -- A rule's or a workspace's own row, opening on what it holds.
     local function headline(a: { [string]: any }): any
+        for _, node in a.tools or {} do called.by(node, a.name) end
         local hovered = g.signal(false)
         return g.capsule {
             role = "button",
+            expanded = a.open,
             width = p.inner,
             height = function() return 34 * f() end,
             direction = "row",
@@ -1191,6 +1205,7 @@ function M.new(t: { [string]: any }): any
                 padding_left = function() return 34 * f() end,
                 g.capsule {
                     role = "button",
+                    name = "Rename " .. which,
                     width = inner,
                     height = function() return 28 * f() end,
                     padding_x = function() return 14 * f() end,
@@ -1224,6 +1239,7 @@ function M.new(t: { [string]: any }): any
                     key = function(n: string) return if n == "" then "any" else n end,
                     chip = function(n: () -> string)
                         return choice_mod.new {
+                            chosen = true,
                             label = function() return if n() ~= "" then n() else anywhere end,
                             kind = function() return if (ws().output or "") == n() then "primary" else "plain" end,
                             metrics = m,
@@ -1343,8 +1359,9 @@ function M.new(t: { [string]: any }): any
             local hovered = g.signal(false)
             local function chosen(): boolean return chosen_app.value == app end
             return g.capsule {
-                role = "button",
+                role = "radio",
                 name = app_name(app),
+                checked = chosen,
                 height = function() return 34 * f() end,
                 padding_x = function() return 12 * f() end,
                 direction = "row",
@@ -1415,7 +1432,7 @@ function M.new(t: { [string]: any }): any
                 padding_left = function() return 34 * f() end,
                 g.capsule {
                     role = "button",
-                    name = "Name",
+                    name = "Rename " .. which,
                     width = inner,
                     height = function() return 28 * f() end,
                     padding_x = function() return 14 * f() end,

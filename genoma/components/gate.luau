@@ -218,6 +218,7 @@ function M.new(t: { [string]: any }): (any, any)
         font = typography.expressive,
         size = function() return math.round(16 * f()) end,
         taking = function() return active() and not gate.checking() and not leaving() end,
+        name = "Password",
         secret = true,
         on_submit = function() gate.submit() end,
         -- Escape empties the field: the one way back from a password typed

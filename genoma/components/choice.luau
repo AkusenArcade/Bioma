@@ -11,7 +11,8 @@ local metrics_mod = require("core/metrics")
 local M = {}
 
 -- `t`: label, kind ("plain" | "primary" | "alert"), metrics(), on_click(),
--- marked() (the keyboard's mark is on it), dimmed().
+-- marked() (the keyboard's mark is on it), dimmed(), name when the label
+-- alone does not say what it does, chosen: filled is on, plain is off.
 function M.new(t: { [string]: any }): any
     -- The kind may change while it is shown: DELETE turning DELETE? asks in
     -- the alert's colour.
@@ -28,7 +29,9 @@ function M.new(t: { [string]: any }): any
     return g.capsule {
         role = "button",
         id = t.id,
-        name = if type(t.label) == "string" then t.label else "Choice",
+        name = t.name or t.label,
+        checked = if t.chosen then filled else nil,
+        disabled = t.dimmed,
         height = height,
         padding_x = function() return 12 * f() end,
         radius = function() return metrics_mod.radius_for(height(), t.metrics()) end,

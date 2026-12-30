@@ -141,6 +141,7 @@ function M.new(t: { [string]: any }): any
     end
 
     local effect_node, effect = dropdown.new {
+        name = "Effect",
         metrics = m,
         width = function() return 132 * f() end,
         options = function() return EFFECTS end,
@@ -221,6 +222,7 @@ function M.new(t: { [string]: any }): any
                 g.box {
                     present = function() return extra() == "dock" end,
                     switch.new {
+                        name = "Launcher in the dock",
                         on = function() return config.get("dock.launcher", false) == true end,
                         factor = f,
                         on_toggle = function(value: boolean) config.set("dock.launcher", value) end,
@@ -230,6 +232,7 @@ function M.new(t: { [string]: any }): any
                 g.box {
                     present = function() return extra() == "launcher" end,
                     segmented.new {
+                        name = "The launcher's form",
                         metrics = m,
                         font_size = function() return m().font_meta end,
                         button_height = function() return 22 * f() end,
@@ -248,7 +251,8 @@ function M.new(t: { [string]: any }): any
                 padding_right = function() return 10 * f() end,
               g.capsule {
                 role = "button",
-                name = "What conditional means",
+                name = function() return "When " .. registry.name_of(kind()) .. " is there" end,
+                expanded = open,
                 width = function() return 18 * f() end,
                 height = function() return 18 * f() end,
                 radius = function() return 9 * f() end,
@@ -279,6 +283,7 @@ function M.new(t: { [string]: any }): any
             g.box {
                 present = function() return r().placed end,
                 segmented.new {
+                    name = function() return registry.name_of(r().kind) .. ", when it is there" end,
                     metrics = m,
                     font_size = function() return m().font_meta end,
                     button_height = function() return 22 * f() end,

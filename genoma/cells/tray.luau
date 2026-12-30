@@ -170,8 +170,11 @@ return {
             local function checked(): boolean return e().toggle_type ~= "" and e().toggle_state == 1 end
             local hovered = g.signal(false)
             return g.capsule {
-                role = "button",
-                name = "Menu entry",
+                role = "menu_item",
+                name = function() return if e().separator then "Separator" else nil end,
+                disabled = function() return not usable() end,
+                checked = function() return if (e().toggle_type or "") ~= "" then checked() else nil end,
+                description = function() return if has_children() then "Opens a menu" else nil end,
                 overlay = true,
                 attach = "corner",
                 offset_x = function() return 4 * f() end,
@@ -242,7 +245,8 @@ return {
                 -- The heading: the item, or the submenu, with the way back.
                 g.box {
                     role = "button",
-                    name = "Back",
+                    name = function() return if #trail.value > 0 then "Back" elseif heading() ~= "" then heading() else "Tray" end,
+                    disabled = function() return #trail.value == 0 end,
                     width = inner,
                     height = header_height,
                     direction = "row",
@@ -310,7 +314,8 @@ return {
             local function ringed(): boolean return tray.attending(it()) or chosen.value == it().key end
             return g.box {
                 role = "button",
-                name = "Tray item",
+                name = function() return tray.name_of(it()) end,
+                description = function() return if tray.attending(it()) then "Wants attention" else nil end,
                 width = glyph,
                 height = glyph,
                 align = "center",

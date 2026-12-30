@@ -148,6 +148,7 @@ function M.new(cell: any): any
     -- is kept while it closes, so it still has its rows until it is gone.
 
     local listing = g.signal("")
+    local LIST_NAMES: { [string]: string } = { palette = "Palette", icons = "Icons", base = "Icons for the rest", cursor = "Cursor" }
     local list_shown = g.signal("")
     local list_origin = g.signal({ x = 0, y = 0 })
     local list_out = g.signal(false)
@@ -242,7 +243,10 @@ function M.new(cell: any): any
         local function width(): number return dropdown_width(text(), if widest then widest() else nil) end
         return g.capsule {
             id = "dropdown-" .. which,
-            role = "button",
+            role = "combo",
+            name = LIST_NAMES[which],
+            description = text,
+            expanded = function() return listing.value == which end,
             width = width,
             height = dropdown_height,
             radius = function() return metrics_mod.radius_for(dropdown_height(), m()) end,
@@ -353,6 +357,8 @@ function M.new(cell: any): any
                 local function closeness(): number return if k() == 0 then 1 else 0 end
                 return g.box {
                     role = "button",
+                    name = function() return wallpaper.name_of(place().image) end,
+                    selected = function() return k() == 0 end,
                     overlay = true,
                     attach = "corner",
                     offset_x = function() return place_left(k()) end,
@@ -426,6 +432,8 @@ function M.new(cell: any): any
         local function liked(): boolean return wallpaper.is_favourite(path()) end
         return g.box {
             role = "button",
+            name = function() return wallpaper.name_of(path()) end,
+            selected = current,
             overlay = true,
             attach = "corner",
             offset_x = function() return ((index() - 1) % COLUMNS) * (grid_tile_width() + pitch()) end,
@@ -453,6 +461,8 @@ function M.new(cell: any): any
             -- the disc belongs over its own.
             g.capsule {
                 role = "button",
+                name = "Favourite",
+                checked = liked,
                 overlay = true,
                 attach = "corner",
                 raised = true,
@@ -517,8 +527,9 @@ function M.new(cell: any): any
     -- Carousel or grid, in the corner away from the thread and the same in
     -- both: a control that moved when it was used would have to be found again.
     local picker_switch = segmented.new {
+        name = "Wallpapers shown as",
         metrics = m,
-        options = function() return { { key = "carousel", icon = "carousel" }, { key = "grid", icon = "grid" } } end,
+        options = function() return { { key = "carousel", icon = "carousel", name = "Carousel" }, { key = "grid", icon = "grid", name = "Grid" } } end,
         current = function() return if grid() then "grid" else "carousel" end,
         on_choose = function(key: string) config.set("wallpaper.picker", key) end,
         button_height = function() return 22 * f() end,
@@ -605,6 +616,7 @@ function M.new(cell: any): any
         gap = stack_spacing,
         label("SOURCE"),
         segmented.new {
+            name = "Colours from",
             metrics = m,
             font_size = font_control,
             options = function() return { { key = "matugen", label = "matugen" }, { key = "manual", label = "Bioma" } } end,
@@ -721,6 +733,8 @@ function M.new(cell: any): any
         local function here(): boolean return entry().installed == true end
         return g.capsule {
             role = "button",
+            checked = on,
+            disabled = function() return not here() and not on() end,
             width = function() return chip_width(entry()) end,
             height = function() return 24 * f() end,
             radius = function() return metrics_mod.radius_for(24 * f(), m()) end,
@@ -760,6 +774,8 @@ function M.new(cell: any): any
     local folder_hovered = g.signal(false)
     local folder_box = g.capsule {
         role = "button",
+        name = "Wallpaper folder",
+        description = function() return wallpaper.folder() end,
         width = inner_width,
         height = dropdown_height,
         radius = function() return metrics_mod.radius_for(dropdown_height(), m()) end,
@@ -833,6 +849,7 @@ function M.new(cell: any): any
                     gap = function() return 8 * f() end,
                     dropdown(cursor_label, "cursor", widest, cursor_origin),
                     segmented.new {
+                        name = "Cursor size",
                         metrics = m,
                         font_size = font_control,
                         options = function()
@@ -922,7 +939,8 @@ function M.new(cell: any): any
     local function list_row_node(option: () -> any, index: () -> number): any
         local function current(): boolean return option().key == list_chosen() end
         return g.box {
-            role = "button",
+            role = "list_item",
+            selected = current,
             overlay = true,
             attach = "corner",
             offset_y = function() return (index() - 1) * list_row() end,
@@ -952,7 +970,7 @@ function M.new(cell: any): any
 
     local function list_growing(): boolean return listing.value ~= "" end
     local list = g.capsule(light.dress({
-        name = "list",
+        name = function() return LIST_NAMES[list_shown.value] or "Choices" end,
         role = "group",
         overlay = true,
         attach = "corner",

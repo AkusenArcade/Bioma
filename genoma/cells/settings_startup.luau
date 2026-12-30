@@ -116,6 +116,7 @@ function M.new(p: any, m: () -> any, compositor: string): { [string]: any }
     local function field_box(which: string, node: any): any
         return g.capsule {
             role = "button",
+            name = if which == "app" then "Search applications" else "A shell command",
             width = p.inner,
             height = function() return 28 * f() end,
             padding_x = function() return 14 * f() end,
@@ -148,7 +149,7 @@ function M.new(p: any, m: () -> any, compositor: string): { [string]: any }
             tools = {
                 g.box {
                     present = mine,
-                    p.remove(function() autostart.remove(g.untracked(e).id) end),
+                    p.remove(function() autostart.remove(g.untracked(e).id) end, nil, nil, function() return e().name end),
                 },
             },
             trailing = switch.new {

@@ -141,6 +141,7 @@ function M.new(t: { [string]: any }): any
         width = function() return room.file.value end,
         font = typography.expressive,
         size = function() return m().font_secondary end,
+        name = "The note's file",
         placeholder = "~/Notes/To-do.md",
         taking = function() return typing.value == "file" end,
     }
@@ -239,6 +240,7 @@ function M.new(t: { [string]: any }): any
                 -- away. Two places that do not overlap.
                 g.box {
                     role = "button",
+                    expanded = lit,
                     height = chip_height,
                     align = "center",
                     on_click = function()
@@ -254,7 +256,7 @@ function M.new(t: { [string]: any }): any
                 -- Piano UI 9).
                 g.box {
                     role = "button",
-                    name = "Take away",
+                    name = function() return if asking.value then nil else "Take away " .. name_of(entry(index()).type or "") end,
                     width = function()
                         if not asking.value then return 18 * f() end
                         return 18 * f() + 6 * f() + g.text_width {
@@ -319,6 +321,7 @@ function M.new(t: { [string]: any }): any
         return g.capsule {
             role = "button",
             name = "Add an organism",
+            expanded = choosing,
             width = function() return 44 * f() end,
             height = chip_height,
             align = "center",
@@ -410,6 +413,7 @@ function M.new(t: { [string]: any }): any
                 p.label(label),
                 g.capsule {
                     role = "button",
+                    name = label,
                     grow = 1,
                     height = function() return 34 * f() end,
                     padding_x = function() return 14 * f() end,

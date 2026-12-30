@@ -30,6 +30,7 @@
 -- shows. One that mirrors is an outline that says so, where it will be when
 -- it stops, and has nothing else to set.
 local g = require("@genoma")
+local called = require("components/called")
 local formats = require("core/formats")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
@@ -293,7 +294,7 @@ function M.new(t: { [string]: any }): any
         local function inset(): number return 2 * f() end
         return g.box {
             role = "button",
-            name = g.untracked(o).name,
+            selected = is_chosen,
             overlay = true,
             attach = "corner",
             offset_x = function() local x = at() return x end,
@@ -475,8 +476,9 @@ function M.new(t: { [string]: any }): any
             size = function() return if small then m().font_meta else m().font_secondary end,
         }
     end
-    local function choices(options: () -> { any }, current: () -> string, on_choose: (string) -> ()): any
+    local function choices(options: () -> { any }, current: () -> string, on_choose: (string) -> (), name: string?): any
         return segmented.new {
+            name = name,
             metrics = m,
             font_size = function() return m().font_meta end,
             button_height = function() return 26 * f() end,
@@ -490,6 +492,7 @@ function M.new(t: { [string]: any }): any
     local function column_gap(): number return 28 * f() end
     local function half(): number return (p.inner() - column_gap()) / 2 end
     local function cell(label: string, width: () -> number, control: any): any
+        called.by(control, label)
         return g.box {
             width = width,
             height = row_height,
@@ -595,6 +598,8 @@ function M.new(t: { [string]: any }): any
             align = "center",
             gap = function() return 6 * f() end,
             slider.new {
+                name = "Brightness of white",
+                says = function() return math.round(white()) .. " nit" end,
                 width = function() return 84 * f() end,
                 factor = f,
                 dimmed = function() return false end,
@@ -625,7 +630,7 @@ function M.new(t: { [string]: any }): any
             end, function() return monitors.hdr(chosen()) end, function(key: string)
                 if g.untracked(monitors.busy) or key == g.untracked(function() return monitors.hdr(chosen()) end) then return end
                 monitors.set_hdr(g.untracked(chosen), key)
-            end),
+            end, "HDR"),
         },
     }
 
@@ -672,7 +677,7 @@ function M.new(t: { [string]: any }): any
                 return { { key = "off", label = "Off", dimmed = fixed }, { key = "on", label = "On", dimmed = fixed } }
             end, function() return if monitors.icc_on(chosen()) then "on" else "off" end, function(key: string)
                 if not g.untracked(monitors.busy) then monitors.set_icc(g.untracked(chosen), key == "on") end
-            end),
+            end, "Colour profile"),
         },
         g.box { present = monitors.icc_offered, p.offer("IMPORT", import_profile) },
     }
@@ -709,7 +714,7 @@ function M.new(t: { [string]: any }): any
                 if g.untracked(monitors.busy) or key == g.untracked(current_rate) then return end
                 local v = tonumber(key)
                 if v then monitors.set_rate(g.untracked(chosen), v) end
-            end),
+            end, "Refresh rate"),
         },
         g.text {
             present = function() return power_lit() and not rated() end,
@@ -738,6 +743,7 @@ function M.new(t: { [string]: any }): any
             gap = function() return 8 * f() end,
             p.label("GAMES"),
             switch.new {
+                name = "Games",
                 on = monitors.games_rule,
                 factor = f,
                 settling = monitors.busy,
@@ -758,7 +764,7 @@ function M.new(t: { [string]: any }): any
             end, vrr_mode, function(key: string)
                 if g.untracked(monitors.busy) or key == g.untracked(vrr_mode) then return end
                 monitors.set_vrr(g.untracked(chosen), key)
-            end),
+            end, "Variable refresh"),
         },
     }
 
@@ -780,7 +786,7 @@ function M.new(t: { [string]: any }): any
             end, function() return mirror_of() or "" end, function(key: string)
                 if g.untracked(monitors.busy) or key == g.untracked(function() return mirror_of() or "" end) then return end
                 monitors.set_mirror(g.untracked(chosen), if key ~= "" then key else nil)
-            end),
+            end, "Mirror"),
         },
     }
 
@@ -821,6 +827,7 @@ function M.new(t: { [string]: any }): any
             max_width = function() return p.inner() * 0.5 end,
         },
         switch.new {
+            name = function() return "Monitor " .. chosen() end,
             on = power_lit,
             factor = f,
             settling = monitors.busy,

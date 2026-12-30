@@ -252,6 +252,13 @@ function M.new(t: { [string]: any })
     end
 
     local node = g.capsule {
+        -- Drawn here and typed into by its cell: what is written in it is
+        -- said, a secret's length alone. `walks`: its rows are walked while
+        -- it is typed in, and the row is where the attention is.
+        role = "field",
+        name = t.name or t.placeholder or "Text",
+        description = function() return drawn(text()) end,
+        active = if t.walks then nil else taking,
         width = t.width,
         height = function() return t.size() * 1.6 end,
         radius = 0,

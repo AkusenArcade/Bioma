@@ -174,8 +174,9 @@ function M.node(output: string, size: { width: number, height: number }): any
     local function colour_well(role: string): any
         local function chosen(): boolean return drawing.colour() == role end
         return g.capsule {
-            role = "button",
-            name = role,
+            role = "radio",
+            name = string.upper(string.sub(role, 1, 1)) .. string.sub(role, 2) .. " colour",
+            checked = chosen,
             width = disc,
             height = disc,
             align = "center",
@@ -201,6 +202,8 @@ function M.node(output: string, size: { width: number, height: number }): any
         return g.capsule {
             role = "button",
             name = name,
+            checked = lit,
+            disabled = function() return not usable() end,
             width = button,
             height = button,
             align = "center",
@@ -350,6 +353,7 @@ function M.node(output: string, size: { width: number, height: number }): any
                 opacity = function() return if here() then 1 else 0 end,
                 transition = { opacity = function() return if here() then "content_enter" else "content_leave" end },
                 segmented.new {
+                    name = "Tool",
                     metrics = function() return m end,
                     options = function() return drawing.TOOLS end,
                     current = drawing.tool,

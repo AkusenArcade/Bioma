@@ -205,10 +205,10 @@ return {
 
         -- The stop, in the colour of what it stops. It takes the press for
         -- itself, or the same press would stop and open the panel.
-        local function stop(on_click: () -> (), present: (() -> boolean)?): any
+        local function stop(name: string, on_click: () -> (), present: (() -> boolean)?): any
             return g.capsule {
                 role = "button",
-                name = "Stop",
+                name = name,
                 present = present,
                 width = stop_size,
                 height = stop_size,
@@ -301,7 +301,7 @@ return {
                         gap = spacing,
                         holder(alert_disc(beat_size, function() return if beat.value then "grow" else "transition" end)),
                         clock(function() return clock_text(capture.elapsed()) end),
-                        stop(capture.stop_recording),
+                        stop("Stop recording", capture.stop_recording),
                     },
                     -- While it listens: the glyph, the open microphone, the
                     -- seconds spoken, the stop; the loader once it transcribes.
@@ -314,7 +314,7 @@ return {
                         holder(alert_disc(function() return dot_size() * (1 + 0.6 * dictation.level()) end, "grow"),
                             dictation.listening),
                         clock(function() return clock_text(dictation.elapsed()) end, dictation.listening),
-                        stop(dictation.stop, dictation.listening),
+                        stop("Stop dictation", dictation.stop, dictation.listening),
                         sweep.new { size = mic_size(), present = dictation.transcribing, running = dictation.transcribing },
                     },
                     -- And then asks. Not a dialog: it grows from the cell that

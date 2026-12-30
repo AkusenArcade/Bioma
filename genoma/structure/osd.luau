@@ -200,6 +200,7 @@ function M.node(output: string, size: { width: number, height: number }): any
             },
         },
         slider.new {
+            name = "Level",
             width = function() return slider_width end,
             factor = function() return f end,
             value = fraction,

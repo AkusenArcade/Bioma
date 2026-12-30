@@ -952,6 +952,7 @@ function M.new(t: { [string]: any }): any
         local node: { [any]: any } = {
             role = "button",
             name = edge .. " " .. where,
+            selected = is_chosen,
             width = slot_width,
             height = slot_height,
             align = "center",
@@ -1039,7 +1040,8 @@ function M.new(t: { [string]: any }): any
         end
         local node: { [any]: any } = {
             role = "button",
-            name = "floating " .. anchor,
+            name = "Floating " .. anchor,
+            selected = is_chosen,
             width = slot_width,
             height = h,
             align = "center",
@@ -1097,6 +1099,7 @@ function M.new(t: { [string]: any }): any
         local node: { [any]: any } = {
             role = "button",
             name = a.label,
+            checked = a.lit,
             height = h,
             padding_left = function() return (if a.icon then 8 else 11) * f() end,
             padding_right = function() return 11 * f() end,
@@ -1207,7 +1210,8 @@ function M.new(t: { [string]: any }): any
             preset_removing.value = ""
         end
         return g.capsule {
-            role = "button",
+            role = "radio",
+            checked = current,
             overlay = true,
             attach = "corner",
             offset_y = function() return (item().index - 1) * row_height() end,
@@ -1271,7 +1275,7 @@ function M.new(t: { [string]: any }): any
             -- the preset it was asked to forget.
             g.box {
                 role = "button",
-                name = "Forget",
+                name = function() return "Forget " .. name() end,
                 opacity = function() return if shipped() then 0 else 1 end,
                 width = function() return 22 * f() end,
                 height = row_height,
@@ -1301,8 +1305,11 @@ function M.new(t: { [string]: any }): any
     -- Always the same width and in the same place: only what it says
     -- changes. The name is elided here; the list shows it whole.
     local dropdown = g.capsule {
-        role = "button",
-        name = "Presets",
+        role = "combo",
+        name = "Preset",
+        description = function() return preset_label() .. (if presets.active() ~= "" and presets.changed() then ", changed" else "") end,
+        expanded = function() return presets_open.value end,
+        disabled = function() return not usable() end,
         width = drop_width,
         height = chip_height,
         direction = "row",
@@ -1340,7 +1347,7 @@ function M.new(t: { [string]: any }): any
         },
         icon("chevron-down", 9, function() return colour.alpha(theme.text(), if usable() then 0.6 else 0.25) end),
         g.capsule {
-            name = "list",
+            name = "Presets",
             role = "group",
             overlay = true,
             attach = "corner",
@@ -1404,7 +1411,7 @@ function M.new(t: { [string]: any }): any
     end
     local blank_chip = g.capsule {
         role = "button",
-        name = "New layout",
+        name = function() return if blank_armed() then nil else "New layout" end,
         height = chip_height,
         padding_left = function() return 11 * f() end,
         padding_right = function() return 15 * f() end,
@@ -1443,6 +1450,7 @@ function M.new(t: { [string]: any }): any
         gap = function() return 8 * f() end,
         g.capsule {
             role = "button",
+            name = "The layout's name",
             width = function() return 220 * f() end,
             height = chip_height,
             padding_x = function() return 14 * f() end,
@@ -1542,6 +1550,7 @@ function M.new(t: { [string]: any }): any
                 g.box {
                     present = function() return block() ~= nil end,
                     segmented.new {
+                        name = string.upper(string.sub(edge, 1, 1)) .. string.sub(edge, 2) .. " edge",
                         metrics = m,
                         font_size = meta,
                         button_height = head,
@@ -1609,6 +1618,7 @@ function M.new(t: { [string]: any }): any
         gap = head_spacing,
         g.box { height = head, align = "center", title("MONITOR", function() return true end) },
         segmented.new {
+            name = "Monitor",
             metrics = m,
             font_size = meta,
             button_height = head,
@@ -1787,7 +1797,7 @@ function M.new(t: { [string]: any }): any
             -- may cross several slots in one movement.
             g.box {
                 role = "button",
-                name = "Cell",
+                description = "Drag it to move it",
                 grow = 1,
                 height = chip_height,
                 align = "center",
@@ -1826,7 +1836,7 @@ function M.new(t: { [string]: any }): any
             },
             g.box {
                 role = "button",
-                name = "Remove",
+                name = function() return "Remove " .. chip_label(item().entry) end,
                 width = function() return 18 * f() end,
                 height = chip_height,
                 align = "center",
@@ -1843,6 +1853,7 @@ function M.new(t: { [string]: any }): any
     local adder = g.capsule {
         role = "button",
         name = "Add a cell",
+        expanded = function() return picking.value end,
         overlay = true,
         attach = "corner",
         offset_x = function() return slot_x(#cells_here() + 1) end,
@@ -1877,6 +1888,7 @@ function M.new(t: { [string]: any }): any
         end
         return g.capsule {
             role = "button",
+            disabled = function() return not room() end,
             height = chip_height,
             padding_x = function() return 11 * f() end,
             align = "center",
@@ -1982,6 +1994,8 @@ function M.new(t: { [string]: any }): any
             gap = function() return 10 * f() end,
             g.box { width = function() return 60 * f() end, meta_text("WIDTH", theme.text) },
             slider.new {
+                name = "Width",
+                says = function() return tostring(share()) .. "%" end,
                 width = slider_width,
                 factor = f,
                 dimmed = function() return false end,

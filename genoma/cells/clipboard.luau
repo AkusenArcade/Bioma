@@ -64,6 +64,7 @@ return {
             font = typography.expressive,
             size = function() return m().font_title end,
             placeholder = "Search what was copied",
+            walks = true,
             taking = function() return cell.open.value end,
             on_submit = function()
                 local list = g.untracked(shown)
@@ -106,8 +107,9 @@ return {
                 then g.file { path = g.untracked(e).file, watch = false }
                 else nil
             return g.capsule {
-                role = "button",
-                name = "Copied",
+                role = "list_item",
+                name = function() return if image() then "Image, " .. clipboard.age(e(), os.time()) else nil end,
+                active = function() return index() == chosen.value end,
                 overlay = true,
                 attach = "corner",
                 offset_y = y,
@@ -160,7 +162,7 @@ return {
                 },
                 g.box {
                     role = "button",
-                    name = "Drop",
+                    name = "Remove from the history",
                     width = function() return 18 * f() end,
                     height = function() return 18 * f() end,
                     align = "center",
@@ -205,7 +207,6 @@ return {
                     -- Dropping everything asks, by asking again.
                     g.capsule {
                         role = "button",
-                        name = "Clear",
                         present = function() return #clipboard.entries() > 0 end,
                         height = function() return 24 * f() end,
                         padding_x = function() return 11 * f() end,

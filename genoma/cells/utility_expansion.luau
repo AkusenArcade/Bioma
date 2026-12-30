@@ -67,6 +67,8 @@ function M.new(cell: any, t: { [string]: any }): { [string]: any }
         local parts: { [any]: any } = {
             role = "button",
             name = p.name,
+            checked = chosen,
+            disabled = function() return not available() end,
             present = p.present,
             width = p.width,
             height = button_height,
@@ -146,7 +148,7 @@ function M.new(cell: any, t: { [string]: any }): { [string]: any }
             return if for_colour() then key() == "pick" else t.from() == key()
         end
         return place {
-            name = ({ "first source", "second source", "third source" })[slot],
+            name = function() return if holds_colour() then "Copy " .. string.lower(label()) else label() end,
             width = function() return place_width(3) end,
             available = function() return t.supports(t.what(), key()) end,
             chosen = chosen,
@@ -206,6 +208,8 @@ function M.new(cell: any, t: { [string]: any }): { [string]: any }
                 end),
             },
             slider.new {
+                name = "Zoom",
+                says = function() return formats.format("%.1f×", zoom()) end,
                 width = inner,
                 factor = f,
                 value = function() return math.log(zoom()) / math.log(ZOOM_MOST) end,
@@ -230,11 +234,11 @@ function M.new(cell: any, t: { [string]: any }): { [string]: any }
             direction = "row",
             gap = button_gap,
             place {
-                name = "draw on the screen", width = width, available = always, chosen = function() return false end,
+                name = "Draw on the screen", width = width, available = always, chosen = function() return false end,
                 icon = "edit", label = "DRAW", on_click = function() t.present("draw") end,
             },
             place {
-                name = "light the pointer", present = both, width = width, available = always, chosen = compositor.pointer_lit,
+                name = "Light the pointer", present = both, width = width, available = always, chosen = compositor.pointer_lit,
                 icon = "pointer-halo", label = "POINTER", on_click = function() t.present("pointer") end,
             },
         }
@@ -248,6 +252,7 @@ function M.new(cell: any, t: { [string]: any }): { [string]: any }
             -- Choosing what to capture captures nothing: it is the first half
             -- of the pair, and the second half is the press that acts.
             segmented.new {
+                name = "What to capture",
                 metrics = m,
                 options = kinds,
                 current = t.what,
