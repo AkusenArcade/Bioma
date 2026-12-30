@@ -32,18 +32,38 @@ local CLEAR = "#00000000"
 
 -- What an organism is called when it is spoken about rather than drawn
 -- (organisms/Organisms.qml), in its order.
+-- With what each shows, in a line, for who has not met it yet.
 local KINDS = {
-    { "clock", "Clock" }, { "media", "Media" }, { "vitals", "Vitals" }, { "calendar", "Calendar" },
-    { "weather", "Weather" }, { "note", "Note" }, { "lava", "Lava lamp" }, { "cytoplasm", "Cytoplasm" },
-    { "rings", "Growth rings" }, { "osmosis", "Osmosis" }, { "photoperiod", "Photoperiod" },
-    { "vacuole", "Vacuole" }, { "sediment", "Sediment" }, { "nucleus", "Nucleus" }, { "adipose", "Adipose" },
-    { "agenda", "Agenda" }, { "plankton", "Plankton" }, { "cilia", "Cilia" },
+    { "clock", "Clock", "The time, large, and the date in words." },
+    { "media", "Media", "What is playing: its cover, its title and how far along it is." },
+    { "vitals", "Vitals", "The processor, the memory, the graphics card and the heat, with their figures." },
+    { "calendar", "Calendar", "This month, with today lit." },
+    { "weather", "Weather", "The weather now and in the next five hours." },
+    { "note", "Note", "A Markdown file of yours, kept up to date as it is edited." },
+    { "lava", "Lava lamp", "A lava lamp the processor heats: the hotter it is, the higher the wax goes." },
+    { "cytoplasm", "Cytoplasm", "The running applications as cells, each as large as the memory it takes." },
+    { "rings", "Growth rings", "A ring for every day since the system was installed, darker the more it was used." },
+    { "osmosis", "Osmosis", "The network as drops: down what comes in, up what goes out." },
+    { "photoperiod", "Photoperiod", "The sun's path today, the light still to come, and the moon." },
+    { "vacuole", "Vacuole", "The notifications you have not read, a drop each." },
+    { "sediment", "Sediment", "The files used lately, laid down in layers, the newest on top." },
+    { "nucleus", "Nucleus", "The battery: as large as its charge, beating as it is spent." },
+    { "adipose", "Adipose", "The disks as cells, each filled as far as the disk is." },
+    { "agenda", "Agenda", "The next appointments of your calendars." },
+    { "plankton", "Plankton", "A swarm that swims as fast as the processor works, closer as the memory fills." },
+    { "cilia", "Cilia", "Grass bent by the machine's fans: the harder they blow, the more it leans." },
 }
 local function name_of(kind: string): string
     for _, k in KINDS do
         if k[1] == kind then return k[2] end
     end
     return kind
+end
+local function shows(kind: string): string
+    for _, k in KINDS do
+        if k[1] == kind then return k[3] end
+    end
+    return ""
 end
 
 -- Every block written from here carries an `id`, so a surface can tell one
@@ -73,6 +93,9 @@ function M.new(t: { [string]: any }): any
     -- which monitor is choosing a new one.
     local chosen = g.signal(-1)
     local picking = g.signal("")
+    -- The kind under the pointer while one is being added: a line under
+    -- them says what it shows.
+    local pointed = g.signal("")
     g.watch(organisms, function(list: { any })
         if g.untracked(function() return chosen.value end) > #list then chosen.value = -1 end
     end)
@@ -213,13 +236,23 @@ function M.new(t: { [string]: any }): any
         }
     end
 
+    -- The question's capsule: its words, the cross, and room round them.
+    local function question_width(): number
+        return (10 + 6 + 9 + 8.5) * f() + g.text_width {
+            text = "REMOVE?", font = typography.technical(), size = m().font_meta,
+            weight = typography.weight_label, tracking = typography.label_tracking,
+        }
+    end
+
     local function organism_chip(screen: string): (() -> any) -> any
         return function(item: () -> any): any
             local function index(): number return item().index end
             local function lit(): boolean return chosen.value == index() end
             local cross_hovered = g.signal(false)
             local asking = g.signal(false)
+            local whole = g.signal(0)
             return g.capsule {
+                on_size = function(w: number) whole.value = w end,
                 height = chip_height,
                 direction = "row",
                 align = "center",
@@ -253,23 +286,17 @@ function M.new(t: { [string]: any }): any
                 -- cross asks first, as the other pages' trash does: the
                 -- first press grows REMOVE? out of it, the second answers,
                 -- leaving takes the question back (Akusen, 2026-11-04,
-                -- Piano UI 9).
+                -- Piano UI 9). It grows to the left over the chip, all of it,
+                -- whose width stays: growing in the row, the last chip of a full
+                -- one went to the next line, away from the pointer, which
+                -- took the question back, and so on for ever.
                 g.box {
                     role = "button",
                     name = function() return if asking.value then nil else "Take away " .. name_of(entry(index()).type or "") end,
-                    width = function()
-                        if not asking.value then return 18 * f() end
-                        return 18 * f() + 6 * f() + g.text_width {
-                            text = "REMOVE?", font = typography.technical(), size = m().font_meta,
-                            weight = typography.weight_label, tracking = typography.label_tracking,
-                        }
-                    end,
+                    width = function() return 18 * f() end,
                     height = chip_height,
-                    direction = "row",
                     align = "center",
-                    justify = "end",
-                    gap = function() return 6 * f() end,
-                    transition = { width = "transition" },
+                    justify = "center",
                     on_hover = function(on: boolean)
                         cross_hovered.value = on
                         if not on then asking.value = false end
@@ -282,25 +309,47 @@ function M.new(t: { [string]: any }): any
                         asking.value = false
                         remove(g.untracked(index))
                     end,
-                    g.text {
-                        present = function() return asking.value end,
-                        text = "REMOVE?",
-                        color = theme.alert,
-                        font = typography.technical,
-                        size = function() return m().font_meta end,
-                        weight = typography.weight_label,
-                        tracking = typography.label_tracking,
+                    g.icon {
+                        width = function() return 9 * f() end,
+                        height = function() return 9 * f() end,
+                        icon = "close",
+                        color = function() return if cross_hovered.value then theme.alert() else theme.text() end,
                     },
-                    g.box {
-                        width = function() return 18 * f() end,
+                    g.capsule {
+                        overlay = true,
+                        raised = true,
+                        clip = true,
+                        -- There with the pointer already, as wide as the cross,
+                        -- so that the question grows out of it.
+                        present = function() return cross_hovered.value or asking.value end,
+                        right = function() return -4 * f() end,
+                        top = 0,
+                        width = function() return if asking.value then math.max(question_width(), whole.value) else 22 * f() end,
                         height = chip_height,
+                        direction = "row",
                         align = "center",
-                        justify = "center",
+                        justify = "end",
+                        gap = function() return 6 * f() end,
+                        padding_right = function() return 8.5 * f() end,
+                        radius = function() return metrics_mod.radius_for(chip_height(), m()) end,
+                        fill = function() return theme.lift(theme.background(), 0.05) end,
+                        rim_top = function() return if asking.value then theme.alert() else CLEAR end,
+                        rim_bottom = function() return if asking.value then theme.alert() else CLEAR end,
+                        transition = { width = "transition" },
+                        g.text {
+                            present = function() return asking.value end,
+                            text = "REMOVE?",
+                            color = theme.alert,
+                            font = typography.technical,
+                            size = function() return m().font_meta end,
+                            weight = typography.weight_label,
+                            tracking = typography.label_tracking,
+                        },
                         g.icon {
                             width = function() return 9 * f() end,
                             height = function() return 9 * f() end,
                             icon = "close",
-                            color = function() return if cross_hovered.value or asking.value then theme.alert() else theme.text() end,
+                            color = theme.alert,
                         },
                     },
                     hint_mod.new {
@@ -355,7 +404,16 @@ function M.new(t: { [string]: any }): any
                 fill = CLEAR,
                 rim_top = function() return if hovered.value then theme.primary() else theme.control_edge() end,
                 rim_bottom = function() return if hovered.value then theme.primary() else theme.control_edge() end,
-                on_hover = function(on: boolean) hovered.value = on end,
+                description = function() return shows(item().kind) end,
+                on_hover = function(on: boolean)
+                    local kind = g.untracked(item).kind
+                    hovered.value = on
+                    if on then
+                        pointed.value = kind
+                    elseif g.untracked(function() return pointed.value end) == kind then
+                        pointed.value = ""
+                    end
+                end,
                 on_click = function() add(g.untracked(item).kind, screen) end,
                 chip_text(function() return string.upper(item().name) end, ink),
             }
@@ -585,8 +643,12 @@ function M.new(t: { [string]: any }): any
                 },
             },
             line(function()
-                if #here(screen) == 0 then return "Nothing stands on this desktop. The dashed chip adds an organism here." end
+                if #here(screen) == 0 and not choosing() then return "Nothing stands on this desktop. The dashed chip adds an organism here." end
                 local o = open()
+                if choosing() then
+                    local what = shows(pointed.value)
+                    return if what ~= "" then what else "Point at an organism to read what it shows; press it to add it."
+                end
                 if o <= 0 then return "Press an organism for its options, or its cross to take it away." end
                 local kind = entry(o).type
                 if kind == "weather" or kind == "photoperiod" then
