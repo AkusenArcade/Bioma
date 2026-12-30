@@ -376,7 +376,7 @@ end, function(state: any)
         pending.value = ""
     elseif not state.busy then
         -- Not paired and no longer pairing: it failed, or was refused.
-        local f = g.untracked(function() return bluez.failure end)
+        local f = g.untracked(function() return bluez.error end)
         if f and f.address == state.address then
             -- A PIN guessed and refused: the next one, on a new attempt.
             local tried = pin_tried[state.address]

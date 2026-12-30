@@ -305,7 +305,7 @@ end
 local function parsed(reader: any): { [string]: any }
     local text = reader.text
     if not text then return {} end
-    local ok, palette = pcall(g.parse_json, text)
+    local ok, palette = pcall(g.json.decode, text)
     return if ok and type(palette) == "table" then palette else {}
 end
 

@@ -9,7 +9,7 @@ pkgbase = bioma-shell
 	license = GPL-3.0-or-later
 	makedepends = cargo
 	makedepends = clang
-	depends = genoma>=0.1.63
+	depends = genoma>=0.1.65
 	depends = genoma<0.2.0
 	depends = python
 	depends = python-dateutil

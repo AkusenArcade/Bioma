@@ -50,7 +50,7 @@ function M.refresh()
         on_line = function(line: string) table.insert(out, line) end,
         on_exit = function(code: number)
             if code ~= 0 then return end
-            local ok, data = pcall(g.parse_json, table.concat(out, "\n"))
+            local ok, data = pcall(g.json.decode, table.concat(out, "\n"))
             if ok and type(data) == "table" then
                 g.batch(function()
                     listed.value = { icons = data.icons or {}, cursors = data.cursors or {}, current = data.current or {} }
@@ -344,13 +344,13 @@ local drawn = g.computed(function(): { [string]: string }
 end)
 local cursor_request = g.computed(function(): string
     local sweep = timing.curves.sweep
-    return g.to_json({
+    return g.json.encode({
         colours = drawn.value,
         loader = { ms = math.floor(timing.seconds.loader * 1000 + 0.5), ease = g.array({ sweep[1], sweep[2], sweep[3], sweep[4] }) },
     })
 end)
 local icon_request = g.computed(function(): string
-    return g.to_json({ colours = drawn.value, base = M.icon_base() })
+    return g.json.encode({ colours = drawn.value, base = M.icon_base() })
 end)
 
 -- Runs a builder with a request; one that arrives while it runs is built
@@ -370,7 +370,7 @@ local function builder(script: string, built: () -> ()): (string) -> ()
             on_error_line = function(line: string) table.insert(said, line) end,
             on_exit = function()
                 running = false
-                local ok, report = pcall(g.parse_json, table.concat(out, "\n"))
+                local ok, report = pcall(g.json.decode, table.concat(out, "\n"))
                 if ok and type(report) == "table" and report.built == true then built() end
                 local reason = string.match(table.concat(said, "\n"), "^%s*(.-)%s*$") or ""
                 if reason ~= "" then print("Bioma: scripts/" .. script .. " — " .. reason) end

@@ -46,7 +46,7 @@ local function read_hdr()
     g.process {
         command = { paths.script("hdr") },
         on_line = function(line: string)
-            local ok, map = pcall(g.parse_json, line)
+            local ok, map = pcall(g.json.decode, line)
             if ok and type(map) == "table" then out = map end
         end,
         on_exit = function() hdr_capable.value = out end,
@@ -905,7 +905,7 @@ function M.import_icc(name: string, file: string, done: (string) -> ())
     g.process {
         command = { paths.script("icc"), "import", file },
         on_line = function(line: string)
-            local ok, map = pcall(g.parse_json, line)
+            local ok, map = pcall(g.json.decode, line)
             if ok and type(map) == "table" then got = map end
         end,
         on_error_line = function(line: string) why = line end,
@@ -985,7 +985,7 @@ local function refresh()
         on_line = function(line: string) table.insert(lines, line) end,
         on_exit = function()
             asking = false
-            local ok, parsed = pcall(g.parse_json, table.concat(lines, "\n"))
+            local ok, parsed = pcall(g.json.decode, table.concat(lines, "\n"))
             if ok and type(parsed) == "table" then
                 local names = {}
                 for name in parsed do table.insert(names, name) end
@@ -1057,7 +1057,7 @@ local function from_displays()
     -- known, its key's doing too.
     local told = {}
     for _, screen in g.outputs() do told[screen.name] = true end
-    local heads = displays.heads
+    local heads = displays.list
     table.sort(heads, function(a, b) return a.name < b.name end)
     for _, d in heads do
         local preferred = nil
@@ -1118,7 +1118,7 @@ else
     g.lasting(function()
         g.effect(function()
             if not displays.available then return end
-            local _ = displays.heads
+            local _ = displays.list
             local _ = g.outputs()
             local _ = mirror_known.value
             g.untracked(from_displays)

@@ -4,21 +4,22 @@
 -- attention on a monitor, the windows there blur a little, as the organisms
 -- do behind it (structure/organisms.luau), without stepping back. Stroma
 -- draws them, so Bioma only says how far for each monitor
--- (`g.windows_soften`, stroma-scene-v1 version 5) and Stroma goes there on
+-- (`compositor:windows_soften`, stroma-scene-v1 version 5) and Stroma goes there on
 -- the `soften` timing, the organisms' `emerge` spring: the windows and the
 -- organisms come and go together. A fullscreen window (a game) is left as
--- it is. Elsewhere, or with a Genoma before `g.windows_soften`, nothing.
+-- it is. Elsewhere nothing.
 local g = require("@genoma")
 local config = require("core/config")
 local focus = require("structure/focus")
 local compositor = require("services/compositor")
+local c = require("@genoma/compositor")
 
 local M = {}
 
 -- As far as the organisms go behind a cell (their BEHIND_BLUR).
 M.DEFAULT_BLUR = 3
 
-function M.offered(): boolean return compositor.name() == "stroma" and (g :: any).windows_soften ~= nil end
+function M.offered(): boolean return compositor.name() == "stroma" end
 function M.on(): boolean return config.get("soften.on", false) == true end
 function M.blur(): number
     local b = config.get("soften.blur", M.DEFAULT_BLUR)
@@ -29,14 +30,14 @@ local started = false
 function M.start()
     if started or not M.offered() then return end
     started = true
-    local tell = (g :: any).windows_soften
+    local function tell(output: string, blur: number) c:windows_soften(output, blur) end
     -- Every monitor told once it has been: the open cell's its blur, any
     -- other none.
     local told: { [string]: number } = {}
     g.watch(function(): string
-        local c = focus.open_cell()
-        if not (c and M.on()) then return "" end
-        return c.output .. "\t" .. tostring(M.blur())
+        local open = focus.open_cell()
+        if not (open and M.on()) then return "" end
+        return open.output .. "\t" .. tostring(M.blur())
     end, function(now: string)
         local output, blur = string.match(now, "^(.*)\t(.*)$")
         local b = tonumber(blur) or 0

@@ -104,7 +104,7 @@ function M.step(): string return step.value end
 
 -- The releases in this showing, as capsules: newest first.
 local steps = g.computed(function(): { any }
-    local ok, versions = pcall(g.parse_json, shown.value)
+    local ok, versions = pcall(g.json.decode, shown.value)
     local out = {}
     for _, version in (if ok and type(versions) == "table" then versions else {}) do
         local r = M.release(version)
@@ -142,7 +142,7 @@ function M.open(on: string?, versions: { string }?, returning: boolean?)
     if #list == 0 then return end
     local screen = if on and on ~= "" then on else primary_output()
     g.batch(function()
-        shown.value = g.to_json(g.array(list))
+        shown.value = g.json.encode(g.array(list))
         step.value = list[1]
         output.value = screen
         back.value = returning == true

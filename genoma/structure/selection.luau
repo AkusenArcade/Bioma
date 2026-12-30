@@ -48,7 +48,7 @@ local last_file = g.file { path = LAST_DIR .. "/last-region.json", watch = false
 local function read_last(): { [string]: any }?
     local ok, parsed = pcall(function()
         local text = last_file:read()
-        return if text and text ~= "" then g.parse_json(text) else nil
+        return if text and text ~= "" then g.json.decode(text) else nil
     end)
     if not ok or type(parsed) ~= "table" then return nil end
     for _, key in { "x", "y", "width", "height" } do
@@ -60,7 +60,7 @@ local last = read_last()
 
 local function remember(output: string, x: number, y: number, w: number, h: number)
     last = { output = output, x = x, y = y, width = w, height = h }
-    local text = g.to_json(last)
+    local text = g.json.encode(last)
     g.process {
         command = { "mkdir", "-p", LAST_DIR },
         on_exit = function() pcall(function() last_file:write(text) end) end,

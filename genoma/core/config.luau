@@ -19,7 +19,7 @@ local override_file = g.file { path = M.override_path }
 
 local function parse(text: string?, label: string): any
     if not text then return nil end
-    local ok, value = pcall(g.parse_json, text)
+    local ok, value = pcall(g.json.decode, text)
     if not ok then
         print("Bioma: " .. label .. " is not valid JSON — " .. tostring(value))
         return nil
@@ -29,7 +29,7 @@ end
 
 -- Objects merge key by key; arrays and scalars are replaced wholesale. An
 -- override that declares a tissue list means that list, not an append.
--- A list parsed from JSON is a plain table (g.parse_json leaves it
+-- A list parsed from JSON is a plain table (g.json.decode leaves it
 -- unmarked, so table.clone takes it), so an object is a table with a key
 -- that is not a position. An empty table is taken as a list: an override
 -- that empties a list (`"floating": []`) empties it.
@@ -143,7 +143,7 @@ end
 -- it was. Several keys in one write, so a tissue moved between two lists is
 -- never in both or neither for a reload.
 function M.set_many(pairs: { { any } })
-    local text = g.json_set(override_file.text, pairs)
+    local text = g.json.set(override_file.text, pairs)
     override_file:write(text)
 end
 

@@ -42,7 +42,7 @@ function M.start()
         for _, d in native.devices do
             table.insert(out, { id = d.id, alias = d.alias, model = d.model, type = d.type })
         end
-        local text = g.to_json({ devices = out })
+        local text = g.json.encode({ devices = out })
         g.untracked(function() pcall(function() devices_file:write(text) end) end)
     end)
 end

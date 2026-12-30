@@ -234,7 +234,7 @@ function M.new(cell: any): any
             radius = function() return metrics_mod.shaped(line() / 2) end,
             fill = function() return theme.gradient_top(theme.primary()) end,
             fill_bottom = function() return theme.gradient_bottom(theme.primary()) end,
-            fill_across = true,
+            fill_angle = 90,
             rim_top = "#00000000",
             rim_bottom = "#00000000",
         },

@@ -68,7 +68,7 @@ local function encode(s: string): string
 end
 
 local function read(text: string)
-    local ok, answer = pcall(g.parse_json, text)
+    local ok, answer = pcall(g.json.decode, text)
     if not ok or type(answer) ~= "table" then
         problem.value = "The weather service answered with something unreadable."
         return
@@ -124,7 +124,7 @@ local function locate()
     local asked = g.untracked(M.city)
     fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=" .. encode(asked), function(text: string)
         if asked ~= g.untracked(M.city) then return end
-        local ok, answer = pcall(g.parse_json, text)
+        local ok, answer = pcall(g.json.decode, text)
         if not ok or type(answer) ~= "table" then
             problem.value = "The weather service answered with something unreadable."
             return

@@ -188,7 +188,7 @@ local function read_held()
         on_exit = function(code: number)
             reading = false
             if code ~= 0 then return end
-            local ok, list = pcall(g.parse_json, table.concat(out, "\n"))
+            local ok, list = pcall(g.json.decode, table.concat(out, "\n"))
             if not ok or type(list) ~= "table" then return end
             local found = {}
             for i, b in list do

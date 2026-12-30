@@ -48,7 +48,7 @@ end)
 local function record(ws: any): any
     return {
         id = ws.id,
-        idx = ws.idx or 0,
+        idx = ws.index or 0,
         name = ws.name or "",
         output = ws.output or "",
         is_active = ws.active == true,

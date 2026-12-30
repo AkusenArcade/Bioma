@@ -186,7 +186,7 @@ local again = false
 
 local function read(text: string)
     if text == "" then return end
-    local ok, answer = pcall(g.parse_json, text)
+    local ok, answer = pcall(g.json.decode, text)
     if not ok or type(answer) ~= "table" then
         problems.value = { { index = -1, calendar = "", message = "The calendar could not be read." } }
         return
@@ -213,7 +213,7 @@ local function refresh()
         command = { script, "read", tostring(g.untracked(M.days)), tostring(g.untracked(back)) },
         -- The sources travel in the environment, not on the command line,
         -- which every user can read (`ps`).
-        env = merged(g.untracked(proxy.environment), { BIOMA_CALENDAR_SOURCES = g.to_json(g.untracked(M.sources)) }),
+        env = merged(g.untracked(proxy.environment), { BIOMA_CALENDAR_SOURCES = g.json.encode(g.untracked(M.sources)) }),
         on_line = function(line: string) table.insert(out, line) end,
         on_error_line = function(line: string) table.insert(errors, line) end,
         on_exit = function(code: number)
@@ -242,7 +242,7 @@ end)
 
 -- By value: the list is rebuilt whenever the configuration is, and an
 -- unrelated setting is no reason to read the calendars again.
-local signature = g.computed(function(): string return g.to_json(M.sources()) end)
+local signature = g.computed(function(): string return g.json.encode(M.sources()) end)
 local last_signature = g.untracked(function() return signature.value end)
 g.watch(function() return signature.value end, function(now_signature: string)
     if now_signature == last_signature then return end
@@ -299,7 +299,7 @@ function M.on_added(f: (string) -> ()) table.insert(added_listeners, f) end
 
 local function taken(text: string)
     if text == "" then return end
-    local ok, answer = pcall(g.parse_json, text)
+    local ok, answer = pcall(g.json.decode, text)
     if not ok or type(answer) ~= "table" then
         add_problem.value = "The calendar could not be read."
         return
@@ -363,7 +363,7 @@ function M.discover()
         on_line = function(line: string) table.insert(out, line) end,
         on_exit = function()
             discovering.value = false
-            local ok, answer = pcall(g.parse_json, table.concat(out, "\n"))
+            local ok, answer = pcall(g.json.decode, table.concat(out, "\n"))
             if ok and type(answer) == "table" then
                 g.batch(function()
                     accounts.value = answer.accounts or {}

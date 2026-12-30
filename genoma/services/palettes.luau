@@ -64,7 +64,7 @@ local function path_of(file: string): string return theme.user_palettes .. "/" .
 -- One writer per file, written whole and atomically.
 local writers: { [string]: any } = {}
 local function write(file: string, data: { [string]: any }, after: (() -> ())?)
-    local text = g.to_json({
+    local text = g.json.encode({
         name = data.name, background = data.background, text = data.text,
         primary = data.primary, secondary = data.secondary,
     }, true)

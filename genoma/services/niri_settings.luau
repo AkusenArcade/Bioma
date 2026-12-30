@@ -236,7 +236,7 @@ local function busy_now(): boolean return g.untracked(niri_config.busy) end
 local function signature(item: any): string
     if not item then return "" end
     if item.kind == "rule" then
-        return g.to_json({ item.matches, item.opacity or false, item.width or false, item.workspace or false, item.floating or false, item.others })
+        return g.json.encode({ item.matches, item.opacity or false, item.width or false, item.workspace or false, item.floating or false, item.others })
     end
     if item.kind == "workspace" then return item.name .. "\0" .. item.output end
     if item.kind == "spawn" then return table.concat(item.args, "\0") .. "\0" .. tostring(item.sh) .. tostring(item.on) end

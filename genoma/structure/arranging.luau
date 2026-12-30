@@ -62,7 +62,7 @@ function M.finish()
     if not g.untracked(function() return active.value end) then return end
     local pairs = {}
     local now = g.untracked(function() return working.value end)
-    if g.to_json(now) ~= g.to_json(config.get("organisms", {})) then
+    if g.json.encode(now) ~= g.json.encode(config.get("organisms", {})) then
         table.insert(pairs, { "organisms", named(config.copy_list(now)) })
     end
     local wanted = g.untracked(function() return grid.value end)

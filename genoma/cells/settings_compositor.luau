@@ -810,7 +810,7 @@ function M.new(t: { [string]: any }): any
                 return out
             end,
             -- Drawn again when what it says changes.
-            key = function(preset: any) return preset.name .. g.to_json(preset.zones) end,
+            key = function(preset: any) return preset.name .. g.json.encode(preset.zones) end,
             chip = card,
         },
         g.box {

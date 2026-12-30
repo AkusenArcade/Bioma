@@ -46,7 +46,7 @@ local function now(): { [string]: Held } return g.untracked(function() return he
 
 local function keep(all: { [string]: Held })
     held.value = all
-    file:write(g.to_json(all), { mode = "600" })
+    file:write(g.json.encode(all), { mode = "600" })
 end
 
 local function release(gone: (cookie: string, h: Held) -> boolean)
@@ -145,7 +145,7 @@ local started = false
 function M.start()
     if started then return end
     started = true
-    local ok, before = pcall(g.parse_json, file.text or "{}")
+    local ok, before = pcall(g.json.decode, file.text or "{}")
     if ok and type(before) == "table" then held.value = before end
 
     -- Heard only while somebody holds it: names come and go on the bus all

@@ -40,7 +40,7 @@ do
         command = { paths.script("xkb"), "list" },
         on_line = function(line: string) table.insert(lines, line) end,
         on_exit = function()
-            local ok, list = pcall(g.parse_json, table.concat(lines, "\n"))
+            local ok, list = pcall(g.json.decode, table.concat(lines, "\n"))
             if ok and type(list) == "table" then catalogue.value = list end
         end,
     }

@@ -12,6 +12,7 @@
 -- Bioma on Genoma alone renders (M6 step 7a, `start`); beside Quickshell,
 -- Quickshell does, and a switch made here is handed to it.
 local g = require("@genoma")
+local compositor = require("@genoma/compositor")
 local colour = require("core/colour")
 local config = require("core/config")
 local metrics = require("core/metrics")
@@ -30,7 +31,7 @@ do
         on_line = function(line: string) table.insert(out, line) end,
         on_exit = function(code: number)
             if code ~= 0 then return end
-            local ok, data = pcall(g.parse_json, table.concat(out, "\n"))
+            local ok, data = pcall(g.json.decode, table.concat(out, "\n"))
             if ok and type(data) == "table" then catalogue.value = data end
         end,
     }
@@ -210,7 +211,7 @@ local function render()
     for id in g.untracked(function() return failures.value end) do table.insert(force, id) end
     forced = {}
     local request = g.untracked(function()
-        return g.to_json({
+        return g.json.encode({
             colors = colors.value,
             mode = if theme.target_is_dark() then "dark" else "light",
             vars = { window_radius = window_radius(), window_shadow = window_shadow(), float_shadow = float_shadow(), focus_width = focus_width() },
@@ -226,7 +227,7 @@ local function render()
         on_line = function(line: string) table.insert(out, line) end,
         on_exit = function()
             rendering = false
-            local ok, report = pcall(g.parse_json, table.concat(out, "\n"))
+            local ok, report = pcall(g.json.decode, table.concat(out, "\n"))
             if ok and type(report) == "table" then
                 local found, changed = {}, {}
                 for _, outcome in report do
@@ -255,8 +256,7 @@ end
 -- in the background's colour, as wide as FOCUS RING says, the shell's
 -- corners; and the primary, which Stroma's own glass (the scratchpad's
 -- plate) takes a hint of. Told everywhere: elsewhere Genoma does
--- nothing with it. A Genoma before `g.windows_look` has none to ask; one
--- before its `tint` leaves it out. The tissues' padding and opacity are
+-- nothing with it. The tissues' padding and opacity are
 -- the ones Stroma's tissues of windows are held with (Appearance → TISSUE).
 local windows_look = g.computed(function(): { [string]: any }
     local c = colors.value
@@ -267,9 +267,7 @@ local started = false
 function M.start()
     if started then return end
     started = true
-    if (g :: any).windows_look then
-        g.watch(function() return windows_look.value end, function(look: { [string]: any }) (g :: any).windows_look(look) end)
-    end
+    g.watch(function() return windows_look.value end, function(look: any) compositor:windows_look(look) end)
     -- Once the shell has settled, then whenever what is rendered changes; a
     -- slider dragged across its travel changes the radius many times, and
     -- the files follow when it rests.

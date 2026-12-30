@@ -39,11 +39,11 @@ local output = g.state("setup.output", "")
 local step = g.state("setup.step", "welcome")
 local kept_outcomes = g.state("setup.outcomes", "{}")
 local outcomes = g.signal((function(): { [string]: string }
-    local ok, t = pcall(g.parse_json, g.untracked(function() return kept_outcomes.value end))
+    local ok, t = pcall(g.json.decode, g.untracked(function() return kept_outcomes.value end))
     return if ok and type(t) == "table" then t else {}
 end)())
 g.watch(function() return outcomes.value end, function(t: { [string]: string })
-    kept_outcomes.value = g.to_json(t)
+    kept_outcomes.value = g.json.encode(t)
 end)
 
 function M.active(): boolean return active.value end

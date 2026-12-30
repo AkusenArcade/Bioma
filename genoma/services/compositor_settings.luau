@@ -304,7 +304,7 @@ function M.refresh()
                 local text = raw[names[i]]
                 local v: any = nil
                 if text and text ~= "" then
-                    local ok, parsed = pcall(g.parse_json, text)
+                    local ok, parsed = pcall(g.json.decode, text)
                     if name == "hyprland" and ok and type(parsed) == "table" then
                         v = if parsed.custom ~= nil then parsed.custom elseif parsed.css ~= nil then parsed.css
                             elseif parsed.str ~= nil then parsed.str elseif parsed.bool ~= nil then parsed.bool
@@ -683,7 +683,7 @@ function M.refresh_presets()
         command = { "stroma", "config", "get", "presets" },
         on_line = function(line: string) text = string.match(line, "^presets\t(.*)$") or text end,
         on_exit = function()
-            local ok, all = pcall(g.parse_json, text)
+            local ok, all = pcall(g.json.decode, text)
             if not ok or type(all) ~= "table" then return end
             local list = {}
             for n, p in all do table.insert(list, { name = n, split = p.split, zones = p.zones or {} }) end

@@ -32,7 +32,7 @@ g.effect(function()
     g.effect(function()
         local out = {}
         for _, r in readers do
-            local ok, data = pcall(g.parse_json, r.text or "")
+            local ok, data = pcall(g.json.decode, r.text or "")
             if ok and type(data) == "table" and data.name then table.insert(out, data) end
         end
         table.sort(out, function(a, b) return (a.order or 0) < (b.order or 0) end)

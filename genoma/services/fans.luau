@@ -39,7 +39,7 @@ local fans: { [string]: Fan } = {}
 local home = g.env("XDG_STATE_HOME") or ((g.env("HOME") or "") .. "/.local/state")
 local state_file = g.file { path = home .. "/bioma/fans.json", watch = false }
 do
-    local ok, saved = pcall(g.parse_json, state_file.text or "")
+    local ok, saved = pcall(g.json.decode, state_file.text or "")
     if ok and type(saved) == "table" then
         for key, f in saved do
             if type(f) == "table" and type(f.high) == "number" and type(f.days) == "table" then
@@ -146,7 +146,7 @@ local function keep()
     for key, f in fans do
         if f.high > 0 then out[key] = { high = f.high, days = f.days } end
     end
-    state_file:write(g.to_json(out))
+    state_file:write(g.json.encode(out))
 end
 
 -- ---- The kernel's -------------------------------------------------------------------
@@ -216,7 +216,7 @@ end
 local daemon: any = nil
 local wait = 0
 local function read_daemon(line: string)
-    local ok, answer = pcall(g.parse_json, line)
+    local ok, answer = pcall(g.json.decode, line)
     local data = if ok and type(answer) == "table" then answer.data else nil
     if type(data) ~= "table" or type(data.fan_rpms) ~= "table" then return end
     local pumps = if type(data.pump_rpms) == "table" then data.pump_rpms else {}

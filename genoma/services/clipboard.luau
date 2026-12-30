@@ -25,7 +25,7 @@ M.directory = cache .. "/bioma/clipboard"
 local index = g.file { path = M.directory .. "/history.json" }
 local function parsed(text: string?): { any }
     if not text or text == "" then return {} end
-    local ok, list = pcall(g.parse_json, text)
+    local ok, list = pcall(g.json.decode, text)
     return if ok and type(list) == "table" then list else {}
 end
 -- The list as this shell keeps it, once it keeps it; until then the file.
@@ -102,7 +102,7 @@ end
 
 local function save(list: { any })
     kept.value = list
-    index:write(g.to_json(g.array(list)))
+    index:write(g.json.encode(g.array(list)))
     sweep_soon()
 end
 
@@ -154,7 +154,7 @@ local function watch()
     g.process {
         command = { "wl-paste", "--watch", paths.script("clip"), "store", M.directory },
         on_line = function(line: string)
-            local ok, entry = pcall(g.parse_json, line)
+            local ok, entry = pcall(g.json.decode, line)
             if ok then take(entry) end
         end,
         on_exit = function() g.after(3, watch) end,

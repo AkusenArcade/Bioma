@@ -24,7 +24,7 @@ g.effect(function()
         g.effect(function()
             local text = file.text
             if not text then return end
-            local ok, parsed = pcall(g.parse_json, text)
+            local ok, parsed = pcall(g.json.decode, text)
             if not ok or type(parsed) ~= "table" then
                 print("Emoji: the set does not parse")
                 return
@@ -179,7 +179,7 @@ function M.send(entry: any)
             return
         end
         local window = g.untracked(compositor.focused_window)
-        p:write(g.to_json({
+        p:write(g.json.encode({
             text = text,
             terminal = dictation.is_terminal(g.untracked(compositor.focused_app_id)),
             copyOnly = window == nil or not can_paste,

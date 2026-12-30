@@ -245,7 +245,7 @@ g.ipc("organisms", {
     list = function(): string
         local arranging = require("structure/arranging")
         local list = if g.untracked(arranging.active) then g.untracked(arranging.working) else config.get("organisms", {})
-        return g.to_json(g.array(table.clone(list)))
+        return g.json.encode(g.array(table.clone(list)))
     end,
 })
 -- Where a cell with no place of its own appears when it is asked for:
@@ -425,7 +425,7 @@ g.ipc("setup", {
         local setup = require("services/setup")
         local keys = {}
         for _, s in g.untracked(setup.steps) do table.insert(keys, s.key) end
-        return g.to_json({
+        return g.json.encode({
             active = g.untracked(setup.active), output = g.untracked(setup.output), step = g.untracked(setup.step),
             steps = g.array(keys), done = g.untracked(setup.done), pending = g.untracked(setup.pending),
         })
@@ -460,7 +460,7 @@ g.ipc("news", {
         local config = require("core/config")
         local keys = {}
         for _, s in g.untracked(news.steps) do table.insert(keys, s.key) end
-        return g.to_json({
+        return g.json.encode({
             active = g.untracked(news.active), output = g.untracked(news.output), step = g.untracked(news.step),
             shown = g.array(keys), running = g.untracked(news.running),
             seen = g.untracked(function() return config.get("news.seen", "") end),

@@ -13,13 +13,15 @@
 -- leaves one of the folders they are read from, so an application installed
 -- since is in the launcher without a restart.
 local g = require("@genoma")
+local system = require("@genoma/apps")
 local paths = require("core/paths")
 
 local M = {}
 
 -- The list itself is kept outside a signal, which does not take it; the
 -- signal counts the readings, so a binding that reads the list follows it.
-local entries = g.desktop_entries()
+local function installed(): { any } return g.untracked(function(): any return system.list end) end
+local entries = installed()
 local read = g.signal(0)
 function M.entries(): { any }
     local _ = read.value
@@ -31,7 +33,7 @@ local cache: { [string]: any } = {}
 -- is first asked for, and again once the entries are.
 local by_id: { [string]: { string } }? = nil
 
--- The folders g.desktop_entries reads, in its order: the user's data
+-- The folders @genoma/apps reads, in its order: the user's data
 -- folder, then the system's.
 local function application_folders(): { string }
     local home = g.env("HOME") or ""
@@ -73,7 +75,8 @@ g.lasting(function()
                     settle = nil
                     cache = {}
                     by_id = nil
-                    entries = g.desktop_entries()
+                    system:refresh()
+                    entries = installed()
                     read.value += 1
                 end)
             end)

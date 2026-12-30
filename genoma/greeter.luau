@@ -46,7 +46,7 @@ local home = g.env("BIOMA_GREETER_DIR") or (string.gsub(g.dir, "/genoma/?$", "")
 
 local user_file = g.file { path = home .. "/user.json" }
 local user = g.computed(function(): any
-    local ok, data = pcall(g.parse_json, user_file.text or "")
+    local ok, data = pcall(g.json.decode, user_file.text or "")
     return if ok and type(data) == "table" then data else {}
 end)
 local function login(): string return user.value.login or "" end
@@ -287,7 +287,7 @@ ask("CanRebootToFirmwareSetup")
 
 local function logind(method: string, signature: string, args: { any }, after: (() -> ())?)
     if test ~= "" then
-        print("Bioma greeter (test): would call logind " .. method .. " " .. g.to_json(args))
+        print("Bioma greeter (test): would call logind " .. method .. " " .. g.json.encode(args))
         if after then after() end
         return
     end

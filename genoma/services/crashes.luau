@@ -61,7 +61,7 @@ local function look()
         on_exit = function()
             local found = newest(names)
             if next(found) == nil then return end
-            local ok, told = pcall(function() return g.parse_json(file:read() or "{}") end)
+            local ok, told = pcall(function() return g.json.decode(file:read() or "{}") end)
             if not ok or type(told) ~= "table" then told = {} end
             local new = {}
             for program, report in found do
@@ -75,7 +75,7 @@ local function look()
                 command = { "mkdir", "-p", kept },
                 on_exit = function()
                     -- Not written, it would be said again at every start.
-                    if not pcall(function() file:write(g.to_json(told)) end) then return end
+                    if not pcall(function() file:write(g.json.encode(told)) end) then return end
                     for _, n in new do tell(n.program, n.file) end
                 end,
             }

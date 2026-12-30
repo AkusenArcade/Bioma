@@ -131,7 +131,7 @@ function M.needs_password(n: any): boolean return M.is_secured(n) and not n.know
 --
 -- Joining is asynchronous and can fail; the reason is the domain's, kept
 -- until the next attempt.
-function M.last_error(): string return nm.failure or "" end
+function M.last_error(): string return nm.error or "" end
 function M.join(n: any) if n then nm:join(n.ssid) end end
 function M.join_with_password(n: any, password: string) if n then nm:join(n.ssid, password) end end
 function M.leave(_: any?) nm:leave() end

@@ -59,7 +59,7 @@ local function ask()
         on_exit = function(code: number)
             reading = false
             if code == 0 then
-                local ok, parsed = pcall(g.parse_json, table.concat(out, "\n"))
+                local ok, parsed = pcall(g.json.decode, table.concat(out, "\n"))
                 if ok and type(parsed) == "table" then
                     listed.value = parsed
                     for _, b in parsed do open(b.file or "") end

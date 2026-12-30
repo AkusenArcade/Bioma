@@ -45,7 +45,7 @@ g.effect(function()
     local text = file.text
     g.untracked(function()
         if text ~= nil and text == written then return end
-        local ok, data = pcall(g.parse_json, text or "")
+        local ok, data = pcall(g.json.decode, text or "")
         days.value = if ok and type(data) == "table" and type(data.days) == "table" then data.days else {}
         loaded.value = true
     end)
@@ -66,7 +66,7 @@ local function add(minutes: number)
     local today = M.date_key(os.time())
     next[today] = math.max(0, (next[today] or 0) + minutes)
     days.value = next
-    written = g.to_json({ days = next }, true)
+    written = g.json.encode({ days = next }, true)
     file:write(written)
 end
 

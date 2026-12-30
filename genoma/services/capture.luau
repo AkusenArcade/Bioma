@@ -683,7 +683,7 @@ function M.pick_colour(kept: boolean?)
                     return
                 end
                 local text = table.concat(said, "")
-                local ok, answer = pcall(g.parse_json, text)
+                local ok, answer = pcall(g.json.decode, text)
                 if not ok then
                     fail("colour picker said something unreadable: " .. text)
                     return

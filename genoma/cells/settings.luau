@@ -263,7 +263,7 @@ return {
         -- ---- The keyboard's way through (Akusen, 2026-11-04, Piano UI 6) --
         --
         -- Tab and Shift+Tab go through the open page's buttons and the
-        -- categories (Genoma's g.focus_move, in the order the page draws
+        -- categories (Genoma's g.focus.move, in the order the page draws
         -- them); Enter or Space presses the one reached; Up and Down change
         -- the category when the page has no use for them. The one reached
         -- carries the selection's fill and a node beside it: an outline lit
@@ -272,7 +272,7 @@ return {
         local reached = g.signal(nil :: any) -- { x, y, w, h } in the page
         local function let_go()
             reached.value = nil
-            g.focus_clear()
+            g.focus.clear()
         end
         g.watch(page_key, let_go)
         g.watch(function() return cell.open.value end, function(open: boolean) if not open then let_go() end end)
@@ -660,11 +660,11 @@ return {
                 local handler = page_keys[g.untracked(page_key)]
                 if handler and handler(name, typed, mods) == true then return true end
                 if name == "Tab" or name == "ISO_Left_Tab" then
-                    g.focus_move(if name == "ISO_Left_Tab" or mods.shift then -1 else 1)
+                    g.focus.move(if name == "ISO_Left_Tab" or mods.shift then -1 else 1)
                     return true
                 end
-                if (name == "Return" or name == "KP_Enter" or name == "space") and g.has_focus() then
-                    g.focus_press()
+                if (name == "Return" or name == "KP_Enter" or name == "space") and g.focus.held() then
+                    g.focus.press()
                     return true
                 end
                 if name == "Up" or name == "Down" then

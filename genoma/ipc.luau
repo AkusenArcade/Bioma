@@ -145,7 +145,7 @@ function M.register()
                 require("services/niri_settings").add_startup(command, true)
                 return "added"
             end
-            local ok, words = pcall(g.parse_json, command)
+            local ok, words = pcall(g.json.decode, command)
             if not ok or type(words) ~= "table" then return "not JSON" end
             require("services/niri_settings").add_startup(words, false)
             return "added"
@@ -207,7 +207,7 @@ function M.register()
     -- The monitors' layout, as the Monitors page writes it.
     g.ipc("monitors", {
         place = function(positions: string): string
-            local ok, parsed = pcall(g.parse_json, positions)
+            local ok, parsed = pcall(g.json.decode, positions)
             if not ok or type(parsed) ~= "table" then return "not JSON" end
             require("services/monitors").place(parsed)
             return "placing"
@@ -276,7 +276,7 @@ function M.register()
             return "no such bind"
         end,
         add = function(key: string, action: string, title: string?): string
-            local ok, parsed = pcall(g.parse_json, action)
+            local ok, parsed = pcall(g.json.decode, action)
             if not ok or type(parsed) ~= "table" then return "not JSON" end
             require("services/keybinds").add(key, { name = parsed.name, args = parsed.args or {} }, title or "")
             return key
@@ -422,7 +422,7 @@ function M.register()
                     table.insert(out, { id = d.id, alias = d.alias, model = d.model, type = d.type })
                 end
             end
-            return g.to_json(out)
+            return g.json.encode(out)
         end,
     })
 
@@ -469,7 +469,7 @@ function M.register()
         check = function(): string require("services/updates").check() return "checking" end,
         status = function(): string
             local updates = require("services/updates")
-            return g.to_json({
+            return g.json.encode({
                 enabled = g.untracked(updates.enabled), checking = g.untracked(updates.checking),
                 outcome = g.untracked(updates.outcome), pending = g.array(g.untracked(updates.pending)),
             })
@@ -497,7 +497,7 @@ function M.register()
         end,
         state = function(): string
             local drawing = require("services/drawing")
-            return g.to_json({
+            return g.json.encode({
                 output = g.untracked(drawing.output), marks = #g.untracked(drawing.marks), tool = g.untracked(drawing.tool),
                 frozen = g.untracked(drawing.picture) ~= "",
                 colour = g.untracked(drawing.colour), pointer = g.untracked(require("services/compositor").pointer_lit),

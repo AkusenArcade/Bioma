@@ -198,7 +198,7 @@ local history_file = g.file { path = HISTORY, watch = false }
 local function history(): { [string]: any }
     local text = history_file:read()
     if not text or text == "" then return {} end
-    local ok, parsed = pcall(g.parse_json, text)
+    local ok, parsed = pcall(g.json.decode, text)
     return if ok and type(parsed) == "table" then parsed else {}
 end
 
@@ -226,7 +226,7 @@ local function record(r: { [string]: any })
     })
     while #earlier > KEPT do table.remove(earlier, 1) end
     all[r.app_id] = earlier
-    local text = g.to_json(all)
+    local text = g.json.encode(all)
     g.process {
         command = { "mkdir", "-p", HISTORY_DIR },
         on_exit = function()

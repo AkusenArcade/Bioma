@@ -53,13 +53,13 @@ local state = (g.env("XDG_STATE_HOME") or ((g.env("HOME") or "") .. "/.local/sta
 local file = g.file { path = state .. "/updates.json", watch = false }
 
 local function announced(): { [string]: string }
-    local ok, parsed = pcall(function() return g.parse_json(file:read() or "{}") end)
+    local ok, parsed = pcall(function() return g.json.decode(file:read() or "{}") end)
     return if ok and type(parsed) == "table" then parsed else {}
 end
 local function remember(list: { Update })
     local all = {}
     for _, u in list do all[u.package] = u.version end
-    local text = g.to_json(all)
+    local text = g.json.encode(all)
     g.process {
         command = { "mkdir", "-p", state },
         on_exit = function() pcall(function() file:write(text) end) end,

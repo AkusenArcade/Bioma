@@ -32,7 +32,7 @@ g.effect(function()
             g.process {
                 command = { paths.script("downloads") },
                 on_line = function(line: string)
-                    local ok, list = pcall(g.parse_json, line)
+                    local ok, list = pcall(g.json.decode, line)
                     if ok and type(list) == "table" then files.value = list end
                 end,
                 on_exit = function()

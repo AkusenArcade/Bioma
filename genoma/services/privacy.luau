@@ -81,7 +81,7 @@ g.effect(function()
             g.process {
                 command = { paths.script("cameras") },
                 on_line = function(line: string)
-                    local ok, list = pcall(g.parse_json, line)
+                    local ok, list = pcall(g.json.decode, line)
                     if not ok or type(list) ~= "table" then return end
                     local now, next_since = g.now(), {}
                     for _, h in list do

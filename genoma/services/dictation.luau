@@ -128,7 +128,7 @@ local function deliver(text: string)
     -- No window to paste into: the text stays on the clipboard rather than
     -- be pasted into nothing and taken back by the restore.
     local window = g.untracked(compositor.focused_window)
-    paster:write(g.to_json({
+    paster:write(g.json.encode({
         text = text,
         terminal = M.is_terminal(g.untracked(compositor.focused_app_id)),
         copyOnly = window == nil or not can_paste,

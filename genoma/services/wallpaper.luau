@@ -42,7 +42,7 @@ local state = g.computed(function(): { [string]: any }
     local text = state_file.text
     local out = { path = "", mode = "fill", per_monitor = {}, loaded = true }
     if not text or string.match(text, "^%s*$") then return out end
-    local ok, saved = pcall(g.parse_json, text)
+    local ok, saved = pcall(g.json.decode, text)
     if not ok or type(saved) ~= "table" then
         print("Wallpaper: state file is not valid JSON")
         return out
@@ -71,7 +71,7 @@ function M.path_for(output: string): string
 end
 
 local function save(path: string, mode: string, per_monitor: { [string]: string })
-    local text = g.json_set("{}", {
+    local text = g.json.set("{}", {
         { "path", path },
         { "mode", mode },
         { "perMonitorPaths", per_monitor },
