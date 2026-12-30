@@ -5,6 +5,17 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.128 — 2026-12-31
+
+**Update:** `yay -Syu`.
+
+### New
+- **Night light.** Warmer screens in the evening, in Settings, Modes. By itself it follows the sun of your city, or two hours you choose; by hand it stays as you put it until the next change. The colours move slowly, and the warmth has its own slider. It is off until you turn it on.
+- **A key for it.** NIGHT LIGHT is among the functions of the Keybinds page, with no key of its own, and `scripts/ipc nightlight on`, `off`, `toggle` and `status` do the same from a script.
+
+### Alongside
+- **Stroma 0.1.0-beta.34**: a night light on each monitor by itself, and none of it in screenshots, recordings and shared screens. It takes effect from your next login.
+
 ## 1.0.0-beta.127 — 2026-12-30
 
 **Update:** `yay -Syu`.
