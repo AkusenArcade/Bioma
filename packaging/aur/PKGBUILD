@@ -17,11 +17,11 @@ license=('GPL-3.0-or-later')
 # below is enough, and the greeter runs in whichever is installed.
 depends=(
     # The runtime the shell, the lock screen and the greeter run on: at least
-    # the version this release was made against, within the same minor series.
+    # the version this release was made against, and under the next major one.
     # Never an exact pin: AUR helpers install a rebuilt dependency in its own
     # transaction, and an exact pin on the installed shell refuses it.
     'genoma>=0.1.66'
-    'genoma<0.2.0'
+    'genoma<2'
     'python'
     # The calendar's recurrences, and the feed addresses it keeps in the
     # keyring (scripts/calendar, secret-tool).
