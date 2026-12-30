@@ -259,6 +259,23 @@ windows for as long as the session lasts (Akusen, 2026-11-06):
   "Depth"). Settings → Modes holds the switch and the summon choice, beside
   performance mode.
 
+### 5.4 Night light
+
+The screens warmer in the evening (2026-12-31), through `wlr-gamma-control`,
+which all four compositors offer; off until asked for.
+
+- **It follows the sky, not a clock**: from sunset to the end of civil
+  twilight the light warms as the sun goes down, and the same way back at
+  dawn, seen from the weather's city. Or two hours, half an hour each to come
+  and to go.
+- **The hand wins until the next change**: its key, a quick action or the
+  switch turns it on or off at once, and that holds until the next time it
+  would have changed by itself.
+- **Nothing says it is on**: the screen does. No cell and no on-screen
+  display.
+- The greeter has it too, so logging in at night is no white flash.
+- What is captured keeps its own colours.
+
 ---
 
 ## 6. Visual language

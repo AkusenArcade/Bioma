@@ -184,6 +184,15 @@ or at its own place if you choose so on the Modes page. Notifications wait
 until it ends, unless critical; the on-screen display and the privacy cell
 still come.
 
+### Night light
+
+In the evening the screens turn warmer, a little at a time, and come back at
+dawn: with the sun of the city the weather uses, or between two hours of
+yours. It is off until you ask for it on the Modes page, where its warmth is
+too. A key (add *Night light* on the Keybinds page) or a quick action turns it
+on and off at once, until the next time it would have changed by itself. It
+works on niri, Hyprland, Umbriel and Stroma.
+
 ### Sounds
 
 Bioma has a few sounds of its own, synthesised for it: a chord when the

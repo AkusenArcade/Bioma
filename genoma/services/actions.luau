@@ -166,6 +166,8 @@ M.kinds = {
         end },
     performance = { label = "PERFORMANCE MODE", fresh = function() return { type = "performance", on = true } end,
         describe = function(step: any) return if step.on then "On" else "Off" end },
+    night_light = { label = "NIGHT LIGHT", fresh = function() return { type = "night_light", on = true } end,
+        describe = function(step: any) return if step.on then "On" else "Off" end },
     timer = { label = "TIMER", fresh = function() return { type = "timer", minutes = 25 } end,
         describe = function(step: any) return math.round(step.minutes or 25) .. " min" end },
     wait = { label = "WAIT", fresh = function() return { type = "wait", seconds = 2 } end,
@@ -174,7 +176,7 @@ M.kinds = {
         describe = function(step: any) return if step.command and step.command ~= "" then step.command else "No command" end },
 }
 -- In the order the page offers them.
-M.order = { "launch", "open", "volume", "brightness", "settings", "monitor", "preset", "wallpaper", "quiet", "profile", "performance", "timer", "wait", "command" }
+M.order = { "launch", "open", "volume", "brightness", "settings", "monitor", "preset", "wallpaper", "quiet", "profile", "performance", "night_light", "timer", "wait", "command" }
 
 function M.label_of(step: any): string
     local kind = step and M.kinds[step.type]
@@ -260,6 +262,13 @@ local RUNS: { [string]: (any) -> any } = {
     performance = function(step: any): any
         local performance = require("core/performance")
         if step.on == true then performance.on() else performance.off() end
+        return nil
+    end,
+    -- As its key does: until the next time it changes by itself.
+    night_light = function(step: any): any
+        local night = require("services/night_light")
+        if not g.untracked(night.available) then return "this compositor offers no night light" end
+        night.set(step.on == true)
         return nil
     end,
     timer = function(step: any): any

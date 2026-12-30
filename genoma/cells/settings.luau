@@ -53,7 +53,7 @@ local CATEGORIES = {
     { key = "sounds", label = "SOUNDS", glyph = "sounds", hint = "events, volume", width = 540 },
     { key = "accessibility", label = "ACCESSIBILITY", glyph = "accessibility", hint = if running == "stroma" then "motion, keys, colours" else "motion", width = 560 },
     { key = "apps", label = "APPS", glyph = "launcher", hint = "browser, terminal, files", width = 560 },
-    { key = "modes", label = "MODES", glyph = "performance", hint = "focus, performance", width = 560 },
+    { key = "modes", label = "MODES", glyph = "performance", hint = "focus, night light, games", width = 560 },
     { key = "actions", label = "ACTIONS", glyph = "actions", hint = "the ring at the pointer", width = 600 },
     { key = "about", label = "ABOUT", glyph = "mark", hint = "version, what's new", width = 560 },
 }

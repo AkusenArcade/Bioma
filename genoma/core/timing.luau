@@ -97,6 +97,9 @@ local fixed = {
     -- How long a transfer to or from a device nearby stays in its cell once
     -- it ended (cells/nearby.luau), closed: long enough to read DONE.
     nearby_dwell = 8000,
+    -- The screens' colour on its way to the night light's or back
+    -- (services/night_light.luau): slow enough to be a change of light.
+    night = 1500,
 }
 
 -- When the greeter's welcome begins to darken, from the moment the

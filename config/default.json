@@ -197,6 +197,15 @@
     "on_mains": "keep"
   },
 
+  "night_light": {
+    "$comment": "Night light: the screens warmer in the evening (genoma/services/night_light.luau). auto has it come and go by itself; follows says by what: sun, from sunset at the weather's city (weather.city), or hours, from and to. temperature is how warm, in kelvin: 6500 is daylight, 2000 to 6000 can be chosen. Its key (ipc nightlight toggle) turns it on and off at once, until the next time it would have changed by itself.",
+    "auto": false,
+    "follows": "sun",
+    "from": "21:00",
+    "to": "07:00",
+    "temperature": 4000
+  },
+
   "focus_mode": {
     "$comment": "Focus mode: the membranes fold away and give their space to the windows, the organisms are put away, and cells answer only when asked for (genoma/core/focus_mode.luau). It is turned on by a key (ipc focus toggle) and lasts for the session. summon is where a cell asked for by its key appears meanwhile: centre, in the middle of the monitor, or place, at its own place on its membrane, which unfolds for it alone.",
     "summon": "centre"

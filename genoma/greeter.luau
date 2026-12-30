@@ -547,6 +547,11 @@ local function session_menu(size: any): (any, (string, string?) -> boolean)
     })
 end
 
+-- The night light as the shell has it (services/night_light.luau): logging
+-- in at night is no white flash. Not in a test, inside a session whose
+-- shell holds the screens' colours.
+if test == "" then require("services/night_light").start() end
+
 if test ~= "" then
     g.ipc("greeter", {
         type = function(text: string): string

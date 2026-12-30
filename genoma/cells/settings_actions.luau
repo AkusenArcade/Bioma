@@ -443,6 +443,7 @@ function M.new(t: { [string]: any }): any
     editors.wait = function(index) return amount(index, "seconds", 2, 0.5, 30, 0.5, " s") end
     editors.quiet = on_off
     editors.performance = on_off
+    editors.night_light = on_off
 
     editors.profile = function(index)
         return segmented.new {

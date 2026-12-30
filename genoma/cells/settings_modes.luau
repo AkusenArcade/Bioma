@@ -7,6 +7,9 @@
 -- Then do not disturb by itself (services/hush.luau): in a game, and while
 -- the screen is shared.
 --
+-- Then the night light (services/night_light.luau): by hand and by itself,
+-- what it follows, and how warm.
+--
 -- Then performance mode (cells/settings/SettingsPerformance.qml at
 -- 11bb81e): the switch, what turns it on by itself, and what it quietens,
 -- one switch a lever.
@@ -24,7 +27,12 @@ local page = require("components/page")
 local switch = require("components/switch")
 local compositor = require("services/compositor")
 local hush = require("services/hush")
+local night = require("services/night_light")
+local weather = require("services/weather")
+local amount = require("components/amount")
+local formats = require("core/formats")
 local workload = require("services/workload")
+local words = require("cells/settings_words")
 
 local M = {}
 
@@ -134,7 +142,36 @@ function M.new(t: { [string]: any }): any
         adding.value = false
     end
 
+    -- ---- The night light's city --------------------------------------------------
+
+    -- The weather's own (`weather.city`), asked for here too: the sun is
+    -- looked for from somewhere.
+    local naming = g.signal(false)
+    local city_text = g.signal("")
+    local city_node, city_field = p.field {
+        name = "City",
+        text = city_text,
+        placeholder = "A city",
+        taking = function() return naming.value end,
+    }
+    local function name_city()
+        city_field.set(g.untracked(weather.city))
+        naming.value = true
+    end
+
     t.keyed(function(name: string, typed: string?, mods: { [string]: boolean }): boolean
+        if g.untracked(function() return naming.value end) then
+            if name == "Escape" then
+                naming.value = false
+                return true
+            end
+            if name == "Return" or name == "KP_Enter" then
+                naming.value = false
+                config.set("weather.city", trimmed(g.untracked(function() return city_text.value end)))
+                return true
+            end
+            return city_field.key(name, typed, mods)
+        end
         if not g.untracked(function() return adding.value end) then return false end
         if name == "Escape" then
             adding.value = false
@@ -197,6 +234,101 @@ function M.new(t: { [string]: any }): any
         }
     end
 
+    -- ---- The night light ------------------------------------------------------------
+
+    local function clock_of(minutes: number): string
+        return formats.time(minutes // 60 % 24, math.round(minutes) % 60)
+    end
+    local function follows_option(value: string, label: string, text: () -> string): any
+        return p.option {
+            label = function() return label end,
+            line = text,
+            chosen = function() return night.follows() == value end,
+            busy = function() return false end,
+            on_click = function() config.set("night_light.follows", value) end,
+        }
+    end
+    local function sun_line(): string
+        if weather.city() == "" then return "From sunset to sunrise. It needs the city you are in, the same the weather uses." end
+        local lat = night.place()
+        if not lat then return if weather.problem() ~= "" then weather.problem() else "Looking for " .. weather.city() .. "…" end
+        local down, up = night.night()
+        if not down or not up then return "In " .. weather.place() .. " the sun does not both set and rise today: it follows how low it stands." end
+        return "From sunset to sunrise in " .. weather.place() .. ": " .. formats.time_at(down) .. " to " .. formats.time_at(up) .. " today, as the sky darkens."
+    end
+    -- An hour on a slider that goes on past midnight.
+    local function hour_row(label: string, which: string, value: () -> number, from: number): any
+        return p.row(label, amount.new {
+            value = function() local v = value() return if v < from then v + 1440 else v end,
+            set = function(v: number) night.set_hour(which, v) end,
+            from = from, to = from + 720, step = 15, unit = "",
+            says = clock_of,
+            width = function() return p.inner() * 0.72 end,
+            metrics = t.metrics,
+            dimmed = function() return false end,
+        })
+    end
+    local function by_itself(): boolean return night.auto() end
+    local night_wells = {
+        section("NIGHT LIGHT", switch.new {
+            on = night.active,
+            factor = f,
+            dimmed = function() return not night.available() end,
+            on_toggle = night.set,
+        }, {
+            line(function()
+                if not night.available() then return "This compositor does not let a program warm the screens." end
+                if night.taken() then return "Another program, such as gammastep or wlsunset, holds the screens' colours: close it to use this one." end
+                local state = if night.active() then "On: the screens are warmer. " else "Off: the screens have their own colours. "
+                if night.by_hand() and night.auto() then return state .. "By hand, until the next time it changes by itself." end
+                return state .. "A key turns it on and off: add it on the Keybinds page."
+            end),
+            p.row("WARMTH", amount.new {
+                value = night.temperature,
+                set = night.set_temperature,
+                -- From the coolest to the warmest, so further is more.
+                from = night.COOLEST, to = night.WARMEST, step = 100, unit = " K",
+                width = function() return p.inner() * 0.72 end,
+                metrics = t.metrics,
+                dimmed = function() return not night.available() end,
+            }),
+        }, nil, words["NIGHT LIGHT"]),
+        section("NIGHT LIGHT BY ITSELF", switch.new {
+            on = night.auto,
+            factor = f,
+            dimmed = function() return not night.available() end,
+            on_toggle = night.set_auto,
+        }, {
+            line(function()
+                return if by_itself() then "It comes and goes on its own, a little at a time." else "It comes only when you turn it on."
+            end),
+            g.box {
+                present = by_itself,
+                direction = "column",
+                gap = function() return t.metrics().gap_row end,
+                follows_option("sun", "SUN", sun_line),
+                follows_option("hours", "HOURS", function()
+                    return "From " .. clock_of(night.from()) .. " to " .. clock_of(night.to()) .. ", half an hour to warm and half an hour to go."
+                end),
+                g.box {
+                    present = function() return night.follows() == "hours" end,
+                    direction = "column",
+                    gap = function() return t.metrics().gap_row end,
+                    hour_row("FROM", "from", night.from, 15 * 60),
+                    hour_row("TO", "to", night.to, 3 * 60),
+                },
+                g.box { present = function() return night.follows() == "sun" and naming.value end, city_node },
+                g.box {
+                    present = function() return night.follows() == "sun" and not naming.value end,
+                    width = p.inner,
+                    direction = "row",
+                    justify = "start",
+                    p.offer(function() return if weather.city() == "" then "CITY" else "ANOTHER CITY" end, name_city),
+                },
+            },
+        }, nil, words["NIGHT LIGHT"]),
+    }
+
     return p.column {
         section("FOCUS MODE", switch.new {
             on = focus_mode.active,
@@ -239,6 +371,8 @@ function M.new(t: { [string]: any }): any
                     .. (if hush.for_sharing() then " The screen is being taken now." else "")
             end),
         }),
+        night_wells[1],
+        night_wells[2],
         section("PERFORMANCE MODE", switch.new {
             on = performance.active,
             factor = f,

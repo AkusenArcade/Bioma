@@ -411,6 +411,7 @@ notification says which step and why.
 | `quiet` | `on` | do not disturb |
 | `profile` | `profile`: `saver`, `balanced`, `performance` | the power profile |
 | `performance` | `on` | Bioma's performance mode, as its key does; off, it stays off while a game holds it |
+| `night_light` | `on` | the night light, as its key does: until the next time it changes by itself |
 | `timer` | `minutes` | starts the timer |
 | `wait` | `seconds` | waits |
 | `command` | `command` | `sh -c`, as a user service of its own, not waited for |
@@ -599,6 +600,10 @@ what a cell displays. A cell's own settings live in its `options`.
 | `sleep.idle_minutes` | Suspend after this many minutes without input (0, never). It runs `session.suspend`, so with `lock.before_sleep` the session locks first; an application that inhibits idle holds it off, as it holds off the lock. Set from the settings cell's Session page. |
 | `sounds.login` / `sounds.notifications` / `sounds.cells` / `sounds.alerts` | Bioma's sound effects, one switch per kind of event (all true): a chord when the desktop first appears in a session (a mark in `$XDG_RUNTIME_DIR` keeps a shell restart from playing it again); two droplets when a notification appears — one whose sender asks for its own sound (`sound-file`, `sound-name`) plays that instead, and `suppress-sound` plays nothing; a bubble when a cell's panel opens and closes on request; a low note when a CPU, memory or GPU load, or a battery running on itself, crosses into the alert colour. Set from the settings cell's Sounds page. The sounds are synthesised by `tools/sounds` into `assets/sounds` and played with `pw-play`; `scripts/ipc sounds play <name>` plays one. |
 | `sounds.volume` | The effects' volume, 0 to 1 under the system's (0.6). `0` silences all of them. |
+| `night_light.auto` | The night light comes and goes by itself (false). By hand it is `scripts/ipc nightlight on`, `off`, `toggle`, `status`, until the next time it would have changed by itself. |
+| `night_light.follows` | What it goes by: `sun`, from sunset to sunrise at `weather.city`, or `hours`. |
+| `night_light.from` / `night_light.to` | The two hours, `HH:MM` (21:00, 07:00): half an hour to warm from the first, half an hour to go before the second. |
+| `night_light.temperature` | How warm, in kelvin (4000): 2000 the warmest, 6000 the least; 6500 is daylight. |
 | `performance.manual` | Performance mode switched on by hand (false): the key (`scripts/ipc performance toggle`, Mod+Alt+G as shipped), the performance cell or the Settings page write it, and it stays across a restart. CELLS §21. |
 | `performance.gamemode` | Performance mode comes on by itself while a game is registered with GameMode (true), and goes when it leaves. |
 | `performance.apps` | App-ids that bring performance mode on while one of their windows is open (empty). `*` stands for anything; case does not count. Steam's games are `steam_app_*` under XWayland and `steam_proton` under Proton's Wayland driver. Written by the Settings page, which offers the windows open now. |

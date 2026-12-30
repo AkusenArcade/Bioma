@@ -446,6 +446,20 @@ function M.register()
         status = performance_status,
     })
 
+    -- Night light (services/night_light.luau): by hand, until the next
+    -- time it would have come or gone by itself.
+    local function night_status(): string
+        local night = require("services/night_light")
+        if not g.untracked(night.available) then return "not offered by this compositor" end
+        return (if g.untracked(night.active) then "on" else "off") .. (if g.untracked(night.by_hand) then ", by hand" else "")
+    end
+    g.ipc("nightlight", {
+        on = function(): string require("services/night_light").on() return night_status() end,
+        off = function(): string require("services/night_light").off() return night_status() end,
+        toggle = function(): string require("services/night_light").toggle() return night_status() end,
+        status = night_status,
+    })
+
     -- Focus mode (core/focus_mode.luau): the membranes folded, the
     -- organisms away, the cells only when asked for.
     local function focus_status(): string

@@ -407,6 +407,10 @@ function M.new(t: { [string]: any }): any
             table.insert(out, { group = "CELLS", label = "Focus mode: on or off", title = "Bioma: focus mode",
                 action = shell_call({ "focus", "toggle" }) })
         end
+        if keep("Night light: on or off") then
+            table.insert(out, { group = "CELLS", label = "Night light: on or off", title = "Bioma: night light",
+                action = shell_call({ "nightlight", "toggle" }) })
+        end
         if keep("Draw on the screen") then
             table.insert(out, { group = "CELLS", label = "Draw on the screen", title = "Bioma: draw on the screen",
                 action = shell_call({ "present", "draw" }) })
