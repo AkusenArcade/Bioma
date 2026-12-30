@@ -990,7 +990,14 @@ function M.new(cell: any)
         local hovered = g.signal(false)
         local function trouble(): boolean return calendar.trouble_of(index()) ~= "" end
         local function alerting(): boolean return asking.value or trouble() end
+        -- As wide asking as not: a chip that narrowed left the pointer
+        -- outside, which withdrew the question.
+        local whole = g.signal(0)
         return g.capsule {
+            on_size = function(w: number)
+                if not g.untracked(function() return asking.value end) then whole.value = w end
+            end,
+            min_width = function() return if asking.value then whole.value else 0 end,
             role = "button",
             name = function() return if asking.value then nil else "Forget " .. (item().name or "Calendar") end,
             height = function() return 26 * f() end,
@@ -1000,6 +1007,7 @@ function M.new(cell: any)
             radius = function() return metrics_mod.radius_for(26 * f(), m()) end,
             direction = "row",
             align = "center",
+            justify = "between",
             rim_top = function() return if alerting() then theme.alert() elseif hovered.value then theme.text() else theme.line() end,
             rim_bottom = function() return if alerting() then theme.alert() elseif hovered.value then theme.text() else theme.line() end,
             on_hover = function(on: boolean)

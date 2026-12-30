@@ -322,6 +322,11 @@ function M.new(t: { [string]: any }): any
                         -- There with the pointer already, as wide as the cross,
                         -- so that the question grows out of it.
                         present = function() return cross_hovered.value or asking.value end,
+                        -- It takes the pointer all over, not only where the
+                        -- cross under it is: moving onto the words is not
+                        -- leaving the question. The cross's hover and press
+                        -- hear what happens here, being around it.
+                        on_hover = function() end,
                         right = function() return -4 * f() end,
                         top = 0,
                         width = function() return if asking.value then math.max(question_width(), whole.value) else 22 * f() end,
