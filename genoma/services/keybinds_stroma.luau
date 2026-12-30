@@ -80,6 +80,12 @@ g.watch(function(): string
     return table.concat(texts, "\0")
 end, function() ask() end)
 
+-- What a bind does, as one name whatever its quotes and spaces: how a
+-- function is known without its keys (services/keybinds_rows.luau).
+function M.named(action: string): string
+    return (string.gsub(string.gsub(string.gsub(action, "[\"']", ""), "%s+", " "), "^%s*(.-)%s*$", "%1"))
+end
+
 local function label_of(b: any): string
     if b.title then return b.title end
     local action = b.action or ""
@@ -106,6 +112,9 @@ local binds = g.computed(function(): { any }
             key = b.chord,
             action = b.action,
             title = title,
+            titled = title,
+            does = M.named(b.action or b.chord),
+            raw = b.action,
             caps = kdl.keycaps(b.chord),
             norm = kdl.normalize(b.chord),
             shadowed = false,
@@ -124,7 +133,7 @@ function M.count(): number return #binds.value end
 
 -- Every bind of a combination, in the order they are read (the last is the
 -- one that answers), but the one being edited.
-local function takers(key: string, except: string?): { any }
+function M.takers(key: string, except: string?): { any }
     local norm = kdl.normalize(key)
     local out = {}
     for _, b in binds.value do
@@ -133,7 +142,7 @@ local function takers(key: string, except: string?): { any }
     return out
 end
 function M.owner(key: string, except: string?): any
-    local list = takers(key, except)
+    local list = M.takers(key, except)
     return list[#list]
 end
 
@@ -179,11 +188,17 @@ function M.remove(bind: any) change({ "unbind", bind.file, bind.key }) end
 
 -- The action as Stroma spells it: `spawn` and a command line, or the
 -- action's words.
-local function action_text(action: { name: string, args: { string } }): string
+local function action_text(action: any): string
+    if action.raw then return action.raw end
     if action.name == "spawn" then return "spawn " .. spawn.command_line(action.args) end
+    -- A command as typed: `spawn` hands its line to the shell already.
+    if action.name == "spawn-sh" then return "spawn " .. action.args[1] end
     if #action.args == 0 then return action.name end
     return action.name .. " " .. table.concat(action.args, " ")
 end
+
+function M.raw_of(action: any, _title: string): string? return action_text(action) end
+function M.does_of(raw: string): string return M.named(raw) end
 
 local function bind_words(key: string, action: { name: string, args: { string } }, title: string): { string }
     local words = { "bind", OWN_FILE, key, action_text(action) }
@@ -198,7 +213,7 @@ function M.add(key: string, action: { name: string, args: { string } }, title: s
 -- file's: taken away it would be written down as "none", for nothing.
 function M.replace(key: string, bind: any?, new: any?)
     local others = {}
-    for _, b in takers(key, if bind then bind.id else nil) do
+    for _, b in M.takers(key, if bind then bind.id else nil) do
         local dropped = if bind then b.file == (if bind.file ~= "" then bind.file else config_path)
             else b.file == M.main or b.file == config_path
         if b.file ~= "" and not dropped then table.insert(others, b) end

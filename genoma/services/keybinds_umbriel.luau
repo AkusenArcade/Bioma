@@ -159,6 +159,7 @@ local function scan(path: string, text: string, modifier: string): { any }
                     key_end = pos + after - 1,
                     action = action,
                     title = if title and title ~= "" then title else nil,
+                    raw = rest,
                     norm_key = norm_key,
                 })
             end
@@ -174,6 +175,12 @@ local function from_umbriel(key: string): string
 end
 local function to_umbriel(key: string): string
     return (string.gsub(key, "WheelScroll(%a+)$", "Wheel%1"))
+end
+
+-- What a bind does, as one name whatever its quotes and spaces: how a
+-- function is known without its keys (services/keybinds_rows.luau).
+function M.named(action: string): string
+    return (string.gsub(string.gsub(string.gsub(action, "[\"']", ""), "%s+", " "), "^%s*(.-)%s*$", "%1"))
 end
 
 local function label_of(b: any): string
@@ -220,6 +227,8 @@ local binds = g.computed(function(): { any }
                 b.norm = kdl.normalize(from_umbriel(b.norm_key))
                 b.shadowed = false
                 b.fixed = false
+                b.titled = b.title
+                b.does = M.named(b.action or b.key)
                 table.insert(found, b)
             end
         end
@@ -234,7 +243,7 @@ function M.count(): number return #binds.value end
 
 -- Every bind of a combination, in the order they are read (the last is the
 -- one that answers), but the one being edited.
-local function takers(key: string, except: string?): { any }
+function M.takers(key: string, except: string?): { any }
     local text = files[config_path].text or ""
     local modifier = mod_key(text)
     local spelled = string.gsub(key, "^Mod%+", modifier .. "+")
@@ -246,7 +255,7 @@ local function takers(key: string, except: string?): { any }
     return out
 end
 function M.owner(key: string, except: string?): any
-    local list = takers(key, except)
+    local list = M.takers(key, except)
     return list[#list]
 end
 
@@ -335,16 +344,26 @@ end
 -- action's name and its words.
 local function action_text(action: { name: string, args: { string } }): string
     if action.name == "spawn" then return "spawn " .. spawn.command_line(action.args) end
+    -- A command as typed: `spawn` hands its line to the shell already.
+    if action.name == "spawn-sh" then return "spawn " .. action.args[1] end
     if #action.args == 0 then return action.name end
     return action.name .. " " .. table.concat(action.args, " ")
 end
 
-local function added(text: string, key: string, action: { name: string, args: { string } }, title: string): string
+-- What follows the keys on a bind's line, its title included.
+function M.raw_of(action: any, title: string): string?
+    if action.raw then return action.raw end
+    return quoted(action_text(action)) .. (if title ~= "" then " # " .. string.gsub(title, "\n", " ") else "")
+end
+function M.does_of(raw: string): string
+    local read = scan("", "[keybinds]\n\"F1\" = " .. raw .. "\n", "Super")[1]
+    return M.named(if read then read.action or raw else raw)
+end
+
+local function added(text: string, key: string, action: any, title: string): string
     if not string.find("\n" .. text, "\n%s*%[keybinds%]") then text ..= "\n[keybinds]\n" end
     if string.sub(text, -1) ~= "\n" then text ..= "\n" end
-    local line = quoted(to_umbriel(key)) .. " = " .. quoted(action_text(action))
-    if title ~= "" then line ..= " # " .. string.gsub(title, "\n", " ") end
-    return text .. line .. "\n"
+    return text .. quoted(to_umbriel(key)) .. " = " .. (M.raw_of(action, title) :: string) .. "\n"
 end
 function M.add(key: string, action: { name: string, args: { string } }, title: string)
     write(M.main, added(open(M.main).text or "[keybinds]\n", key, action, title))
@@ -357,7 +376,7 @@ end
 function M.replace(key: string, bind: any?, new: any?)
     local target = if bind then bind.file else M.main
     local order, edits = { target }, { [target] = if bind then { bind } else {} } :: { [string]: { any } }
-    for _, b in takers(key, if bind then bind.id else nil) do
+    for _, b in M.takers(key, if bind then bind.id else nil) do
         if not (target == M.main and b.file == config_path) then
             if not edits[b.file] then
                 edits[b.file] = {}

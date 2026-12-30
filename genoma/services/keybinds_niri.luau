@@ -22,6 +22,29 @@ M.main = niri_config.main
 M.group = "NIRI"
 M.where = "reads and rewrites niri's binds, where they are written"
 
+-- What a bind does, as one name whatever its quotes and spaces: how a
+-- function is known without its keys (services/keybinds_rows.luau).
+function M.named(action: string): string
+    return (string.gsub(string.gsub(string.gsub(action, "[\"']", ""), "%s+", " "), "^%s*(.-)%s*$", "%1"))
+end
+local function titled(t: any): string?
+    return if type(t) == "string" and t ~= "" and t ~= "null" and t ~= "#null" then t else nil
+end
+local function does(action: any): string
+    if not action then return "" end
+    local words = { action.name }
+    for _, a in action.args do table.insert(words, tostring(a)) end
+    return M.named(table.concat(words, " "))
+end
+-- What follows the keys in a bind: its properties and its action.
+function M.raw_of(action: any, title: string): string?
+    return action.raw or string.sub(kdl.line("F1", action, title), 3)
+end
+function M.does_of(raw: string): string
+    local read = kdl.scan("binds { F1" .. raw .. " }").items[1]
+    return if read then does(read.action) else M.named(raw)
+end
+
 local binds = g.computed(function(): { any }
     local found = {}
     for _, item in niri_config.items() do
@@ -40,6 +63,9 @@ local binds = g.computed(function(): { any }
                 key_end = item.key_end,
                 props = item.props,
                 action = item.action,
+                does = does(item.action),
+                raw = " " .. string.gsub(string.sub(text, item.key_end, item["end"] - 1), "^%s+", ""),
+                titled = titled(item.props["hotkey-overlay-title"]),
                 label = kdl.describe(item),
                 caps = kdl.keycaps(item.key),
                 norm = kdl.normalize(item.key),
@@ -57,7 +83,7 @@ function M.count(): number return #binds.value end
 
 -- Every bind of a combination, in the order they are read (the last is the
 -- one that answers), but the one being edited.
-local function takers(key: string, except: string?): { any }
+function M.takers(key: string, except: string?): { any }
     local norm = kdl.normalize(key)
     local out = {}
     for _, b in binds.value do
@@ -68,7 +94,7 @@ end
 -- The bind that answers a combination, leaving out the one being edited,
 -- which may keep its own key.
 function M.owner(key: string, except: string?): any
-    local list = takers(key, except)
+    local list = M.takers(key, except)
     return list[#list]
 end
 
@@ -102,11 +128,11 @@ function M.remove(bind: any)
 end
 -- A new bind goes into niri's own file, at the end of its block: the one
 -- file here nothing else rewrites.
-local function added(text: string, key: string, action: { name: string, args: { string } }, title: string): string
+local function added(text: string, key: string, action: any, title: string): string
     local scanned = kdl.scan(text)
     local last = nil
     for _, item in scanned.items do if item.kind == "bind" then last = item end end
-    return kdl.with_added(text, scanned.block, kdl.line(key, action, title), last)
+    return kdl.with_added(text, scanned.block, key .. (M.raw_of(action, title) :: string), last)
 end
 function M.add(key: string, action: { name: string, args: { string } }, title: string)
     local text = niri_config.text_of(M.main)
@@ -123,7 +149,7 @@ end
 function M.replace(key: string, bind: any?, new: any?)
     local target = if bind then bind.file else M.main
     local order, edits = { target }, { [target] = if bind then { bind } else {} } :: { [string]: { any } }
-    for _, b in takers(key, if bind then bind.id else nil) do
+    for _, b in M.takers(key, if bind then bind.id else nil) do
         if not edits[b.file] then
             edits[b.file] = {}
             table.insert(order, b.file)

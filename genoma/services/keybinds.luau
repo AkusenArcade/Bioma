@@ -5,7 +5,11 @@
 -- (keybinds_stroma). All four answer the same: `binds()` in the order the compositor reads them,
 -- each with `id`, `file`, `key` (niri's spelling, "Mod+Shift+Space"),
 -- `label`, `caps`, `norm` and `shadowed`, and `fixed` when it is read but
--- cannot be rewritten here; `owner`, `rekey`, `remove`, `add`, `replace`
+-- cannot be rewritten here; `titled`, the title a person gave it; `does`,
+-- the name of what it does (`named` spells one), and `raw`, what its file
+-- says after the keys, to be written again under others: `add` and
+-- `replace` take `{ raw = … }` for an action, `raw_of` makes one from an
+-- action's words and `does_of` names it; `owner` (and `takers`, all of them), `rekey`, `remove`, `add`, `replace`
 -- (a combination given to a bind, or to a new one, and taken from whatever
 -- has it: the giving first, so that one refused takes nothing away),
 -- `actions` and `spawn_of`, `busy` and `error`; `main`, the file a new bind goes to;
@@ -29,6 +33,10 @@ M.where = "this compositor's keys are not Bioma's to read"
 function M.binds(): { any } return {} end
 function M.count(): number return 0 end
 function M.owner(_key: string, _except: string?): any return nil end
+function M.takers(_key: string, _except: string?): { any } return {} end
+function M.named(action: string): string return action end
+function M.raw_of(_action: any, _title: string): string? return nil end
+function M.does_of(raw: string): string return raw end
 function M.keycaps(key: string): { string } return kdl.keycaps(key) end
 function M.humanize(n: string): string return kdl.humanize(n) end
 function M.busy(): boolean return false end

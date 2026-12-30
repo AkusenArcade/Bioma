@@ -75,6 +75,17 @@ local function from_mask(mask: number, key: string): string
     return kdl.compose(mods, MOUSE_IN[key] or key)
 end
 
+-- What a bind does, as one name whatever its quotes and spaces: how a
+-- function is known without its keys (services/keybinds_rows.luau). One of
+-- Hyprland's own actions is its Lua call, bound in hyprland.lua or run
+-- through hyprctl alike.
+function M.named(action: string): string
+    local call = string.match(action, "hl%.dsp%..*%)")
+    if call then return (string.gsub(string.gsub(call, "[\\\"']", ""), "%s+", "")) end
+    local said = string.gsub(string.gsub(action, "%.%.", " "), "[\\\"']", "")
+    return (string.gsub(string.gsub(said, "%s+", " "), "^%s*(.-)%s*$", "%1"))
+end
+
 -- ---- Bioma's file ---------------------------------------------------------------
 
 local file = g.file { path = M.main }
@@ -103,6 +114,9 @@ local function scan(text: string): { any }
                     key_start = pos + (key_open :: number),
                     key_end = pos + close - 1,
                     command = command,
+                    does = M.named(command or keys),
+                    raw = string.sub(line, close + 1),
+                    titled = if title and title ~= "" then title else nil,
                     label = if title and title ~= "" then title else "Run " .. (command or ""),
                     caps = kdl.keycaps(key),
                     norm = kdl.normalize(key),
@@ -135,6 +149,33 @@ local function dispatcher_words(b: any): string
     return kdl.humanize(d) .. (if (b.arg or "") ~= "" then " " .. b.arg else "")
 end
 
+-- The calls hyprland.lua gives its keys, by combination, where a line says
+-- both plainly (`hl.bind(mainMod .. " + left", hl.dsp.focus({ … }))`):
+-- hyprctl tells a call's name and not what it was given. A key made in a
+-- loop is not read.
+local config_file = g.file { path = config_path }
+local calls = g.computed(function(): { [string]: string }
+    local out, words = {}, {} :: { [string]: string }
+    local function spelled(expression: string): string?
+        local said = ""
+        for part in string.gmatch(expression .. "..", "%s*(.-)%s*%.%.") do
+            local text = string.match(part, "^\"([^\"]*)\"$") or words[part]
+            if not text then return nil end
+            said ..= text
+        end
+        return said
+    end
+    for line in string.gmatch((config_file.text or "") .. "\n", "(.-)\n") do
+        local name, value = string.match(line, "^%s*local%s+([%w_]+)%s*=%s*\"([^\"]*)\"")
+        if name then words[name] = value end
+        local keys, call = string.match(line, "^[^%-]-hl%.bind%(%s*(.-)%s*,%s*(hl%.dsp%..+%))%s*%)")
+        if not keys then keys, call = string.match(line, "^[^%-]-hl%.bind%(%s*(.-)%s*,%s*(hl%.dsp%..-%))%s*,") end
+        local key = if keys then spelled(keys) else nil
+        if key and call then out[kdl.normalize(from_hyprland(key))] = call end
+    end
+    return out
+end)
+
 local held = g.signal({} :: { any })
 local reading = false
 local function read_held()
@@ -163,6 +204,8 @@ local function read_held()
                         norm = kdl.normalize(key),
                         shadowed = false,
                         fixed = true,
+                        what = what,
+                        titled = if (b.description or "") ~= "" then b.description else nil,
                     })
                 end
             end
@@ -181,7 +224,20 @@ local binds = g.computed(function(): { any }
     local found = {}
     -- Bioma's binds are in Hyprland's list too: once, as Bioma's.
     for _, b in held.value do
-        if not taken[b.norm] then table.insert(found, b) end
+        if not taken[b.norm] then
+            local mark = table.clone(b)
+            local call = calls.value[b.norm]
+            -- Taken off its key, a call can still be bound here; a bind not
+            -- read whole is only named.
+            if call and not string.find(call, "exec_cmd", 1, true) then
+                mark.does = M.named(call)
+                mark.raw = M.raw_of(M.calling(call), b.what)
+                mark.call = call
+            else
+                mark.does = b.what .. " (" .. b.norm .. ")"
+            end
+            table.insert(found, mark)
+        end
     end
     for _, b in mine do table.insert(found, table.clone(b)) end
     local last = {}
@@ -194,7 +250,7 @@ function M.count(): number return #binds.value end
 
 -- Every bind of a combination, in the order they are read (the last is the
 -- one that answers), but the one being edited.
-local function takers(key: string, except: string?): { any }
+function M.takers(key: string, except: string?): { any }
     local norm = kdl.normalize(key)
     local out = {}
     for _, b in binds.value do
@@ -203,7 +259,7 @@ local function takers(key: string, except: string?): { any }
     return out
 end
 function M.owner(key: string, except: string?): any
-    local list = takers(key, except)
+    local list = M.takers(key, except)
     return list[#list]
 end
 
@@ -272,14 +328,30 @@ end
 ]]
 
 -- Only commands: Hyprland's other actions are Lua calls, not words.
-local function added(text: string, key: string, action: { name: string, args: { string } }, title: string): string?
-    if action.name ~= "spawn" then
+-- One of Hyprland's own actions, as a command.
+function M.calling(call: string): any
+    return { name = "spawn", args = { "hyprctl", "dispatch", call } }
+end
+-- What follows the keys in a `bind(…)` line.
+function M.raw_of(action: any, title: string): string?
+    if action.raw then return action.raw end
+    if action.name == "spawn-sh" then return string.format(", %q", action.args[1]) .. (if title ~= "" then string.format(", { description = %q })", title) else ")") end
+    if action.name ~= "spawn" then return nil end
+    return string.format(", %q", spawn.command_line(action.args)) .. (if title ~= "" then string.format(", { description = %q })", title) else ")")
+end
+function M.does_of(raw: string): string
+    local command = string.match(raw, "^%s*,%s*(.-)%s*,%s*{") or string.match(raw, "^%s*,%s*(.-)%s*%)%s*$")
+    return M.named(command or raw)
+end
+
+local function added(text: string, key: string, action: any, title: string): string?
+    local raw = M.raw_of(action, title)
+    if not raw then
         refused.value = "Hyprland binds only commands here."
         return nil
     end
     if string.sub(text, -1) ~= "\n" then text ..= "\n" end
-    local options = if title ~= "" then string.format(", { description = %q }", title) else ""
-    return text .. string.format("bind(%q, %q%s)\n", to_hyprland(key), spawn.command_line(action.args), options)
+    return text .. string.format("bind(%q", to_hyprland(key)) .. raw .. "\n"
 end
 function M.add(key: string, action: { name: string, args: { string } }, title: string)
     local text = added(file.text or HEAD, key, action, title)
@@ -291,7 +363,7 @@ end
 -- end back, so that each edit finds its place.
 function M.replace(key: string, bind: any?, new: any?)
     local edits = if bind then { bind } else {}
-    for _, b in takers(key, if bind then bind.id else nil) do
+    for _, b in M.takers(key, if bind then bind.id else nil) do
         if not b.fixed then table.insert(edits, b) end
     end
     table.sort(edits, function(a: any, b: any) return a.line_start > b.line_start end)

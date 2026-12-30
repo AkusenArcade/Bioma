@@ -2,27 +2,39 @@
 -- Settings → Keybinds (cells/settings/SettingsKeybinds.qml at 11bb81e):
 -- the keys, added, edited and removed.
 --
--- Every bind the compositor reads, one row each, in the order it reads
--- them: what the bind does and the keys that do it, as keycaps
--- (services/keybinds.luau speaks niri's, Hyprland's or Umbriel's files). A
--- bind it reads but Bioma cannot rewrite (Hyprland's own, in its Lua) is
--- listed without the pencil and the trash. A combination is
--- recorded by pressing it, not by typing it: the pencil turns the keycaps
--- into a field that listens, and the next key pressed with its modifiers is
--- the new combination, written as soon as it is pressed. So is a mouse button
--- or a step of the wheel, anywhere on the page, while a modifier is held:
--- without one the mouse is only the hand on the page. While the field
--- listens the compositor's own shortcuts stand aside, or pressing a combination that
--- is taken would do what it is taken for. A taken combination is refused
--- where it was pressed, saying by what, with REPLACE beside it: pressed, the
--- combination changes hands, and what had it is left without. Escape leaves
--- the bind as it was, and the cross that replaces the pencil removes it.
+-- Four lists in one well: the essentials, what a person has to know to move
+-- about; the favourites, starred by hand on any row; the functions without
+-- keys, when there are any; and every bind the compositor reads, in the
+-- order it reads them (services/keybinds_rows.luau). A row is what the bind
+-- does and the keys that do it, as keycaps (services/keybinds.luau speaks
+-- each compositor's files). A bind it reads but Bioma cannot rewrite
+-- (Hyprland's own, in its Lua) is listed without the pencil and the trash.
+-- A search looks through all of them at once.
+--
+-- A combination is recorded by pressing it, not by typing it: the pencil
+-- turns the keycaps into a field that listens, and the next key pressed with
+-- its modifiers is the new combination, written as soon as it is pressed. So
+-- is a mouse button or a step of the wheel, anywhere on the page, while a
+-- modifier is held: without one the mouse is only the hand on the page.
+-- While the field listens the compositor's own shortcuts stand aside, or
+-- pressing a combination that is taken would do what it is taken for. A
+-- taken combination is refused where it was pressed: the field and the foot
+-- say what has it and what it would be left with, its row turns to the
+-- alert colour (a press on the foot goes there), and REPLACE gives the
+-- combination all the same. Escape leaves the bind as it was.
+--
+-- A function never goes with its keys (Akusen, 2026-12-30): one that loses
+-- its only combination, taken by another or removed here, stays, saying
+-- which keys it had and what has them now, until it is given others or
+-- removed in its turn. One that has another combination keeps that alone.
 --
 -- A new shortcut starts from what it does: the dashed chip opens a picker
 -- on a thread (the cells first, then the compositor's own actions, then the
--- applications it spawns, and last whatever was typed, as a command),
--- and what is chosen arrives at the end of the list already listening for
--- its keys.
+-- applications it spawns, and last whatever was typed, as a command). What
+-- is chosen is there at once, without keys and listening for them: Escape
+-- leaves it so, to be given keys later. The star on a choice puts it among
+-- the favourites and leaves the picker open, to make a list of functions
+-- first and find them keys after.
 local g = require("@genoma")
 local colour = require("core/colour")
 local metrics_mod = require("core/metrics")
@@ -34,6 +46,7 @@ local hint_mod = require("components/hint")
 local field_mod = require("components/field")
 local thread_mod = require("components/thread")
 local keybinds = require("services/keybinds")
+local functions = require("services/keybinds_rows")
 local compositor = require("services/compositor")
 local apps = require("core/apps")
 local registry = require("cells/registry")
@@ -95,18 +108,19 @@ function M.new(t: { [string]: any }): any
     local function footer_height(): number return 44 * f() end
     local function slot_width(): number return 28 * f() end
     local function header_row(): number return 26 * f() end
+    local function heading_height(): number return 32 * f() end
 
     -- ---- What is being done ------------------------------------------------
 
-    -- The bind whose keys are being recorded, by id; or "new" for the one
-    -- being added, whose action is in `adding`.
+    -- The row whose keys are being recorded, by id; "new" for a function
+    -- that has keys already and is being given more, kept in `adding`.
     local recording = g.signal("")
     local adding = g.signal(nil :: any)
     -- What the field has heard so far: the modifiers held now, and the last
     -- combination refused, with what it belongs to.
     local held = g.signal({} :: { string })
     local refused = g.signal("")
-    local refused_by = g.signal("")
+    local refused_by = g.signal(nil :: any)
     local picking = g.signal(false)
     local searching = g.signal(false)
     local hovered_file = g.signal("")
@@ -142,39 +156,94 @@ function M.new(t: { [string]: any }): any
         end
         return out
     end)
+    -- The rows that answer the search, the ones without keys before the rest.
     local found = g.computed(function(): { any }
-        local list = keybinds.binds()
-        local ws = words.value
-        if #ws == 0 then return list end
+        local lists, ws = functions.rows(), words.value
+        if #ws == 0 then return {} end
+        local list, seen = {}, {} :: { [string]: boolean }
+        for _, section in { "essentials", "favourites", "unbound" } do
+            for _, r in lists[section] do
+                if not r.bind and not seen[r.does] then
+                    seen[r.does] = true
+                    table.insert(list, r)
+                end
+            end
+        end
+        for _, r in lists.all do table.insert(list, r) end
         local names: { [string]: boolean } = {}
-        for _, b in list do for _, c in b.caps do names[string.lower(c)] = true end end
+        for _, r in list do for _, c in r.caps do names[string.lower(c)] = true end end
         local combination = true
         for _, w in ws do if not names[w] then combination = false end end
         local out = {}
-        for _, b in list do
+        for _, r in list do
             local caps = {}
-            for _, c in b.caps do table.insert(caps, string.lower(c)) end
-            local label = string.lower(b.label)
+            for _, c in r.caps do table.insert(caps, string.lower(c)) end
+            local label = string.lower(r.label .. " " .. (if r.bind then r.bind.label else ""))
             local ok = true
             for _, w in ws do
                 local in_caps = table.find(caps, w) ~= nil
                 if combination then ok = ok and in_caps
                 else ok = ok and (in_caps or string.find(label, w, 1, true) ~= nil) end
             end
-            if ok then table.insert(out, b) end
+            if ok then table.insert(out, r) end
         end
         return out
     end)
+    -- What the well shows: the headings (and the line that says how to have
+    -- favourites) between the rows, or a search's rows alone.
     local rows = g.computed(function(): { any }
-        local out = table.clone(found.value)
+        local out = {}
         local a = adding.value
-        if a then table.insert(out, { id = "new", label = a.label, caps = {}, file = keybinds.main, shadowed = false }) end
+        if a then
+            table.insert(out, { id = "new", section = "all", does = a.does, label = a.label, caps = {}, shadowed = false, fixed = false, file = "", kept = a })
+        end
+        if #words.value > 0 then
+            for _, r in found.value do table.insert(out, r) end
+            return out
+        end
+        local lists = functions.rows()
+        local all = out
+        out = {}
+        local function section(heading: string, list: { any }, note: string?)
+            if #list == 0 and not note then return end
+            table.insert(out, { id = "heading " .. heading, heading = heading })
+            if #list == 0 then table.insert(out, { id = "note " .. heading, note = note }) end
+            for _, r in list do table.insert(out, r) end
+        end
+        for _, r in lists.all do table.insert(all, r) end
+        if #all == 0 then return {} end
+        section("ESSENTIALS", lists.essentials)
+        section("FAVOURITES", lists.favourites, "The star on a row keeps it here")
+        section("WITHOUT KEYS", lists.unbound)
+        section("EVERY SHORTCUT", all)
         return out
     end)
+    local function height_of(r: any): number return if r.heading then heading_height() else list_row() end
+    local scroll_offset = g.signal(0)
+    local function content_height(): number
+        local h = 0
+        for _, r in rows.value do h += height_of(r) end
+        return h
+    end
+    local function well_height(): number return t.height() - footer_height() - m().field_height - 10 * f() end
+    local function max_offset(): number return math.max(0, content_height() - (well_height() - 12 * f())) end
+    -- The first row that is so, brought into the middle of the well.
+    local function reveal(is: (any) -> boolean)
+        g.untracked(function()
+            local y = 0
+            for _, r in rows.value do
+                if is(r) then
+                    scroll_offset.value = math.clamp(y - (well_height() - list_row()) / 2, 0, max_offset())
+                    return
+                end
+                y += height_of(r)
+            end
+        end)
+    end
 
-    local function bind_of(id: string): any
-        for _, b in g.untracked(keybinds.binds) do
-            if b.id == id then return b end
+    local function row_of(id: string): any
+        for _, r in g.untracked(function() return rows.value end) do
+            if r.id == id then return r end
         end
         return nil
     end
@@ -183,57 +252,72 @@ function M.new(t: { [string]: any }): any
         adding.value = nil
         held.value = {}
         refused.value = ""
-        refused_by.value = ""
+        refused_by.value = nil
     end
     local function listen(id: string)
         searching.value = false
         recording.value = id
         held.value = {}
         refused.value = ""
-        refused_by.value = ""
+        refused_by.value = nil
     end
-    local function edit(b: any)
+    local function edit(r: any)
         picking.value = false
         adding.value = nil
-        listen(b.id)
+        listen(r.id)
     end
-    local function drop(id: string)
-        local b = bind_of(id)
+    -- A bind loses its keys and leaves its function; a function without
+    -- keys goes.
+    local function drop(r: any)
         stop()
-        if b then keybinds.remove(b) end
+        if r.bind then
+            functions.losing({ r.bind })
+            keybinds.remove(r.bind)
+        elseif r.id ~= "new" and not r.essential then
+            functions.forget(r.does)
+        end
     end
 
     -- The combination refused, given all the same: what had it loses it.
     local function replace()
         local combination = g.untracked(function() return refused.value end)
-        local which = g.untracked(function() return recording.value end)
-        if combination == "" or g.untracked(keybinds.busy) then return end
-        if which == "new" then
-            keybinds.replace(combination, nil, g.untracked(function() return adding.value end))
+        local r = row_of(g.untracked(function() return recording.value end))
+        if combination == "" or not r or g.untracked(keybinds.busy) then return end
+        functions.losing(g.untracked(function() return keybinds.takers(combination, if r.bind then r.bind.id else nil) end))
+        if r.bind then
+            keybinds.replace(combination, r.bind, nil)
         else
-            local b = bind_of(which)
-            if b then keybinds.replace(combination, b, nil) end
+            keybinds.replace(combination, nil, { action = { raw = r.kept.raw }, title = r.kept.title })
         end
         stop()
+    end
+
+    -- What the one that has the refused combination would be left with.
+    local function left_with(): string
+        local loser = refused_by.value
+        if not loser then return "" end
+        for _, b in keybinds.binds() do
+            if b.does == loser.does and b.norm ~= loser.norm and not b.shadowed then return "keeps " .. table.concat(b.caps, " ") end
+        end
+        return "is left without keys"
     end
 
     -- A combination heard in full: refused if it is taken by anything but
     -- the bind being edited, and written otherwise.
     local function heard(combination: string)
-        local which = g.untracked(function() return recording.value end)
-        local taken = keybinds.owner(combination, if which == "new" then nil else which)
+        local r = row_of(g.untracked(function() return recording.value end))
+        if not r then return end
+        local taken = g.untracked(function() return keybinds.owner(combination, if r.bind then r.bind.id else nil) end)
         if taken then
+            refused_by.value = taken
             refused.value = combination
-            refused_by.value = taken.label
             held.value = {}
             return
         end
-        if which == "new" then
-            local a = g.untracked(function() return adding.value end)
-            keybinds.add(combination, a.action, a.title)
+        if r.bind then
+            keybinds.rekey(r.bind, combination)
         else
-            local b = bind_of(which)
-            if b then keybinds.rekey(b, combination) end
+            keybinds.add(combination, { raw = r.kept.raw }, r.kept.title)
         end
         stop()
     end
@@ -359,18 +443,47 @@ function M.new(t: { [string]: any }): any
         end
         return out
     end)
+    -- The function just chosen, until its row is there to listen.
+    local wanted = ""
     local function pick(on: boolean)
         stop()
+        wanted = ""
         searching.value = false
         picking.value = on
         if not on then return end
         keybinds.ask_actions()
         filter.set("")
     end
+    -- Where a function without keys is listed: its own list, or the
+    -- essentials or the favourites it is one of.
+    local function find_wanted()
+        if wanted == "" then return end
+        for _, r in g.untracked(function() return rows.value end) do
+            if r.does == wanted and not r.bind and not r.heading then
+                wanted = ""
+                listen(r.id)
+                reveal(function(o: any) return o.id == r.id end)
+                return
+            end
+        end
+    end
+    g.watch(function() return rows.value end, find_wanted)
     local function choose(choice: any)
+        local k = functions.new(choice)
+        if not k then return end
         picking.value = false
-        adding.value = choice
-        listen("new")
+        search.set("")
+        local has = false
+        for _, b in g.untracked(keybinds.binds) do if b.does == k.does then has = true end end
+        if has then
+            adding.value = k
+            listen("new")
+            reveal(function(r: any) return r.id == "new" end)
+        else
+            wanted = k.does
+            functions.keep(k)
+            find_wanted()
+        end
     end
 
     -- ---- The keys ----------------------------------------------------------------
@@ -444,13 +557,78 @@ function M.new(t: { [string]: any }): any
         }
     end
 
+    -- A star: in the primary once it is one, faint until the hand is near.
+    local function star(on: () -> boolean, near: () -> boolean, press: () -> ()): any
+        local over = g.signal(false)
+        return g.box {
+            role = "button",
+            name = "Favourite",
+            width = function() return 22 * f() end,
+            height = list_row,
+            align = "center",
+            justify = "center",
+            on_hover = function(h: boolean) over.value = h end,
+            on_click = press,
+            opacity = function() return if on() or over.value or near() then 1 else theme.tool_rest end,
+            transition = { opacity = "fade" },
+            g.icon {
+                width = function() return 13 * f() end,
+                height = function() return 13 * f() end,
+                icon = function() return if on() then "star-filled" else "star" end,
+                color = function() return if on() then theme.primary() elseif over.value then theme.text() else theme.text_faint() end,
+            },
+            hint_mod.new {
+                text = function() return if on() then "Unstar" else "Favourite" end,
+                over = function() return over.value end,
+                factor = f,
+            },
+        }
+    end
+
     local function row(r: () -> any): any
+        local first = g.untracked(r)
+        if first.heading then
+            return g.box {
+                width = function() return width() - 24 * f() end,
+                height = heading_height,
+                direction = "row",
+                align = "center",
+                padding_left = function() return 10 * f() end,
+                on_wheel = wheeled,
+                meta(first.heading, theme.text_faint),
+            }
+        end
+        if first.note then
+            return g.box {
+                width = function() return width() - 24 * f() end,
+                height = list_row,
+                align = "center",
+                direction = "row",
+                padding_left = function() return 10 * f() end,
+                on_wheel = wheeled,
+                g.text {
+                    text = first.note,
+                    color = theme.text_faint,
+                    font = typography.expressive,
+                    size = function() return m().font_secondary end,
+                },
+            }
+        end
         local hovered = g.signal(false)
         local slot_hovered = g.signal(false)
         local replace_hovered = g.signal(false)
         local function live(): boolean return recording.value == r().id end
-        local function is_new(): boolean return r().id == "new" end
-        local function refusing(): boolean return refused.value ~= "" and #held.value == 0 end
+        local function empty(): boolean return r().bind == nil end
+        local function removable(): boolean 
+            if empty() then return not r().essential and r().id ~= "new" end
+            return not r().fixed
+        end
+        -- It would lose the combination being given to another.
+        local function losing(): boolean
+            local loser = refused_by.value
+            return loser ~= nil and not empty() and r().bind.id == loser.id
+        end
+        local function refusing(): boolean return refused.value ~= "" and refused_by.value ~= nil and #held.value == 0 end
         return g.box {
             width = function() return width() - 24 * f() end,
             height = list_row,
@@ -462,16 +640,20 @@ function M.new(t: { [string]: any }): any
             on_wheel = wheeled,
             on_hover = function(on: boolean)
                 hovered.value = on
-                if on then hovered_file.value = g.untracked(r).file
+                if on then hovered_file.value = g.untracked(r).file or ""
                 elseif g.untracked(function() return hovered_file.value end) == g.untracked(r).file then hovered_file.value = "" end
             end,
             g.text {
                 text = function() return r().label end,
                 -- Overridden by a bind read later: there, and faint.
-                color = function() return if r().shadowed then theme.text_faint() else theme.text() end,
+                color = function()
+                    if losing() then return theme.alert() end
+                    return if r().shadowed or empty() then theme.text_faint() else theme.text()
+                end,
+                transition = { color = "colour" },
                 font = typography.expressive,
                 size = function() return m().font_secondary end,
-                max_width = function() return width() * 0.45 end,
+                max_width = function() return width() * (if empty() then 0.36 else 0.42) end,
             },
             g.box { grow = 1 },
             -- The keys, as keycaps.
@@ -486,6 +668,22 @@ function M.new(t: { [string]: any }): any
                 end,
                 key = function(c: any) return c.i .. c.c end,
                 row = function(c: () -> any) return p.keycap(function() return c().c end, function() return r().shadowed end) end,
+            },
+            -- Without keys: which it had, and what has them now.
+            g.text {
+                present = function() return empty() and not live() end,
+                text = function()
+                    local was = r().was
+                    if not was then return "NO KEYS" end
+                    local said = "WAS " .. table.concat(keybinds.keycaps(was), " ")
+                    local now = keybinds.owner(was)
+                    return if now then said .. " · NOW " .. functions.name_of(now) else said
+                end,
+                color = theme.text_faint,
+                font = typography.technical,
+                size = function() return m().font_meta end,
+                tracking = typography.label_tracking,
+                max_width = function() return width() * 0.38 end,
             },
             -- Listening: the keycaps become a field.
             g.capsule {
@@ -528,7 +726,7 @@ function M.new(t: { [string]: any }): any
                     g.text {
                         text = function()
                             if refusing() then
-                                return table.concat(keybinds.keycaps(refused.value), " ") .. " is already " .. refused_by.value
+                                return "Taken by " .. functions.name_of(refused_by.value)
                             end
                             return "Press a combination…"
                         end,
@@ -573,12 +771,28 @@ function M.new(t: { [string]: any }): any
             -- cross a listening field shows was the only way to remove a
             -- bind, and nobody looks for a removal behind a pencil
             -- (Akusen, 2026-11-03). It asks before it removes.
+            -- On a bind it takes the keys and leaves the row; on a row without
+            -- keys it takes the row.
             g.box {
-                present = function() return not live() and not is_new() and not r().fixed end,
+                present = function() return not live() and removable() and not empty() end,
                 p.remove(function()
                     if g.untracked(function() return picking.value end) or g.untracked(keybinds.busy) then return end
-                    drop(g.untracked(r).id)
-                end, function() return hovered.value end, "REMOVE?"),
+                    drop(g.untracked(r))
+                end, function() return hovered.value end, "REMOVE KEYS?"),
+            },
+            g.box {
+                present = function() return not live() and removable() and empty() end,
+                p.remove(function()
+                    if g.untracked(function() return picking.value end) then return end
+                    drop(g.untracked(r))
+                end, function() return hovered.value end, "REMOVE ROW?"),
+            },
+            g.box {
+                present = function() return not live() and r().id ~= "new" end,
+                star(function() return functions.is_favourite(r().does) end, function() return hovered.value end, function()
+                    if swallowed or g.untracked(function() return picking.value end) then return end
+                    functions.star(g.untracked(r).kept)
+                end),
             },
             -- The pencil, or (listening) the cross that removes it.
             g.box {
@@ -594,8 +808,8 @@ function M.new(t: { [string]: any }): any
                     if g.untracked(function() return picking.value end) or g.untracked(keybinds.busy) then return end
                     if g.untracked(r).fixed then return end
                     if not g.untracked(live) then edit(g.untracked(r))
-                    elseif g.untracked(is_new) then stop()
-                    else drop(g.untracked(r).id) end
+                    elseif not g.untracked(removable) then stop()
+                    else drop(g.untracked(r)) end
                 end,
                 g.icon {
                     present = function() return not r().fixed end,
@@ -608,7 +822,8 @@ function M.new(t: { [string]: any }): any
                     end,
                 },
                 hint_mod.new {
-                    text = function() return if live() then (if is_new() then "Cancel" else "Remove") else "Edit" end,
+                    text = function() return if live() then (if not removable() then "Cancel" else "Remove")
+                            else "Edit" end,
                     over = function() return slot_hovered.value and not r().fixed end,
                     factor = f,
                 },
@@ -617,15 +832,6 @@ function M.new(t: { [string]: any }): any
     end
 
     -- ---- The list, in a well, scrolling --------------------------------------------
-
-    local function well_height(): number return t.height() - footer_height() - m().field_height - 10 * f() end
-    local scroll_offset = g.signal(0)
-    local function content_height(): number return #rows.value * list_row() end
-    local function max_offset(): number return math.max(0, content_height() - (well_height() - 12 * f())) end
-    g.watch(function() return #rows.value end, function()
-        -- The row being added is at the end, and it has to be seen.
-        if g.untracked(function() return adding.value end) then scroll_offset.value = g.untracked(max_offset) end
-    end)
 
     local list_well = g.capsule {
         width = width,
@@ -760,6 +966,7 @@ function M.new(t: { [string]: any }): any
                 meta(function() return item().heading end, theme.text_faint),
             }
         end
+        local kept = functions.new(g.untracked(item).choice)
         return g.box {
             role = "button",
             width = function() return picker_width() - 12 * f() end,
@@ -769,13 +976,18 @@ function M.new(t: { [string]: any }): any
             padding_left = function() return 8 * f() end,
             on_hover = function(on: boolean) hovered.value = on end,
             on_click = function() choose(g.untracked(item).choice) end,
+            padding_right = function() return 4 * f() end,
             g.text {
                 text = function() return item().choice.label end,
                 color = function() return if hovered.value then theme.primary() else theme.text() end,
                 font = typography.expressive,
                 size = function() return m().font_secondary end,
-                max_width = function() return picker_width() - 28 * f() end,
+                max_width = function() return picker_width() - 52 * f() end,
             },
+            g.box { grow = 1 },
+            if kept then star(function() return functions.is_favourite(kept.does) end, function() return hovered.value end, function()
+                functions.star(kept)
+            end) else nil,
         }
     end
 
@@ -787,7 +999,7 @@ function M.new(t: { [string]: any }): any
         present = function() return picking.value end,
         offset_x = function() return adder_width() + m().gap end,
         -- It grows up from the chip it hangs from, as far as the page goes.
-        offset_y = function() return footer_height() / 2 + chip_height() / 2 - picker_height() end,
+        offset_y = function() return chip_height() - picker_height() end,
         width = picker_width,
         height = picker_height,
         radius = function() return metrics_mod.inner_radius(m().radius_panel, 6 * f()) end,
@@ -876,16 +1088,22 @@ function M.new(t: { [string]: any }): any
         g.box {
             grow = 1,
             justify = "end",
+            role = "button",
+            name = "Show what has the combination",
+            on_click = function()
+                local loser = g.untracked(function() return refused_by.value end)
+                if loser and not swallowed then reveal(function(r: any) return r.section == "all" and r.bind ~= nil and r.bind.id == loser.id end) end
+            end,
             g.text {
                 text = function()
                     if keybinds.error() ~= "" then return keybinds.error() end
-                    if listening() and refused.value ~= "" then return "Replace takes it from " .. refused_by.value end
+                    if listening() and refused.value ~= "" and refused_by.value then return functions.name_of(refused_by.value) .. " " .. left_with() .. " · show it" end
                     if listening() then return "Keys, or the mouse with a modifier · Esc leaves it" end
-                    if picking.value then return "Enter takes the first" end
+                    if picking.value then return "Enter takes the first · the star keeps it" end
                     if hovered_file.value ~= "" then return short_path(hovered_file.value) end
                     return keybinds.where
                 end,
-                color = function() return if keybinds.error() ~= "" then theme.alert() else theme.text_faint() end,
+                color = function() return if keybinds.error() ~= "" or refused_by.value then theme.alert() else theme.text_faint() end,
                 font = typography.technical,
                 size = function() return m().font_meta end,
                 tracking = typography.label_tracking,

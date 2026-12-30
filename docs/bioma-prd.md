@@ -959,7 +959,15 @@ screenshots, OCR and recording. The Utility cell reads both.
     percentages, which cells each contains and in what order
   - per-cell settings where available, including visibility conditions
   - visual monitor management with relative positioning and snap
-  - keybinds
+  - keybinds: on top the essentials (columns, workspaces, overview, closing,
+    launcher), then the favourites, starred by hand on any row, then the
+    functions without keys, then every shortcut (2026-12-30). A function
+    never goes with its keys: one that loses its only combination, taken by
+    another or removed, stays as a row that says which it had and what has it
+    now; one that has another keeps that alone. A new one can be added
+    without keys. Taking a combination says first what would lose it. What
+    has no keys is kept in the override (`keybinds.<compositor>`), since a
+    compositor's file cannot hold it. Hyprland has no overview to list
   - niri's own settings, written into niri's files in place (added 2026-10-23):
     gaps, focus ring width, focus following the pointer, named workspaces,
     startup entries, and per-application window rules for opacity, opening
