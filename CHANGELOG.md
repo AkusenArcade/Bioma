@@ -5,6 +5,20 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.121 — 2026-12-30
+
+**Update:** `yay -Syu`.
+
+### New
+- **The batteries of Bluetooth devices.** In the connectivity panel, a connected device that tells its battery has the percentage in place of "Connected". At 20% or less, and not charging, its glyph (headphones, pad, mouse, keyboard, phone) joins the closed cell in the alert colour, lit as far as the charge goes, and stays until the device is charged or disconnected.
+
+### Fixed
+- **The Window button of the utility cell takes the window.** On Stroma it took nothing: neither a file nor the clipboard.
+- **Less drawn at rest:** in the closed vitals cell the memory's wave and the graphics card's orbit keep to 30 frames a second. Open, nothing changes.
+
+### Alongside
+- **Genoma 0.1.61 and Stroma 0.1.0-beta.31** no longer let memory grow for as long as the session lasts, in X11 games above all.
+
 ## 1.0.0-beta.120 — 2026-12-28
 
 **Update:** `yay -Syu`. This release needs Genoma 0.1.60.
