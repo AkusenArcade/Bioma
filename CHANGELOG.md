@@ -5,6 +5,17 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.123 — 2026-12-30
+
+**Update:** `yay -Syu`.
+
+### New
+- **Bioma speaks to a screen reader.** With Orca every button says what it does and to what, switches and sliders say what they set and how they stand, and the closed cells say what they show: the time, the window's title, the track, the volume, the network. In the launcher the arrows are followed row by row, and a notification is read as it comes.
+- On Stroma, Orca's own key commands and the echo of what you type do not work yet: the compositor has to pass it the keys, which comes later.
+
+### Alongside
+- **Genoma 0.1.63**: the accessibility this is built on. This version of Bioma needs it.
+
 ## 1.0.0-beta.122 — 2026-12-30
 
 **Update:** `yay -Syu`.
