@@ -769,6 +769,15 @@ longer than 20 ms, by file and line.
 `scripts/ipc <target> <function> …` reaches the running shell from outside,
 as the keybinds do: `scripts/ipc cell toggle vitals`.
 
+### If it crashes
+
+Bioma, its lock screen and Stroma leave a report when a fault ends them, in
+`~/.local/state/genoma/crashes`: where in the code it happened, the last log
+lines, the graphics card. The next time Bioma starts, a notification says there
+is one and opens it. It is sent nowhere: read it, then attach it to an
+[issue](https://github.com/AkusenArcade/Bioma/issues). `genoma crash` prints
+the last one in a terminal.
+
 ## The Quickshell version
 
 Until 1.0.0-beta.61 Bioma ran on Quickshell. That version is no longer in

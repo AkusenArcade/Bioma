@@ -371,6 +371,7 @@ require("services/osd").start()
 require("services/niri_settings").start()
 require("services/upgrade").start()
 require("services/updates").start()
+require("services/crashes").start()
 -- Pairing questions (services/bluetooth.luau): asked with the
 -- connectivity cell closed — a device pairing on its own side — they open it.
 do

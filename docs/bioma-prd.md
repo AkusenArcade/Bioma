@@ -924,6 +924,11 @@ screenshots, OCR and recording. The Utility cell reads both.
 - **Open**: do-not-disturb — wanted or not, and if so, does the toggle live in the
   history or in settings?
 
+- **After a crash (added 2026-12-30).** Bioma or Stroma ended by a fault leaves a
+  report in `$XDG_STATE_HOME/genoma/crashes` (Genoma's crash reports). At the next
+  start a notification says so, once a report, with the buttons to read it and to
+  open its folder. Bioma sends it nowhere.
+
 ### 9.11 Connectivity
 
 - **Contracted.** One icon **per active connection** — ethernet, Wi-Fi,
