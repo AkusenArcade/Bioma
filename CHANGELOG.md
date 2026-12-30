@@ -5,6 +5,20 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.126 — 2026-12-30
+
+**Update:** `yay -Syu`.
+
+### New
+- **Nearby: a device that asks for a PIN.** The cell opens and asks you for it, instead of failing. A wrong one is asked for again, and REMEMBER keeps the right one for the next time. PINs stay in a file only you can read, outside Bioma's settings.
+- **Nearby's options.** In Settings, Cells, OPTIONS on the Nearby devices row: the name the others see, the port, and the PINs kept, to forget them. Another port has to be opened in the firewall too.
+
+### Fixed
+- **Taking away an organism.** REMOVE? stays while the pointer moves over it; it went back to the name unless the pointer kept still on the cross. A calendar's FORGET? no longer narrows away from the pointer.
+
+### Alongside
+- **Genoma 0.1.66**: LocalSend's PINs. This version of Bioma needs it.
+
 ## 1.0.0-beta.125 — 2026-12-30
 
 **Update:** `yay -Syu`.
