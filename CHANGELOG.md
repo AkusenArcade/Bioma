@@ -5,6 +5,25 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.122 — 2026-12-30
+
+**Update:** `yay -Syu`.
+
+### New
+- **The Keybinds page starts from what you need.** On top the essentials of your compositor, as a cheat sheet: moving between columns and workspaces, the overview, closing a window, the launcher. Under them your favourites: the star on any row puts it there.
+- **A function never goes with its keys.** When a new shortcut takes a combination, the page says first what would lose it. A function left with none stays in a list of its own, with the keys it had and what has them now, ready for others. A new one can be added without keys too.
+- **Do not disturb by itself**, in Settings, Modes: while a game has the focus, and while the screen is shared or recorded. Notifications wait and come afterwards; critical ones still come. Both are off until you turn them on.
+- **On Stroma, a switch for the pointer going with the focus:** whether it moves to the middle of a window reached from the keyboard, the dock or the switcher. On, as it was.
+- **After a crash of Bioma or Stroma**, the next start says there is a report and opens it. It stays on your computer: nothing is sent. It needs Genoma 0.1.62 and Stroma 0.1.0-beta.32.
+
+### Fixed
+- In performance mode the memory's wave in the vitals cell stands still like the rest.
+- The welcome no longer says the keys are niri's on the other compositors.
+
+### Alongside
+- **Genoma 0.1.62**: a video played in Fitocromo or Rizoma takes less of the graphics card, and one moved while paused shows the right frame.
+- **Stroma 0.1.0-beta.32**: the first letter typed by a program keeps its Shift.
+
 ## 1.0.0-beta.121 — 2026-12-30
 
 **Update:** `yay -Syu`.
