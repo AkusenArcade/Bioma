@@ -74,6 +74,12 @@ local SETTINGS: { [string]: any } = {
             to = function(v: boolean) return if v then "sloppy" else "off" end },
         stroma = { key = "input.focus-follows-mouse" },
     },
+    -- Stroma's own: the pointer brought to the middle of a window focused
+    -- from the keyboard, the dock or the switcher. On unless told.
+    warp = {
+        kind = "bool", default = true,
+        stroma = { key = "input.warp" },
+    },
     -- Stroma's own: the programs of the last session started again, each
     -- window back in its place (crate::restore).
     restore = {

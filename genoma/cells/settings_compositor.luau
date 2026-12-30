@@ -134,6 +134,18 @@ function M.new(t: { [string]: any }): any
         end),
     })
 
+    -- Off while the focus follows the pointer, the pointer is left over
+    -- another window, which takes the focus back at the next move: said.
+    local warp = section("POINTER GOES WITH THE FOCUS", toggle("warp"), {
+        line(function()
+            return (if on("warp")
+                then "The pointer moves to the middle of a window reached from the keyboard, the dock or the switcher. "
+                elseif on("follows")
+                then "The pointer stays where it is. The focus follows it, so moving it over another window takes the focus from the one just reached. "
+                else "The pointer stays where it is when a window is reached from the keyboard, the dock or the switcher. ") .. written("warp")
+        end),
+    }, function() return settings.supports("warp") end)
+
     -- The four corners, standing where they are: Umbriel's on every
     -- monitor at once; Stroma's the same on every monitor or, with "same on
     -- every monitor" off (one switch for the desktop), each monitor its own
@@ -1561,7 +1573,7 @@ function M.new(t: { [string]: any }): any
     }, function() return settings.name == "stroma" end)
 
     settings.look()
-    return p.column { p.search_bar(), error_line, gaps, border, follows, layout, zones, hot_corners, restore, softened, shown_keys, starting.startup, starting.services, numlock, mouse, touchpad, title_bars, streaming, opacity, workspaces, rules, tissues, allowed }
+    return p.column { p.search_bar(), error_line, gaps, border, follows, warp, layout, zones, hot_corners, restore, softened, shown_keys, starting.startup, starting.services, numlock, mouse, touchpad, title_bars, streaming, opacity, workspaces, rules, tissues, allowed }
 end
 
 return M

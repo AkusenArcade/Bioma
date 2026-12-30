@@ -8,6 +8,7 @@ return {
     ["BORDER"] = "frame outline colour color width active inactive focus",
     ["FOCUS RING"] = "border frame outline colour color width active inactive gradient",
     ["FOCUS FOLLOWS THE POINTER"] = "mouse hover cursor focus",
+    ["POINTER GOES WITH THE FOCUS"] = "warp mouse cursor jump centre center middle dock keyboard switcher",
     ["CENTRE A LONE WINDOW"] = "center middle single column",
     ["HOT CORNERS"] = "corner overview screen edge pointer",
     ["RESTORE THE SESSION"] = "reopen windows programs applications last session login",
