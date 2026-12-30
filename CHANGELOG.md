@@ -5,6 +5,15 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.125 — 2026-12-30
+
+**Update:** `yay -Syu`.
+
+Nothing changes on the screen: Bioma moves to the names Genoma keeps for its 1.0.
+
+### Alongside
+- **Genoma 0.1.65**: the new names, beside the old ones. This version of Bioma needs it.
+
 ## 1.0.0-beta.124 — 2026-12-30
 
 **Update:** `yay -Syu`.
