@@ -5,6 +5,21 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.129 — 2026-12-31
+
+**Update:** `yay -Syu`.
+
+### New, on Stroma
+- **Tearing.** In Settings, Stroma, a switch for each monitor: a fullscreen game with its vertical sync off shows each frame the moment it is ready, a little sooner, with a line across the picture where two frames meet. Off until you turn it on.
+- **Swallowing.** A switch for each terminal installed: a window opened by a program started from the terminal takes the terminal's place, and gives it back when it closes. Off until you turn it on.
+- **Beside the terminal.** A window rule keeps one application out of it, so that it opens beside the terminal all the same.
+
+These need Stroma 0.1.0-beta.35, and show once it is the one running.
+
+### Alongside
+- **Stroma 0.1.0-beta.35**: tearing and swallowing, and a browser's picture-in-picture that stays over every window and in every workspace (Mod+Shift+O pins any other window). A tab pulled off a Chromium browser's strip is a window under the pointer as it goes. It takes effect from your next login.
+- **Filloma 1.0.5**: with no document open, the mark of the open tab no longer lies over the "+".
+
 ## 1.0.0-beta.128 — 2026-12-31
 
 **Update:** `yay -Syu`.
