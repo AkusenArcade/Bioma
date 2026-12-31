@@ -208,19 +208,7 @@ end
 local config_home = g.env("XDG_CONFIG_HOME") or ((g.env("HOME") or "") .. "/.config")
 local terminals_file = g.file { path = config_home .. "/xdg-terminals.list" }
 
-local function terminals(): { any }
-    local out: { any } = {}
-    for _, app in apps.list do
-        -- (Genoma gives the categories in lower case.)
-        for _, c in app.categories do
-            if string.lower(c) == "terminalemulator" then
-                table.insert(out, app)
-                break
-            end
-        end
-    end
-    return out
-end
+local terminals = installed.terminals
 
 -- The head of the list, as an application id; else the one $TERMINAL names.
 local function terminal_now(): string

@@ -5,7 +5,7 @@
 -- the gaps, the border, the focus following the pointer, the hot corners
 -- (Stroma's by monitor), num lock, the mouse and the touchpad, the layouts (everywhere, by
 -- monitor and by workspace), the window opacity and the window rules; on
--- Stroma, the title bars, the resolution while Steam streams (STEAM REMOTE PLAY), the applications that bind into a tissue by themselves (TISSUES)
+-- Stroma, the title bars, the monitors where a game may tear (TEARING), the terminals that give their place to what they start (SWALLOWING), the resolution while Steam streams (STEAM REMOTE PLAY), the applications that bind into a tissue by themselves (TISSUES)
 -- and the programs allowed for good to capture or type (PERMISSIONS);
 -- what starts with the session (AT STARTUP, SERVICES:
 -- cells/settings_startup.luau). A search at the top keeps the wells that
@@ -349,6 +349,62 @@ function M.new(t: { [string]: any }): any
                 else "Windows have no title bar; the keys and the overview move and close them. ") .. written("title_bars")
         end),
     }, function() return settings.supports("title_bars") end)
+
+    -- Each monitor its own: one may be for games and the other not.
+    local tearing = section("TEARING", nil, {
+        g.each {
+            direction = "column",
+            gap = function() return m().gap_row end,
+            items = names,
+            key = function(n: string) return n end,
+            row = function(item: () -> string)
+                local monitor = g.untracked(item)
+                return p.row(monitor, switch.new {
+                    name = "Tearing on " .. monitor,
+                    on = function() return settings.tears(monitor) end,
+                    factor = f,
+                    dimmed = busy,
+                    on_toggle = function(value: boolean) settings.set_tears(monitor, value) end,
+                })
+            end,
+        },
+        line(function()
+            local some = false
+            for _, n in names() do some = some or settings.tears(n) end
+            return (if some
+                then "A fullscreen game with its vertical sync off shows each frame the moment it is ready: a little sooner, with a line across the picture where two frames meet. "
+                else "Every frame waits for the monitor, so a picture is never cut in two. On, a fullscreen game with its vertical sync off answers a little sooner. ")
+                .. "Written in " .. settings.file .. "."
+        end),
+    }, function() return settings.supports("tearing") end)
+
+    local swallowing = section("SWALLOWING", nil, {
+        g.each {
+            direction = "column",
+            gap = function() return m().gap_row end,
+            items = apps.terminals,
+            key = function(e: any) return e.id end,
+            row = function(item: () -> any)
+                local e = g.untracked(item)
+                return p.row(string.upper(e.name), switch.new {
+                    name = "Swallowing in " .. e.name,
+                    on = function() return settings.swallows(e.id) end,
+                    factor = f,
+                    dimmed = busy,
+                    on_toggle = function(value: boolean) settings.set_swallows(e.id, value) end,
+                })
+            end,
+        },
+        line(function()
+            local all, some = apps.terminals(), false
+            if #all == 0 then return "No terminal is installed." end
+            for _, e in all do some = some or settings.swallows(e.id) end
+            return (if some
+                then "A window opened by a program started from the terminal takes the terminal's place, tabs and all, and gives it back when it closes. A window rule can keep a program beside it. "
+                else "A window opened from a terminal stands beside it. On, it takes the terminal's place until it closes. ")
+                .. "Written in " .. settings.file .. "."
+        end),
+    }, function() return settings.has_swallowing() and settings.swallow_known() end)
 
     -- A size of one's own for the stream, typed; nothing typed, the device's.
     local sizing = g.signal(false)
@@ -923,6 +979,7 @@ function M.new(t: { [string]: any }): any
             if r.floating then table.insert(out, "floating") end
             if r.rack and settings.rule_supports("rack") then table.insert(out, "dialogs in a rack") end
             if r.group and settings.rule_supports("group") then table.insert(out, "in tabs") end
+            if r.beside and settings.rule_supports("beside") then table.insert(out, "beside the terminal") end
             if r.width then table.insert(out, math.round(r.width * 100) .. "% wide") end
             if r.workspace then table.insert(out, "on " .. r.workspace) end
             return if #out > 0 then table.concat(out, " · ") else "nothing set yet"
@@ -1055,6 +1112,27 @@ function M.new(t: { [string]: any }): any
                         },
                     },
                     said("A window opened while another of the application is in the workspace joins it as a tab."),
+                },
+                g.box {
+                    present = function() return settings.rule_supports("beside") and not settings.swallows(app) end,
+                    direction = "column",
+                    align = "start",
+                    gap = function() return 4 * f() end,
+                    g.box {
+                        width = inner,
+                        direction = "row",
+                        align = "center",
+                        meta("BESIDE THE TERMINAL", theme.text_muted),
+                        g.box { grow = 1 },
+                        switch.new {
+                            name = "Beside the terminal",
+                            on = function() return rule().beside == true end,
+                            factor = f,
+                            dimmed = busy,
+                            on_toggle = function(value: boolean) set("beside", if value then true else nil) end,
+                        },
+                    },
+                    said("Started from a terminal that gives its place (SWALLOWING), it opens beside it all the same."),
                 },
                 g.box {
                     width = inner,
@@ -1590,7 +1668,7 @@ function M.new(t: { [string]: any }): any
     }, function() return settings.name == "stroma" end)
 
     settings.look()
-    return p.column { p.search_bar(), error_line, gaps, border, follows, warp, layout, zones, hot_corners, restore, softened, shown_keys, starting.startup, starting.services, numlock, mouse, touchpad, title_bars, streaming, opacity, workspaces, rules, tissues, allowed }
+    return p.column { p.search_bar(), error_line, gaps, border, follows, warp, layout, zones, hot_corners, restore, softened, shown_keys, starting.startup, starting.services, numlock, mouse, touchpad, title_bars, tearing, swallowing, streaming, opacity, workspaces, rules, tissues, allowed }
 end
 
 return M

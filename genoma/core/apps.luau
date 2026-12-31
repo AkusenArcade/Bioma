@@ -142,6 +142,21 @@ local function search(name: string): any
     return nil
 end
 
+-- The terminals among them, by the category their entries give (Genoma
+-- gives the categories in lower case).
+function M.terminals(): { any }
+    local out = {}
+    for _, e in M.entries() do
+        for _, c in e.categories do
+            if string.lower(c) == "terminalemulator" then
+                table.insert(out, e)
+                break
+            end
+        end
+    end
+    return out
+end
+
 function M.entry_for(name: string?): any
     if not name or name == "" then return nil end
     local found = cache[name]

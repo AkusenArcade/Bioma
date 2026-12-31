@@ -214,10 +214,18 @@ SETTINGS.hot_corners = {
     stroma = { key = "hot-corners", own = true },
 }
 
+-- Stroma's, each monitor its own (`[[monitor]] tearing`): read with the
+-- monitors, written by `tearing_lines`.
+SETTINGS.tearing = {
+    kind = "table", default = {},
+    stroma = { key = "monitor", own = true },
+}
+
 local SCROLL = { mouse_scroll = true, touchpad_scroll = true }
 local scroll_known: () -> boolean
 local bars_known: () -> boolean
 local streaming_known: () -> boolean
+local tearing_known: () -> boolean
 
 function M.supports(id: string): boolean
     local s = SETTINGS[id]
@@ -225,6 +233,7 @@ function M.supports(id: string): boolean
     if name == "stroma" and SCROLL[id] then return scroll_known() end
     if name == "stroma" and id == "title_bars" then return bars_known() end
     if name == "stroma" and (id == "stream_match" or id == "stream_size") then return streaming_known() end
+    if name == "stroma" and id == "tearing" then return tearing_known() end
     return s ~= nil and s[name] ~= nil
 end
 
@@ -251,15 +260,18 @@ local tissues_known = known('[[tissue]]\nname = "any"\napps = []\n')
 local group_known = known('[[rule]]\napp-id = "^any$"\ngroup = true\n')
 scroll_known = known('[input.mouse]\nscroll-factor = 1.0\n\n[input.touchpad]\nscroll-factor = 1.0\n')
 bars_known = known('[window]\ntitle-bars = false\n')
+local swallow_known = known('[[rule]]\napp-id = "^any$"\nswallow = true\n')
+tearing_known = known('[[monitor]]\nname = "any"\ntearing = true\n')
 streaming_known = known('[streaming]\nmatch-client = true\n')
 
 -- What a window rule can say here: Stroma's rules float a window, send it
 -- to a named workspace, give its column's width or its opacity with the
--- focus, rack its dialogs and open its windows as tabs of one another. The
--- last two are Stroma's alone: the others have no rack, and no rule that
--- puts a window in the group of its program's.
+-- focus, rack its dialogs, open its windows as tabs of one another and keep
+-- them beside the terminal they are started from (`beside`), where one gives
+-- its place. The last three are Stroma's alone.
 function M.rule_supports(field: string): boolean
     if field == "group" then return group_known() end
+    if field == "beside" then return swallow_known() and #M.swallowing() > 0 end
     if field == "rack" then return name == "stroma" end
     return true
 end
@@ -479,7 +491,7 @@ end
 -- ---- Window rules ----------------------------------------------------------------
 --
 -- `compositor.<name>.rules`, a list of { app, opacity, floating, width,
--- workspace, rack, group }, each one application's. Bioma's own only: the rules in the
+-- workspace, rack, group, beside }, each one application's. Bioma's own only: the rules in the
 -- compositor's own file are a person's (Hyprland's a program's), and stay there.
 
 function M.has_rules(): boolean return name == "hyprland" or name == "umbriel" or name == "stroma" end
@@ -581,6 +593,24 @@ local function umbriel_rules(): { string }
     return out
 end
 
+-- ---- Swallowing (Stroma) ------------------------------------------------------------
+--
+-- `compositor.stroma.swallow`, the terminals (a list of applications) whose
+-- place a program started from them takes until it closes (crate::swallow).
+-- An application's rule can refuse it (`beside`).
+
+function M.has_swallowing(): boolean return name == "stroma" end
+function M.swallow_known(): boolean return swallow_known() end
+local function swallow_key(): string return "compositor." .. name .. ".swallow" end
+function M.swallowing(): { string } return config.get(swallow_key(), {}) end
+local function swallow_at(app: string): number?
+    local ids = {}
+    for _, id in apps.window_ids(app) do ids[string.lower(id)] = true end
+    for i, a in M.swallowing() do if ids[string.lower(a)] then return i end end
+    return nil
+end
+function M.swallows(app: string): boolean return swallow_at(app) ~= nil end
+
 -- ---- Tissues (Stroma) ---------------------------------------------------------------
 --
 -- `compositor.stroma.tissues`, a list of { name, apps }: the applications
@@ -639,6 +669,7 @@ local function stroma_rooms_and_rules(): { string }
         if r.opacity then table.insert(parts, "opacity = " .. number_text(r.opacity)) end
         if r.width then table.insert(parts, "width = " .. number_text(r.width)) end
         if r.group and group_known() then table.insert(parts, "group = true") end
+        if r.beside and swallow_known() then table.insert(parts, "swallow = false") end
         local function rule(extra: { string })
             table.insert(out, "[[rule]]")
             table.insert(out, "app-id = " .. toml_value(app_pattern(r.app)))
@@ -648,6 +679,16 @@ local function stroma_rooms_and_rules(): { string }
         if #parts > 0 then rule(parts) end
         -- Its dialogs alone: a plugin's windows, a palette's.
         if r.rack then rule({ 'kind = "dialog"', "rack = true" }) end
+    end
+    -- After the applications' own: the last rule that says a thing wins it,
+    -- and a terminal that gives its place gives it.
+    if swallow_known() then
+        for _, app in M.swallowing() do
+            table.insert(out, "[[rule]]")
+            table.insert(out, "app-id = " .. toml_value(app_pattern(app)))
+            table.insert(out, "swallow = true")
+            table.insert(out, "")
+        end
     end
     if tissues_known() then
         for _, t in M.tissues() do
@@ -778,6 +819,36 @@ local function hot_corner_lines(): { string }
     return out
 end
 
+-- ---- Tearing by monitor (Stroma) ----------------------------------------------------
+--
+-- `compositor.stroma.tearing`, { ["DP-1"] = true }: the monitors where a
+-- fullscreen game that does not wait for them may tear (crate::tearing).
+-- Stroma joins the `[[monitor]]` entries of one name key by key, so these
+-- stand beside the ones of the MONITORS page.
+
+local function tearing_chosen(): any return config.get(key_of("tearing"), {}) end
+function M.tears(monitor: string): boolean
+    local chosen = tearing_chosen()[monitor]
+    if chosen ~= nil then return chosen end
+    for _, o in live.value.tearing or {} do
+        if o.name == monitor then return o.tearing == true end
+    end
+    return false
+end
+local function tearing_lines(): { string }
+    if not tearing_known() then return {} end
+    local names, out = {}, {}
+    for n in tearing_chosen() do table.insert(names, n) end
+    table.sort(names)
+    for _, n in names do
+        table.insert(out, "[[monitor]]")
+        table.insert(out, "name = " .. toml_value(n))
+        table.insert(out, "tearing = " .. tostring(tearing_chosen()[n]))
+        table.insert(out, "")
+    end
+    return out
+end
+
 -- The whole file, from every choice made.
 local function body(): string?
     local head = "Written by Bioma's settings cell (" .. M.label .. "). Changing a setting there rewrites it."
@@ -829,6 +900,7 @@ local function body(): string?
         end
         if name == "stroma" then
             for _, l in hot_corner_lines() do table.insert(out, l) end
+            for _, l in tearing_lines() do table.insert(out, l) end
             for _, l in stroma_rooms_and_rules() do table.insert(out, l) end
         else
             for _, l in umbriel_workspaces() do table.insert(out, l) end
@@ -904,6 +976,22 @@ function M.set_hot_corners_same(same: boolean, outputs: { string })
     end
     all.monitors = mine
     config.set(hot_key(), all)
+    write_soon()
+end
+function M.set_tears(monitor: string, on: boolean)
+    if not M.supports("tearing") then return end
+    local all = table.clone(g.untracked(tearing_chosen))
+    all[monitor] = on
+    config.set(key_of("tearing"), all)
+    write_soon()
+end
+function M.set_swallows(app: string, on: boolean)
+    if not g.untracked(swallow_known) then return end
+    local list = table.clone(g.untracked(M.swallowing))
+    local i = g.untracked(function() return swallow_at(app) end)
+    if on == (i ~= nil) then return end
+    if i then table.remove(list, i) else table.insert(list, app) end
+    config.set(swallow_key(), g.array(list))
     write_soon()
 end
 -- One layout, or nil to leave it to what is wider.

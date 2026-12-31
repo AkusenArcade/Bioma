@@ -20,6 +20,8 @@ return {
     ["MOUSE"] = "pointer acceleration speed sensitivity flat natural scroll left handed buttons",
     ["TOUCHPAD"] = "trackpad tap click natural scroll disable while typing pointer",
     ["TITLE BARS"] = "decorations titlebar title bar buttons close fullscreen scratchpad mouse drag move maximize",
+    ["TEARING"] = "tear vsync vertical sync fullscreen games latency lag monitor immediate async",
+    ["SWALLOWING"] = "swallow terminal place program window started shell replace hide",
     ["STEAM REMOTE PLAY"] = "steam link deck streaming stream resolution size override manual external monitor ultrawide aspect ratio game match device",
     ["WINDOW OPACITY"] = "transparency transparent alpha focus unfocused",
     ["LAYOUT"] = "scrolling dwindle monocle tiling columns monitor workspace",
@@ -27,7 +29,7 @@ return {
     ["WORKSPACES"] = "rooms named desktops",
     ["AT STARTUP"] = "applications programs autostart login boot launch command spawn",
     ["SERVICES"] = "systemd daemons units background enable disable autostart login boot",
-    ["WINDOW RULES"] = "application app floating width opacity workspace open tabs group rack",
+    ["WINDOW RULES"] = "application app floating width opacity workspace open tabs group rack terminal swallow",
     ["TISSUES"] = "bind group together side by side application app windows automatic",
     ["PERMISSIONS"] = "screen capture screenshot record input type allowed forget privacy",
 } :: { [string]: string }
