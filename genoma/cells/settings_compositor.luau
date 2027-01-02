@@ -331,14 +331,19 @@ function M.new(t: { [string]: any }): any
             labelled("SCROLLING SPEED", amount("touchpad_scroll", 0.1, 3, 0.1, "×")),
         },
         p.row("NATURAL SCROLLING", toggle("touchpad_natural")),
+        g.box {
+            present = function() return settings.supports("touchpad_left") end,
+            p.row("LEFT-HANDED", toggle("touchpad_left")),
+        },
         p.row("OFF WHILE TYPING", toggle("typing")),
         line(function()
             return (if on("tap") then "A tap clicks. " else "Only a press clicks. ")
                 .. (if on("two_finger_click") then "Pressed with two fingers anywhere, it is the right button. "
                     else "Pressed in its bottom right corner, it is the right button. ")
                 .. (if on("touchpad_natural") then "Scrolling is reversed: the content moves with the fingers. " else "Scrolling down goes down the page. ")
+                .. (if on("touchpad_left") then "The buttons are swapped for the left hand; a tap is not. " else "")
                 .. (if on("typing") then "It goes quiet while the keyboard is in use. " else "")
-                .. written("tap", "two_finger_click", "touchpad_scroll", "touchpad_natural", "typing")
+                .. written("tap", "two_finger_click", "touchpad_scroll", "touchpad_natural", "touchpad_left", "typing")
         end),
     }, function() return settings.has_touchpad() and settings.supports("tap") end)
 

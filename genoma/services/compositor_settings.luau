@@ -163,6 +163,13 @@ local SETTINGS: { [string]: any } = {
         umbriel = { key = "input.touchpad.natural_scroll" },
         stroma = { key = "input.touchpad.natural-scroll" },
     },
+    -- The pad's two buttons swapped; a tap stays as it is (libinput).
+    -- Hyprland has one switch for every pointer, `mouse_left`.
+    touchpad_left = {
+        kind = "bool", default = false,
+        umbriel = { key = "input.touchpad.left_handed" },
+        stroma = { key = "input.touchpad.left-handed" },
+    },
     -- The right button pressed with two fingers anywhere (libinput's
     -- clickfinger), or in the pad's bottom right corner (button areas).
     two_finger_click = {

@@ -577,6 +577,7 @@ function M.new(t: { [string]: any }): any
             { { "clickfinger", "TWO FINGERS" }, { "button-areas", "BOTTOM RIGHT CORNER" } })),
     }
     for _, row in pointing("touchpad") do table.insert(touchpad_body, row) end
+    table.insert(touchpad_body, toggle("LEFT-HANDED", "touchpad", "left-handed"))
     table.insert(touchpad_body, toggle("OFF WHILE TYPING", "touchpad", "dwt"))
     table.insert(touchpad_body, toggle("OFF WITH A MOUSE PLUGGED IN", "touchpad", "disabled-on-external-mouse"))
     table.insert(touchpad_body, device_line("touchpad", function()
@@ -593,6 +594,9 @@ function M.new(t: { [string]: any }): any
             table.insert(out, "Pressed with two fingers anywhere, it is the right button. ")
         elseif method == "button-areas" then
             table.insert(out, "Pressed in its bottom right corner, it is the right button. ")
+        end
+        if niri_settings.device_flag("touchpad", "left-handed") then
+            table.insert(out, "The buttons are swapped for the left hand; a tap is not. ")
         end
         local dwt = niri_settings.device_flag("touchpad", "dwt")
         local away = niri_settings.device_flag("touchpad", "disabled-on-external-mouse")
