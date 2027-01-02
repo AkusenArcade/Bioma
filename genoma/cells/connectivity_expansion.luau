@@ -76,10 +76,11 @@ function M.new(cell: any): { [string]: any }
     local function failed(): boolean return asking() and network.last_error() ~= "" end
     local function stop_asking()
         asked.value = ""
+        network.hold_list(false)
         if g.untracked(function() return typing.value end) == "wifi" then typing.value = "" end
     end
     local function asked_network(): any
-        for _, n in network.visible_networks() do
+        for _, n in network.listed_networks() do
             if n.ssid == asked.value then return n end
         end
         return nil
@@ -104,14 +105,19 @@ function M.new(cell: any): { [string]: any }
             network.leave(n)
         elseif network.needs_password(n) then
             field_handle.set("")
+            network.hold_list(true)
             asked.value = n.ssid
             typing.value = "wifi"
         else
             network.join(n)
         end
     end
-    -- A network that came up is a question answered.
-    g.watch(network.wifi_connected, function(on: boolean) if on then stop_asking() end end)
+    -- The network asked about came up: the question is answered. Another
+    -- that did, or came back after a scan, answers nothing.
+    g.watch(function(): boolean
+        local n = network.active_wifi()
+        return n ~= nil and n.ssid == asked.value
+    end, function(on: boolean) if on then stop_asking() end end)
     g.watch(function() return cell.open.value end, function(open: boolean)
         if not open and not cell.aside then stop_asking() end
     end)
@@ -703,7 +709,7 @@ function M.new(cell: any): { [string]: any }
             -- Rows below the asked one move down by what it opened.
             local own = (index() - 1) * row_height()
             if asking() then
-                for i, other in network.visible_networks() do
+                for i, other in network.listed_networks() do
                     if other.ssid == asked.value and i < index() then return own + asked_extra() end
                 end
             end

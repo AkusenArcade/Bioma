@@ -116,12 +116,33 @@ local away = g.computed(function(): { any }
     return out
 end)
 -- The Wi-Fi list: those in range, then the saved ones away.
+--
+-- While a password is being typed it is held as it was: a scan changes the
+-- strengths every few seconds and misses a network now and then, and the
+-- field under a row went away with it (Peter Todd, 2027-01-02). Held, each
+-- row stays at its place, one missed stays as it was last seen, and what is
+-- new comes at the end.
+local held = g.signal(nil :: { any }?)
 local listed = g.computed(function(): { any }
     local out = table.clone(visible.value)
     for _, n in away.value do table.insert(out, n) end
-    return out
+    local before = held.value
+    if not before then return out end
+    local now: { [string]: any }, kept = {}, {}
+    for _, n in out do now[n.ssid] = n end
+    for _, n in before do
+        table.insert(kept, now[n.ssid] or n)
+        now[n.ssid] = nil
+    end
+    for _, n in out do
+        if now[n.ssid] then table.insert(kept, n) end
+    end
+    return kept
 end)
 function M.listed_networks(): { any } return listed.value end
+function M.hold_list(on: boolean)
+    held.value = if on then g.untracked(M.listed_networks) else nil
+end
 
 function M.is_secured(n: any): boolean return n ~= nil and n.secured == true end
 -- A secured network with no saved profile is the only one that asks.
