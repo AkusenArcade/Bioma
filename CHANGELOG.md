@@ -5,6 +5,17 @@ last one it showed, after an update (genoma/services/news.luau); each release's 
 are its section here. A section is `## <version> — <date>`, and inside it `###` headings,
 paragraphs and `-` lists, with **bold**, `code` and [links](url).
 
+## 1.0.0-beta.130 — 2027-01-02
+
+**Update:** `yay -Syu`.
+
+### New
+- **A left-handed touchpad.** LEFT-HANDED in the touchpad's settings, on Stroma, niri and Umbriel, swaps its two buttons; a tap stays as it is. On Hyprland the switch of the mouse already does it for every pointer.
+
+### Fixed
+- **Joining a Wi-Fi network.** The password field no longer goes away while you type: the list of networks stays still until you are done, whatever a scan finds.
+- **Changing a monitor's scale.** The settings panel follows the new scale at once, and no longer runs past the bottom of the screen until a restart.
+
 ## 1.0.0-beta.129 — 2026-12-31
 
 **Update:** `yay -Syu`.

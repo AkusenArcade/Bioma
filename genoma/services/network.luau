@@ -119,7 +119,7 @@ end)
 --
 -- While a password is being typed it is held as it was: a scan changes the
 -- strengths every few seconds and misses a network now and then, and the
--- field under a row went away with it (Peter Todd, 2027-01-02). Held, each
+-- field under a row went away with it. Held, each
 -- row stays at its place, one missed stays as it was last seen, and what is
 -- new comes at the end.
 local held = g.signal(nil :: { any }?)

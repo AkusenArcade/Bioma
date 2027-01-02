@@ -137,8 +137,7 @@ return {
         -- The column from its cell to the screen's far edge: where that is too
         -- short for the capsules at their size they are drawn in, all alike.
         -- Asked of the monitors service, which follows a scale changed here:
-        -- `g.outputs()` says what there was at the load (Peter Todd,
-        -- 2027-01-02).
+        -- `g.outputs()` says what there was at the load.
         local function room(): number
             local o = monitors.output_of(cell.output)
             if not o or (o.height or 0) <= 0 then
