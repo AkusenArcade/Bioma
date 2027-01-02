@@ -30,6 +30,7 @@ local thread_mod = require("components/thread")
 local scroller_mod = require("components/scroller")
 local choice_mod = require("components/choice")
 local setup = require("services/setup")
+local monitors = require("services/monitors")
 local news = require("services/news")
 
 -- The compositor's own page is NIRI on niri, and on Hyprland, Umbriel and
@@ -135,14 +136,19 @@ return {
         end
         -- The column from its cell to the screen's far edge: where that is too
         -- short for the capsules at their size they are drawn in, all alike.
+        -- Asked of the monitors service, which follows a scale changed here:
+        -- `g.outputs()` says what there was at the load (Peter Todd,
+        -- 2027-01-02).
         local function room(): number
-            for _, o in g.outputs() do
-                if o.name == cell.output and o.height then
-                    local s = m()
-                    return o.height - s.margin_edge * 2 - s.tissue_padding * 2 - s.cell_height - s.gap
+            local o = monitors.output_of(cell.output)
+            if not o or (o.height or 0) <= 0 then
+                for _, screen in g.outputs() do
+                    if screen.name == cell.output then o = screen end
                 end
             end
-            return math.huge
+            if not o or not o.height then return math.huge end
+            local s = m()
+            return o.height - s.margin_edge * 2 - s.tissue_padding * 2 - s.cell_height - s.gap
         end
         local function pitch(): number return math.min(76 * f(), (room() + 12 * f()) / #entries()) end
         local function capsule_height(): number return pitch() - 12 * f() end
@@ -213,8 +219,9 @@ return {
             return widest * f()
         end
         local function column_height(): number return #entries() * pitch() - (pitch() - capsule_height()) end
-        -- One height for every category, and never shorter than the column.
-        local function page_height(): number return math.max(620 * f(), column_height()) end
+        -- One height for every category, never shorter than the column nor
+        -- taller than the screen has room for: the page scrolls inside it.
+        local function page_height(): number return math.max(math.min(620 * f(), room()), column_height()) end
         local function gap(): number return m().gap end
         local function inner_width(): number return page_width() - padding() * 2 end
         local function inner_height(): number return page_height() - padding() * 2 end
